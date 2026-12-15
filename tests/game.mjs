@@ -1,0 +1,121 @@
+// Run with node tests/game.mjs (Node.js 22+). Use the shipped Three.js scene
+// and projection math with a stub renderer. No GPU or browser required.
+import * as T from '../three.js'
+import vm from 'node:vm'
+import fs from 'node:fs'
+import assert from 'node:assert/strict'
+
+const noop=()=>{}, nodes={}, listeners={}, pad={dataset:{k:'Space'}}
+const element=()=>({style:{},getContext:noop,append:noop,classList:{toggle:noop,remove:noop},
+  setAttribute(k,v){this[k]=v},focus(){document.activeElement=this}})
+const document={getElementById:id=>nodes[id]??=element(),createElement:element,
+  addEventListener:noop,querySelectorAll:()=>[pad]}
+const context={T,assert,document,console,window:{},localStorage:{},matchMedia:()=>({matches:false}),
+  navigator:{},requestAnimationFrame:noop,addEventListener:(k,f)=>listeners[k]=f,listeners,pad}
+const source=fs.readFileSync(new URL('../game.js',import.meta.url),'utf8')
+vm.runInNewContext(source.replace(/^import .*three.js'\s*/, '')+'\n;('+verify.toString()+')()',context)
+function verify(){
+  renderer={render:(scene,camera)=>{scene.updateMatrixWorld();camera.updateMatrixWorld()}}
+  cam=new T.PerspectiveCamera(55,16/9,.08,115)
+  const input=(code,key)=>({code,key,preventDefault(){this.blocked=true}})
+  const tap=(...args)=>{let ev=input(...args);listeners.keydown(ev);listeners.keyup(ev)}
+  const frame=()=>loop(last+1000/60)
+  const screenY=()=>hero.position.clone().project(cam).y
+  for(const trigger of [()=>tap('Space',' '),()=>tap('KeyE','e'),()=>tap('KeyE','ㄷ'),
+    ()=>$('jumpNow').onclick(),()=>{pad.onpointerdown(input());pad.onpointerup()}]){
+    start(0);frame()
+    assert.equal(document.activeElement,$('view'))
+    const floor=screenY()
+    trigger()
+    assert.equal($('jumpLabel').textContent,'점프 중')
+    for(let i=0;i<24;i++)frame()
+    assert((screenY()-floor)*540>150)
+    for(let i=0;i<26;i++)frame()
+    assert.equal(hero.position.y,0)
+    assert.equal($('jumpLabel').textContent,'점프')
+  }
+  let reload={...input('KeyR'),ctrlKey:true}
+  listeners.keydown(reload);assert(!reload.blocked)
+  start(0);keys.add('KeyW')
+  for(let i=0;i<140&&mode==='play';i++)frame()
+  assert.equal(mode,'death')
+  assert.match(resetMsg,/가시덩굴/)
+  for(const slow of [true,false]){
+    easy=slow;start(0);listeners.keydown(input('KeyW','w'))
+    let jumps=0
+    for(let i=0;i<360&&!nearCage()&&mode==='play';i++){
+      if(hint.includes('지금')){tap(jumps?'KeyE':'Space');jumps++}
+      frame()
+    }
+    assert.equal(jumps,2);assert(nearCage())
+    tap('KeyE');frame();assert.equal(mode,'rescue')
+  }
+  easy=false;best[0]=stars[0]=0
+  start(0);fails[0]=1;clock=4;win();start(0);clock=8;win()
+  assert.equal(best[0],4);assert.equal(stars[0],3)
+  assert.equal(JSON.parse(localStorage.jungleStars).t[0],4)
+  start(4);clock=4;win()
+  assert.equal(+localStorage.jungleStage,5);assert.equal(unlocked,1)
+  start(2);s=2;tap('KeyE');frame();assert(on[1])
+  tap('Space');frame();assert(!on.some(Boolean));assert.equal(y,0)
+  console.log('PASS: jump inputs, hurdles, easy mode, rescue, records, weight reset')
+  // Solve each challenge with deterministic input, including all four finale sections.
+  let rng=493
+  Math.random=()=>((rng=rng*16807%2147483647)/2147483647)
+
+  for(let l=0;l<30;l++){
+    for(let part=0;part<(l===29?4:1);part++){
+      start(l,part)
+      let backed=false
+      for(let tick=0;tick<2400&&mode==='play';tick++){
+        keys.clear();edge.clear()
+        const go=k=>keys.add('Key'+k),aim=X=>{if(abs(X-x)>.085)go(x>X?'A':'D')},e=()=>edge.add('KeyE'),j=()=>edge.add('Space')
+        if(s>=end&&state==='walk'){aim(0);go('W');if(s>end+1.2&&abs(x)<1.5){e()}}
+        else if(type==='log'){go('W');aim(0);if(hint.includes('지금'))j()}
+        else if(type==='rope'){go('W');if(hint.includes('지금')||hint.includes('갈아타기'))e()}
+        else if(type==='cliff'){
+          if(s<-3)backed=true
+          if(state==='hang'){go('A');e()}else if(backed){keys.add('ShiftLeft');go('W');if(s>=3&&s<4)j()}else go('S')
+        }
+        else if(type==='croc'){if(s<3)go('W');else if(state!=='hop'){
+            let a=objects.slice(idx*2,idx*2+2),f=a.findIndex(o=>!o.open&&!o.warn)
+            if(f!==-1||!a.length){go(f?'D':'A');j()}
+        }}
+        else if(type==='weight'&&idx<route.length){
+          const w=weights()
+          const solution=Array.from({length:7},(_,i)=>i+1).find(mask=>w.reduce((sum,val,i)=>sum+(mask>>i&1)*val,0)===route[idx])
+          assert(solution,'impossible weight target')
+          const next=w.findIndex((_,i)=>(solution>>i&1)&&!on[i])
+          aim((next-1)*3);if(s<1.95)go('W');else if(abs(x-(next-1)*3)<.13)e()
+        }
+        else if(['echo','weight'].includes(type)){if(idx<route.length){aim((route[idx]-1)*3);if(s<1.95)go('W');else if(abs(x-(route[idx]-1)*3)<.13)e()}
+          else {aim(0);if(abs(x)<.35)go('W')}}
+        else if(type==='fight'){go('W');if(timer>1.3&&timer<1.36)j();if(timer>1.94)edge.add('KeyJ')}
+        else if(type==='bounce'){if(s<3)go('W');else if(state==='walk')j()}
+        else if(type==='swim'){go('W');let p=objects.find(o=>-o.position.z>s-.3);aim(p?p.position.x:0);e()}
+        else if(type==='run'||type==='stealth'){
+          let a=floorIdx(s+.85);if(type==='run'||t%(L===20?3.8:4.6)<(L===20?2.35:3.1)){go('W');aim(plats[a]?.position.x||0);keys.add('ShiftLeft')}
+        }
+        else if(type==='raft'){if(s<3)go('W');if(!sub)e();let p=objects.find(o=>-o.position.z>s-1.07);if(p)aim(-p.position.x)}
+        step(1/60);if(phase!==part)break
+      }
+      if(l===29&&part<3){if(phase!==part+1)throw Error('finale phase '+part)}
+      else if(mode!=='rescue')throw Error('stage '+(l+1)+' '+mode+' '+resetMsg+' '+s+' '+x+' '+hint)
+
+    }
+  }
+
+  step(2.1)
+  if(mode!=='won'||!complete)throw Error('ending')
+  let retry
+  modal=(label,title,info,actions)=>retry=actions[0][1]
+  for(let n of [3,8,13,19,24,29]){
+    start(n)
+    fail('test')
+    step(2.2)
+    retry()
+    if(L!==n-n%5||phase!==0)throw Error('retry '+n)
+    assert.equal(+localStorage.jungleStage,n-n%5)
+  }
+  console.log('PASS: 30 stages, ending and 6 chapter resets')
+}

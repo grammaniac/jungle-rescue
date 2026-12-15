@@ -8,7 +8,7 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="밀림의 심장 • Heart of the Jungle">
 <meta property="og:description" content="밀림에 갇힌 야생동물 29마리와 제인을 구하는 3D 구출 액션 게임.">
-<meta property="og:image" content="cover-share.jpg">
+<meta property="og:image" content="https://jungle-heart-rescue.grammaniac875562.chatgpt.site/cover-share.jpg">
 <meta name="theme-color" content="#041714">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🌿</text></svg>">
 <link rel="preload" as="image" href="cover.webp">
@@ -60,7 +60,7 @@ kbd{display:inline-block;background:#fff2cf19;border:1px solid #fff2cf66;padding
 .chapter{padding:13px;width:100%;display:flex;gap:14px;text-align:left;border-bottom:1px solid #fff2cf2b}
 .album{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;text-align:left;font-size:14px;font-weight:700}
 .album div{background:#fff2cf14;border:1px solid #fff2cf40;border-radius:8px;padding:8px 9px}.album b{color:var(--gold);font-size:11px}
-.album small{display:block;color:var(--gold);font-weight:500;margin-top:3px;white-space:nowrap}.album .locked{opacity:.45}
+.album small{display:block;font-size:12px;color:var(--gold);font-weight:500;margin-top:3px;line-height:1.45}.album .locked{opacity:.45}
 @media(max-width:440px){.album{grid-template-columns:repeat(2,1fr)}}
 .chapter small{color:#d7c996;font-weight:500;margin-left:auto}.chapter b{color:var(--gold)}
 .rule{margin:0 auto 8px;color:var(--gold);font:bold 12px Georgia;letter-spacing:3px;display:flex;align-items:center;justify-content:center;gap:12px;width:70%}
@@ -90,6 +90,12 @@ kbd{display:inline-block;background:#fff2cf19;border:1px solid #fff2cf66;padding
 #jumpNow svg{width:22px;height:22px}
 @media(pointer:coarse){#jumpNow{display:none}}
 @media(max-width:760px) and (pointer:fine){#jumpNow{bottom:20%;right:12px;min-width:88px}}
+#jumpNow.ready{outline:3px solid #fff7cb;box-shadow:0 0 24px #ffc654}
+#prompt{max-width:min(68vw,760px);min-width:0;width:max-content}
+@media(max-width:760px){#prompt{max-width:94vw;padding:10px 14px}}
+@media(max-height:520px){#prompt{max-width:43vw;padding:7px;font-size:14px}#meter{bottom:30%}}
+@media(max-width:390px){.panel{padding:28px 15px}.album div{padding:6px 5px}}
+@media(prefers-reduced-motion:reduce){#prompt.now{animation:none}}
 </style></head>
 <body>
 <canvas id="view" tabindex="0" aria-label="게임 화면"></canvas>
@@ -113,5 +119,5 @@ kbd{display:inline-block;background:#fff2cf19;border:1px solid #fff2cf66;padding
 </div>
 <div id="tools"><button class="round" id="sound"></button><button class="round" id="full"></button><button class="round" id="pause" hidden></button></div>
 <div id="modal" class="full" hidden><div class="panel" id="panel"></div></div>
-<script type=module src="game.js?v=stage2"></script>
+<script type=module src="game.js?v=rescue4"></script>
 </body></html>
