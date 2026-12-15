@@ -323,7 +323,7 @@ function cageBuild(){
  mesh(marker,gem,gold,0,0,0,.85,1.1,.85)
  mesh(marker,gem,glow,0,0,-.26,.34,.6,.36)
 }
-let hurdles=[],fails=Array(30).fill(0),clock=0,hpTotal=0,type,state,end,x,s,y,v,vy,t,st,anim,life,hint,timer,target,idx,objects,goal,run,plats,travel,sub,flash,lock,mood,guard,combo,match,route,hop,resetMsg
+let hurdles=[],fails=Array(30).fill(0),clock=0,hpTotal=0,type,state,end,x,s,y,v,vy,t,st,anim,life,hint,timer,target,idx,objects,goal,run,plats,travel,sub,flash,lock,mood,guard,combo,match,route,hop,resetMsg,on
 const keys=new Set(), edge=new Set()
 // Hints name the on-screen buttons while the player is using touch.
 let touch=matchMedia('(pointer:coarse)').matches
@@ -468,9 +468,11 @@ function build(){
  }else if(['weight','echo'].includes(type)){
  for(let i=0;i<3;i++){
  let a=(i-1)*3;let p=mesh(world,tube,0xb68833,a,.14,2,1.74,.28,1.74);objects.push(p)
- if(type==='weight')oval(land,0x7f6445,a,.49,2.25,.69,.79,.7)
+ if(type==='weight'){let w=weights()[i],k=.48+.07*w;oval(land,0x7f6445,a,.14+.4*k,2.25,k,k*1.12,k)}
  }
- route=type==='weight'?(L===2?[0,2]:L===12?[2,0,1]:[1,2,0,2]):Array.from({length:L===10?3:L===16?4:5},()=>rand()*3|0)
+ // Weight rooms: route holds the totals to reach, one per lock. Echo rooms: the pad order to repeat.
+ on=[false,false,false]
+ route=type==='weight'?(L===2?[4]:L===12?[6,7]:[8,12,10]):Array.from({length:L===10?3:L===16?4:5},()=>rand()*3|0)
  target=group(world,0,-4,0);box(target,0x8f5228,0,-.18,10,3,.3,12.4)
  for(let i=0;i<17;i++)box(target,0xc38042,0,-.035,4.3+i*.73,3.1,.14,.67)
  }else if(type==='raft'){
@@ -537,7 +539,7 @@ function dying(dt){
  modal('CHAPTER   '+num(n/5+1),'구조 실패','<p>'+resetMsg+'<br>이 챕터의 첫 단계인 '+num(n+1)+'단계로 돌아갑니다.</p>',[['다시 도전',()=>start(n)],['메인 화면',menu]])}
 }
 // Target times are generous estimates per obstacle type, scaled by each stage's length.
-function par(){return L===29?75:({log:9,rope:7+5*goal,croc:6+3.2*goal,cliff:11,run:7,stealth:14,echo:8+2.6*route.length,weight:7+2.5*route.length,fight:6+3.2*hpTotal,raft:13,swim:13,bounce:9})[type]}
+function par(){return L===29?75:({log:9,rope:7+5*goal,croc:6+3.2*goal,cliff:11,run:7,stealth:14,echo:8+2.6*route.length,weight:8+5*route.length,fight:6+3.2*hpTotal,raft:13,swim:13,bounce:9})[type]}
 function win(){
  // The second star needs a pass with no failure on this stage since it was last cleared.
  let n=1+!fails[L]+(clock<=par());fails[L]=0
@@ -640,6 +642,7 @@ function fight(dt){
  mood='♥ '.repeat(life)+'　상대 '+(idx+1)+' / '+goal+'　'+'◆'.repeat(enemy.hp)
  guard-=dt;lock=max(0,lock-dt)
 }
+const weights=()=>L===2?[1,2,3]:L===12?[2,3,4]:[3,5,7]
 function puzzles(dt){
  if(idx>=route.length){target.position.y=min(0,target.position.y+dt*5);hint='다리를 건너 우리로 이동하세요';return}
  let echo=type==='echo',f=Math.floor(timer/.78),show=echo&&f<route.length
@@ -648,8 +651,19 @@ function puzzles(dt){
  if(show&&timer%.78<dt&&L===29)noise(265,.82,.27)
  timer+=dt
  let pad=objects.findIndex(p=>abs(x-p.position.x)<1.03&&abs(s-2)<1.2)
- objects.forEach((p,i)=>p.material=show?(i===route[f]&&timer%.78<.61?glow:mat(0x87642c)):i===pad?glow:i===route[idx]&&!echo?gold:mat(0x996c27))
- hint=show?'빛과 소리의 순서를 기억하세요':echo?'발판 위에서 E　·　Space 다시 듣기':'금빛 발판에 올라 E 로 추를 고정하세요'
+ if(!echo){
+ let w=weights(),total=()=>w.reduce((a,v,i)=>a+(on[i]?v:0),0)
+ objects.forEach((p,i)=>p.material=on[i]?gold:i===pad?glow:mat(0x996c27))
+ hint=pad<0?'발판의 추를 골라 목표 무게를 정확히 맞추세요':'E　무게 '+w[pad]+' 추 '+(on[pad]?'내리기':'올리기')+'　·　Space　모두 내리기'
+ mood='추　'+w.join(' · ')+'　　현재 '+total()+' / 목표 '+route[idx]+(route.length>1?'　('+(idx+1)+'/'+route.length+')':'')
+ if(hit('KeyR')||jump()){on.fill(false);note(220,150);return}
+ if(act()&&pad!==-1){
+ on[pad]=!on[pad];note(on[pad]?330+pad*110:260,on[pad]?330+pad*110:200)
+ if(total()===route[idx]){idx++;on.fill(false);if(idx===route.length)chord();else{note(440,880,.2,.4,.15);msg('잠금 하나가 풀렸습니다. 다음 목표 무게 '+route[idx])}}
+ }
+ return}
+ objects.forEach((p,i)=>p.material=show?(i===route[f]&&timer%.78<.61?glow:mat(0x87642c)):i===pad?glow:mat(0x996c27))
+ hint=show?'빛과 소리의 순서를 기억하세요':'발판 위에서 E　·　Space 다시 듣기'
  mood=idx+' / '+route.length
  if(L===29)hint=show?'제인이 두드리는 신호를 기억하세요':'E　제인의 신호 순서대로 발판 누르기 · Space 다시 듣기'
  if(hit('KeyR')||jump()){timer=idx=0;return}
@@ -762,7 +776,7 @@ function step(dt){
  if(!travel){jumpStatus(false);noise(230,.52,.18)}
  }
  }else{
- if(jump()&&['run','stealth','weight','echo'].includes(type)&&!vy)vy=5
+ if(jump()&&['run','stealth'].includes(type)&&!vy)vy=5
  if(vy){travel+=vy*dt;vy-=dt*16;if(travel<0){travel=vy=0}y=travel}
  }
  }
