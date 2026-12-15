@@ -44,8 +44,11 @@ svg{width:1.27em;height:1.27em;fill:none;stroke:currentColor;stroke-linecap:roun
 .action.primary,.action.primary:hover{background:linear-gradient(170deg,#ffdf78,#ffb42c);box-shadow:inset 0 1px 1px #fff7c5,0 4px 0 #a76613,0 8px 25px #0005;color:#192118;border-color:#ffc744}
 #home .primary{margin-bottom:.63em}
 #home .action svg{width:1.15em}
-#tips{position:fixed;left:3.3vw;bottom:4.5vh;font-size:clamp(14px,1.12vw,20px);text-shadow:1px 2px 4px #000;gap:.6em}
-#tips svg{width:1.55em;height:1.55em}
+#opts{left:calc(3.3vw + 7.6em)!important}
+.row small{display:block;color:#d7c996;font-weight:400;font-size:13px}
+input{accent-color:#ffcf5b;touch-action:auto}#vol{width:55%}#easy{width:24px;height:24px}
+#tips,#opts{position:fixed;left:3.3vw;bottom:4.5vh;font-size:clamp(14px,1.12vw,20px);text-shadow:1px 2px 4px #000;gap:.6em}
+#tips svg,#opts svg{width:1.55em;height:1.55em}
 #modal{display:grid;place-items:center;z-index:6;background:#00130fc4;backdrop-filter:blur(9px)}
 .panel{background:linear-gradient(145deg,#153e35,#081f1a);padding:32px;max-height:90dvh;overflow:auto;position:relative;width:min(92vw,490px);border:1px solid var(--line);border-radius:15px;text-align:center;box-shadow:0 16px 60px #0006}
 .panel .action{font-size:17px;margin-top:12px;min-height:50px}
@@ -79,7 +82,7 @@ kbd{display:inline-block;background:#fff2cf19;border:1px solid #fff2cf66;padding
 .pad button{pointer-events:auto;touch-action:none;border:1px solid #fff9;background:#04261cb5;border-radius:50%;font-size:14px;padding:0}
 @media(pointer:coarse){#touch{display:flex}#prompt{bottom:25%}#meter{bottom:37%}}
 @media(max-aspect-ratio:1/1){#home{font-size:min(2.1vw,1.33vh);top:57%;left:8%}#menu{background-position:68% center;background-image:linear-gradient(90deg,#00150fa6,transparent),url(cover.webp)}#tools{top:16px;gap:6px}.round{width:37px;height:37px;font-size:14px}#level{top:16px}#level small{font-size:12px}#level b{font-size:11px}#prompt{max-width:92%;width:max-content;min-width:0}#level strong{font-size:17px}}
-@media(max-height:520px){.round{width:34px;height:34px;font-size:14px}#level strong{font-size:17px}#level small{font-size:12px}#bars{margin:5px 0}#prompt{bottom:4%;max-width:45vw;padding:8px}#meter{bottom:20%}#tips{bottom:2%}}
+@media(max-height:520px){.round{width:34px;height:34px;font-size:14px}#level strong{font-size:17px}#level small{font-size:12px}#bars{margin:5px 0}#prompt{bottom:4%;max-width:45vw;padding:8px}#meter{bottom:20%}#tips,#opts{bottom:2%}}
 #view:focus{outline:none}
 #jumpNow{position:absolute;right:4vw;bottom:6%;pointer-events:auto;touch-action:none;min-height:50px;min-width:112px;background:linear-gradient(160deg,#ffe690,#ffbf3e);color:#182819;box-shadow:0 3px 0 #98651c,0 6px 15px #0005;border-radius:10px;border:1px solid #ffc862;font-weight:900;font-size:17px;gap:8px}
 #jumpNow[data-flying="1"],#touch .pad button[data-flying="1"]{background:#154f40;color:#fff4d7;border-color:#ffdc7a}
@@ -101,7 +104,7 @@ kbd{display:inline-block;background:#fff2cf19;border:1px solid #fff2cf66;padding
 <button id="chapters" class="action"></button>
 <button id="album" class="action"></button>
 </div>
-<button id="tips"></button>
+<button id="tips"></button><button id="opts"></button>
 </div>
 <div id="hud" class="full" hidden><div id="level"></div><div id="toast" hidden></div><div id="meter"></div><div id="prompt"></div>
 <button id="jumpNow" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19h5m8 0h5M5 15Q12 -6 19 15" stroke-dasharray="2 3"/><circle cx="12" cy="6" r="2.6" fill="currentColor"/></svg><span id="jumpLabel">점프</span></button>
@@ -109,5 +112,5 @@ kbd{display:inline-block;background:#fff2cf19;border:1px solid #fff2cf66;padding
 </div>
 <div id="tools"><button class="round" id="sound"></button><button class="round" id="full"></button><button class="round" id="pause" hidden></button></div>
 <div id="modal" class="full" hidden><div class="panel" id="panel"></div></div>
-<script type=module src="game.js?v=stage1"></script>
+<script type=module src="game.js?v=stage2"></script>
 </body></html>

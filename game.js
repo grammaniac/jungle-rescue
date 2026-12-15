@@ -10,6 +10,7 @@ const icons={
  full:'<path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/>',
  pause:'<path stroke-width="4" d="M8 5v14m8-14v14"/>',
  close:'<path d="M5 5l14 14M5 19L19 5"/>',
+ gear:'<path d="M4 7h9m6 0h1M4 17h1m6 0h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/>',
  star:'<path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-3-5.4 3 1.1-6L3.2 9.4l6.1-.8z"/>'
 }
 const icon=n=>'<svg viewBox="0 0 24 24">'+icons[n]+'</svg>'
@@ -31,6 +32,7 @@ function button(id,i,t,fn){let b=$(id);b.innerHTML=icon(i)+t;b.onclick=fn;b.disa
 button('chapters','map','챕터 선택',chapterList)
 button('tips','keys','조작법',instructions)
 button('album','star','동물 도감',album)
+button('opts','gear','설정',settings)
 const rate=n=>'★'.repeat(n)+'☆'.repeat(3-n)
 button('full','full','',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{notice('이 브라우저는 전체 화면을 지원하지 않습니다.')}})
 $('full').title='전체 화면';$('pause').title='일시 정지'
@@ -54,12 +56,22 @@ function album(){
 function instructions(){
  const back=mode==='pause'?pause:dismiss
  modal('CONTROLS','조작법',(touch?[['▲ ◀ ▼ ▶','이동'],['질주','누른 채로 달리기'],['점프','점프 · 회피 · 악어 도약'],['잡기','구조 · 덩굴 잡기 · 오르기'],['반격','육박전 반격'],['Ⅱ','일시 정지 · 화면 오른쪽 위']]:[['W A S D','이동 · 방향키도 사용 가능'],['Shift','누르고 달리기'],['Space','점프 · 회피 · 악어 도약'],['E','구조 · 덩굴 잡기 · 오르기'],['J','육박전 반격'],['Esc','일시 정지']]).map(([a,b])=>'<div class="row"><span>'+a.split(' ').map(k=>'<kbd>'+k+'</kbd>').join('')+'</span>'+b+'</div>').join('')+'<p>황금빛 표식을 따라 우리까지 이동하세요.<br>사망하면 현재 챕터의 첫 단계에서 다시 시작합니다.</p>',[['확인',back]],back)}
-function pause(){if(!['play','pause'].includes(mode))return;mode='pause';keys.clear();modal('PAUSED','일시 정지','<p>'+num(L+1)+' · '+levels[L][0]+'</p>',[['계속하기',resume],['조작법',instructions],['챕터 처음부터',()=>start(L-L%5)],['메인 화면',menu]],resume)}
+function pause(){if(!['play','pause'].includes(mode))return;mode='pause';keys.clear();modal('PAUSED','일시 정지','<p>'+num(L+1)+' · '+levels[L][0]+'</p>',[['계속하기',resume],['조작법',instructions],['설정',settings],['챕터 처음부터',()=>start(L-L%5)],['메인 화면',menu]],resume)}
 function resume(){dismiss();mode='play';focusGame()}
 function notice(msg){modal('NOTICE','안내','<p>'+msg+'</p>',[['확인',dismiss]],dismiss)}
 // Layered, locally synthesized jungle ambience.
-let ac,master,hiss,muted=false,beat=0
-function soundIcon(){button('sound',muted?'mute':'sound','',()=>{muted=!muted;master?.gain.setTargetAtTime(muted?0:.53,ac.currentTime,.05);soundIcon()});$('sound').title=muted?'소리 켜기':'소리 끄기'}
+let ac,master,hiss,muted=false,beat=0,volume=1,easy=false
+try{muted=localStorage.jungleMute==='true';easy=localStorage.jungleEasy==='true';if(localStorage.jungleVolume!==undefined)volume=clamp(+localStorage.jungleVolume||0,0,1)}catch{}
+function saveOpts(){try{localStorage.jungleMute=muted;localStorage.jungleEasy=easy;localStorage.jungleVolume=volume}catch{}}
+const level=()=>muted?0:.53*volume
+function settings(){
+ const back=mode==='pause'?pause:dismiss
+ modal('SETTINGS','설정','<label class="row">음량<input id="vol" type="range" min="0" max="100" value="'+Math.round(volume*100)+'"></label><label class="row"><span>쉬움 모드<small>게임 속도를 80%로 늦춥니다</small></span><input id="easy" type="checkbox"'+(easy?' checked':'')+'></label>',[['확인',back]],back)
+ $('vol').oninput=e=>{volume=e.target.value/100;master?.gain.setTargetAtTime(level(),ac.currentTime,.05);saveOpts()}
+ $('vol').onchange=()=>note(440,440,.2,.25)
+ $('easy').onchange=e=>{easy=e.target.checked;saveOpts()}
+}
+function soundIcon(){button('sound',muted?'mute':'sound','',()=>{muted=!muted;master?.gain.setTargetAtTime(level(),ac.currentTime,.05);saveOpts();soundIcon()});$('sound').title=muted?'소리 켜기':'소리 끄기'}
 soundIcon()
 function env(src,v,len,d=0,pan=0){
  let g=ac.createGain(),p=ac.createStereoPanner(),now=ac.currentTime+d;p.pan.value=pan
@@ -74,7 +86,7 @@ function noise(freq,vol,dur,delay=0,q=1){
 function audio(){
  if(ac){if(ac.state==='suspended')ac.resume();return}
  if(!window.AudioContext||!window.AudioContext.prototype.createStereoPanner)return
- ac=new AudioContext();master=ac.createGain();master.gain.value=muted?0:.53;master.connect(ac.destination)
+ ac=new AudioContext();master=ac.createGain();master.gain.value=level();master.connect(ac.destination)
  hiss=ac.createBuffer(1,ac.sampleRate*4,ac.sampleRate);let a=hiss.getChannelData(0)
  for(let j=0;j<a.length;j++)a[j]=random()*2-1
  for(let [freq,v,q] of [[380,.24,.55],[5700,.037,3],[130,.38,2]]){
@@ -817,7 +829,7 @@ let last=0
 function loop(now){
  let dt=min(.08,(now-last)/1000);last=now
  if(mode==='menu')fireflies(now*.001)
- if(['play','rescue','death'].includes(mode)){step(dt);render(dt);edge.clear()}
+ if(['play','rescue','death'].includes(mode)){let d=dt*(easy?.8:1);step(d);render(d);edge.clear()}
  requestAnimationFrame(loop)
 }
 menu();requestAnimationFrame(loop)
