@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>밀림의 심장 • Heart of the Jungle</title>
+<meta name="description" content="밀림에 갇힌 야생동물 29마리와 제인을 구하는 3D 구출 액션 게임. 30개 스테이지.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="밀림의 심장 • Heart of the Jungle">
+<meta property="og:description" content="밀림에 갇힌 야생동물 29마리와 제인을 구하는 3D 구출 액션 게임.">
+<meta property="og:image" content="cover-share.jpg">
+<meta name="theme-color" content="#041714">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🌿</text></svg>">
+<link rel="preload" as="image" href="cover.webp">
 <style>
 @font-face{font-family:title;src:url(title.ttf)}
 *{box-sizing:border-box;touch-action:manipulation;user-select:none}
@@ -17,7 +25,7 @@ button:focus-visible{outline:2px solid white;outline-offset:4px}
 svg{width:1.27em;height:1.27em;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.8}
 [hidden]{display:none!important}
 .full,#view,#motes{position:fixed;inset:0;width:100%;height:100%}
-#menu{background:linear-gradient(90deg,#00150fa6,transparent 58%),linear-gradient(0deg,#00130f80,transparent 24%),url(cover.jpg) center center/cover}
+#menu{background:linear-gradient(90deg,#00150fa6,transparent 58%),linear-gradient(0deg,#00130f80,transparent 24%),url(cover.webp) center center/cover}
 #motes,#hud{pointer-events:none}
 #tools{position:fixed;right:3.1vw;top:4vh;display:flex;gap:12px;z-index:4}
 .round{font-size:18px;background:#021e1cb8;border-radius:50%;border:1px solid #ffedbf8f;width:46px;height:46px;box-shadow:0 3px 15px #0002;backdrop-filter:blur(6px)}
@@ -67,7 +75,7 @@ kbd{display:inline-block;background:#fff2cf19;border:1px solid #fff2cf66;padding
 .pad{display:grid;grid-template-columns:repeat(3,50px);grid-template-rows:repeat(2,50px);gap:5px}
 .pad button{pointer-events:auto;touch-action:none;border:1px solid #fff9;background:#04261cb5;border-radius:50%;font-size:14px;padding:0}
 @media(pointer:coarse){#touch{display:flex}#prompt{bottom:25%}#meter{bottom:37%}}
-@media(max-aspect-ratio:1/1){#home{font-size:min(2.1vw,1.33vh);top:57%;left:8%}#menu{background-position:68% center;background-image:linear-gradient(90deg,#00150fa6,transparent),url(cover.jpg)}#tools{top:16px;gap:6px}.round{width:37px;height:37px;font-size:14px}#level{top:16px}#level small{font-size:12px}#level b{font-size:11px}#prompt{max-width:92%;width:max-content;min-width:0}#level strong{font-size:17px}}
+@media(max-aspect-ratio:1/1){#home{font-size:min(2.1vw,1.33vh);top:57%;left:8%}#menu{background-position:68% center;background-image:linear-gradient(90deg,#00150fa6,transparent),url(cover.webp)}#tools{top:16px;gap:6px}.round{width:37px;height:37px;font-size:14px}#level{top:16px}#level small{font-size:12px}#level b{font-size:11px}#prompt{max-width:92%;width:max-content;min-width:0}#level strong{font-size:17px}}
 @media(max-height:520px){.round{width:34px;height:34px;font-size:14px}#level strong{font-size:17px}#level small{font-size:12px}#bars{margin:5px 0}#prompt{bottom:4%;max-width:45vw;padding:8px}#meter{bottom:20%}#tips{bottom:2%}}
 #view:focus{outline:none}
 #jumpNow{position:absolute;right:4vw;bottom:6%;pointer-events:auto;touch-action:none;min-height:50px;min-width:112px;background:linear-gradient(160deg,#ffe690,#ffbf3e);color:#182819;box-shadow:0 3px 0 #98651c,0 6px 15px #0005;border-radius:10px;border:1px solid #ffc862;font-weight:900;font-size:17px;gap:8px}
@@ -86,7 +94,7 @@ kbd{display:inline-block;background:#fff2cf19;border:1px solid #fff2cf66;padding
 <h1 class="logo">밀림의<span>심장</span></h1>
 <svg id="swash" viewBox="0 0 400 36" preserveAspectRatio="none"><path d="M0 30Q101 -1 359 7L332 10L400 12L358 16L385 19Q193 9 32 34L84 23L17 31L47 22Z"/></svg>
 </div>
-<button id="play" class="action primary"></button>
+<button id="play" class="action primary" disabled>불러오는 중…</button>
 <button id="chapters" class="action"></button>
 <button id="album" class="action"></button>
 </div>

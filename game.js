@@ -27,7 +27,7 @@ try{unlocked=clamp(+localStorage.jungleChapter||0,0,5);complete=localStorage.jun
  current=localStorage.jungleStage===undefined?unlocked*5:clamp(+localStorage.jungleStage||0,0,29)
  let d=JSON.parse(localStorage.jungleStars||'null');if(d&&d.s.length===30&&d.t.length===30){stars=d.s.map(v=>clamp(v|0,0,3));best=d.t.map(v=>+v||0)}}catch{}
 function save(){try{localStorage.jungleChapter=unlocked;localStorage.jungleEnd=complete;localStorage.jungleStage=current;localStorage.jungleStars=JSON.stringify({s:stars,t:best})}catch{}}
-function button(id,i,t,fn){let b=$(id);b.innerHTML=icon(i)+t;b.onclick=fn}
+function button(id,i,t,fn){let b=$(id);b.innerHTML=icon(i)+t;b.onclick=fn;b.disabled=false}
 button('chapters','map','챕터 선택',chapterList)
 button('tips','keys','조작법',instructions)
 button('album','star','동물 도감',album)

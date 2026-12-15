@@ -17,6 +17,7 @@ python3 -m http.server 8000
 - `index.html` — 화면 구성과 스타일
 - `game.js` — 게임 로직 전체
 - `three.js` — three.js r170 (MIT)
-- `cover.jpg`, `title.ttf` — 표지 이미지와 제목 글꼴
+- `cover.webp`, `title.ttf` — 표지 이미지와 제목 글꼴
+- `cover-share.jpg` — 링크 공유 미리보기 이미지
 
 `game.js` 를 고치면 `index.html` 의 `game.js?v=...` 값을 바꿔 캐시를 갱신하세요.
