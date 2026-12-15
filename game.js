@@ -540,7 +540,7 @@ function crocs(dt,dx){
  let a=sin(u)*.87+.38*sin(1.73*u)
  p.position.x=(i?1:-1)*(1.39+a*.65);p.position.z=-z+.38*sin(u*.68)
  p.rotation.y=.16*sin(u*.71)
- let f=(t*(L===7?.68:.91)+o.offset)%3.2
+ let f=(t*(L===7?.68:L===9?.8:L===24?.97:.91)+o.offset)%3.2
  o.open=f>2.35;o.warn=f>1.83&&!o.open
  o.jaw.rotation.x=o.open?-1.05:o.warn?-.17*abs(sin(t*23)):0
  o.tag.visible=false
@@ -572,7 +572,7 @@ function fight(dt){
  if(dist<-3.1){enemy.position.z+=dt*2.5;enemy.position.x+=(x-enemy.position.x)*dt*2;hint='다가오는 오랑우탄을 기다리세요'}
  else{
  enemy.position.x+=(x-enemy.position.x)*dt*3;enemy.position.z+=(-s-2.08-enemy.position.z)*dt*5
- let before=timer;timer+=dt
+ let before=timer;timer+=dt*(L===15?1:L===17?1.12:1.25)
  if(before<.75&&timer>=.75){noise(270,.94,.68);note(162,73,.21,.67,0,'sawtooth')}
  if(jump()&&timer>1.02&&timer<1.78){guard=.78;noise(420,.38,.24)}
  if(before<1.78&&timer>=1.78){if(guard<=0){life--;crash();if(!life){fail('오랑우탄의 공격에 쓰러졌습니다.','hit');return}}else note(210,460)}
@@ -647,12 +647,12 @@ function course(dt,dx,dz){
  }
  if(type==='run'||type==='stealth'){
  hint=type==='run'?'Shift + W　무너지기 전에 달리세요　·　A / D　발판 따라가기':'울음이 들리면 멈추세요　·　W 이동'
- let a=floorIdx(s),stealth=type==='stealth',loud=t%4.6>3.18
+ let a=floorIdx(s),stealth=type==='stealth',per=L===20?3.8:4.6,beat=t%per,loud=beat>per-1.42
  if(stealth){let p=objects[0];p.position.x=3.5*sin(t*1.37);p.position.z=-s-4
- if(t%4.6<3.19&&t%4.6>=3.19-dt)note(330,660,.22,1)
+ if(beat<per-1.41&&beat>=per-1.41-dt)note(330,660,.22,1)
  mood=loud?'멈추세요!':'이동 가능'
- if(loud&&t%4.6>3.57&&(dx||dz)&&a>=0&&a<7)fail('늑대에게 발각되었습니다.','hit')}
- else if(s>4||timer){timer+=dt;if(L===26){let f=min(end-1,timer*5.53-1.1);fire.position.z=-f;fire.scale.y=.93+.32*sin(t*17);if(t%1<dt)noise(1100,.29,1.5);if(s<end&&s<f+.8){fail('불길에 따라잡혔습니다.','hit');return}}plats.forEach((p,i)=>p.position.y=-max(0,timer-1.3-i*.47)*6)}
+ if(loud&&beat>per-1.03&&(dx||dz)&&a>=0&&a<7)fail('늑대에게 발각되었습니다.','hit')}
+ else if(s>4||timer){timer+=dt;if(L===26){let f=min(end-1,timer*5.53-1.1);fire.position.z=-f;fire.scale.y=.93+.32*sin(t*17);if(t%1<dt)noise(1100,.29,1.5);if(s<end&&s<f+.8){fail('불길에 따라잡혔습니다.','hit');return}}plats.forEach((p,i)=>p.position.y=-max(0,timer-1.3-i*(L===26?.43:.47))*6)}
  if(a>=0&&a<7&&s<end){let p=plats[a];if(abs(x-p.position.x)>1.3||p.position.y<-.45)fail('잔교에서 떨어졌습니다.','wet')}
  }
  if(type==='raft'){
