@@ -47,6 +47,10 @@ p{color:#dce0ca;line-height:1.65;margin:10px 0 18px;font-size:15px}
 .row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid #ffffff1f;font-size:15px;text-align:left}
 kbd{display:inline-block;background:#fff2cf19;border:1px solid #fff2cf66;padding:3px 8px;border-radius:5px;color:#ffdc85;font:bold 14px sans-serif;margin-right:3px}
 .chapter{padding:13px;width:100%;display:flex;gap:14px;text-align:left;border-bottom:1px solid #fff2cf2b}
+.album{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;text-align:left;font-size:14px;font-weight:700}
+.album div{background:#fff2cf14;border:1px solid #fff2cf40;border-radius:8px;padding:8px 9px}.album b{color:var(--gold);font-size:11px}
+.album small{display:block;color:var(--gold);font-weight:500;margin-top:3px;white-space:nowrap}.album .locked{opacity:.45}
+@media(max-width:440px){.album{grid-template-columns:repeat(2,1fr)}}
 .chapter small{color:#d7c996;font-weight:500;margin-left:auto}.chapter b{color:var(--gold)}
 .rule{margin:0 auto 8px;color:var(--gold);font:bold 12px Georgia;letter-spacing:3px;display:flex;align-items:center;justify-content:center;gap:12px;width:70%}
 #hud{background:linear-gradient(#00160fd4,transparent 23%,transparent 76%,#00160f99);text-shadow:1px 2px 5px #001710}
@@ -84,6 +88,7 @@ kbd{display:inline-block;background:#fff2cf19;border:1px solid #fff2cf66;padding
 </div>
 <button id="play" class="action primary"></button>
 <button id="chapters" class="action"></button>
+<button id="album" class="action"></button>
 </div>
 <button id="tips"></button>
 </div>
