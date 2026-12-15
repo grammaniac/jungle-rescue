@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>밀림의 심장 • Heart of the Jungle</title>
+<style>
+@font-face{font-family:title;src:url(title.ttf)}
+*{box-sizing:border-box;touch-action:manipulation;user-select:none}
+:root{--gold:#ffcf5b;--milk:#fff3d3;--line:#e8d49a64}
+body{margin:0;background:#041714;color:var(--milk);font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow:hidden;word-break:keep-all}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;display:inline-flex;align-items:center;justify-content:center;gap:.7em;font-weight:750;transition:.17s}
+button:disabled{opacity:.45;cursor:default}
+button:not(:disabled):hover{color:#fff;filter:brightness(1.12);transform:translateY(-2px)}
+button:active{scale:.96}
+button:focus-visible{outline:2px solid white;outline-offset:4px}
+svg{width:1.27em;height:1.27em;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.8}
+[hidden]{display:none!important}
+.full,#view,#motes{position:fixed;inset:0;width:100%;height:100%}
+#menu{background:linear-gradient(90deg,#00150fa6,transparent 58%),linear-gradient(0deg,#00130f80,transparent 24%),url(cover.jpg) center center/cover}
+#motes,#hud{pointer-events:none}
+#tools{position:fixed;right:3.1vw;top:4vh;display:flex;gap:12px;z-index:4}
+.round{font-size:18px;background:#021e1cb8;border-radius:50%;border:1px solid #ffedbf8f;width:46px;height:46px;box-shadow:0 3px 15px #0002;backdrop-filter:blur(6px)}
+#home{position:absolute;top:49%;left:8.3%;transform:translateY(-50%);font-size:min(1vw,1.86vh);display:flex;flex-direction:column;align-items:center;width:30em}
+.brand{transform:rotate(-4deg) skew(-6deg);width:100%;text-align:center;margin-bottom:4.2em;filter:drop-shadow(0 .5em 0 #301f0a70) drop-shadow(0 1em 1.4em #0004)}
+.logo{font:normal 10.6em/.99 title;color:#fff4cf;letter-spacing:-.065em;-webkit-text-stroke:.008em currentColor;margin:0;padding-right:.055em}
+.logo span{display:block;color:#ffbf33;font-size:1.29em;line-height:.93}
+.grain{mask-image:url(#dust)}
+.english{color:#ffda79;font:900 1.07em Georgia,serif;letter-spacing:.24em;display:flex;align-items:center;justify-content:center;gap:.8em;margin:0 0 1.5em;white-space:nowrap}
+.english i,.rule i{height:1px;flex:1;background:linear-gradient(90deg,transparent,#ffd778);position:relative}
+.english i:after,.rule i:after{content:'';position:absolute;width:.42em;height:.42em;background:#ffd778;top:50%;right:0;transform:translateY(-50%) rotate(45deg)}
+.english i:last-child,.rule i:last-child{transform:scaleX(-1)}
+#swash{width:93%;height:2.7em;display:block;margin:-.6em auto -1.3em;fill:#ffba35;stroke:none}
+.action{font-size:clamp(15px,1.38vw,24px);background:#092623d9;border:1px solid #e6d39a93;border-radius:7px;min-height:3.25em;width:100%;box-shadow:0 5px 18px #0003;letter-spacing:.035em}
+#home .action{font-size:1.45em;width:84%;margin:.34em 0}
+.action.primary,.action.primary:hover{background:linear-gradient(170deg,#ffdf78,#ffb42c);box-shadow:inset 0 1px 1px #fff7c5,0 4px 0 #a76613,0 8px 25px #0005;color:#192118;border-color:#ffc744}
+#home .primary{margin-bottom:.63em}
+#home .action svg{width:1.15em}
+#tips{position:fixed;left:3.3vw;bottom:4.5vh;font-size:clamp(14px,1.12vw,20px);text-shadow:1px 2px 4px #000;gap:.6em}
+#tips svg{width:1.55em;height:1.55em}
+#modal{display:grid;place-items:center;z-index:6;background:#00130fc4;backdrop-filter:blur(9px)}
+.panel{background:linear-gradient(145deg,#153e35,#081f1a);padding:32px;max-height:90dvh;overflow:auto;position:relative;width:min(92vw,490px);border:1px solid var(--line);border-radius:15px;text-align:center;box-shadow:0 16px 60px #0006}
+.panel .action{font-size:17px;margin-top:12px;min-height:50px}
+h2{margin:6px auto 18px;font-size:29px;letter-spacing:-1px}
+p{color:#dce0ca;line-height:1.65;margin:10px 0 18px;font-size:15px}
+#close{position:absolute;right:12px;top:14px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid #ffffff1f;font-size:15px;text-align:left}
+kbd{display:inline-block;background:#fff2cf19;border:1px solid #fff2cf66;padding:3px 8px;border-radius:5px;color:#ffdc85;font:bold 14px sans-serif;margin-right:3px}
+.chapter{padding:13px;width:100%;display:flex;gap:14px;text-align:left;border-bottom:1px solid #fff2cf2b}
+.chapter small{color:#d7c996;font-weight:500;margin-left:auto}.chapter b{color:var(--gold)}
+.rule{margin:0 auto 8px;color:var(--gold);font:bold 12px Georgia;letter-spacing:3px;display:flex;align-items:center;justify-content:center;gap:12px;width:70%}
+#hud{background:linear-gradient(#00160fd4,transparent 23%,transparent 76%,#00160f99);text-shadow:1px 2px 5px #001710}
+#level{position:absolute;top:4.5vh;left:4vw}
+#level b{color:var(--gold);font:bold 14px Georgia;letter-spacing:2px}
+#level strong{display:block;font-size:clamp(20px,2.1vw,36px);margin:.28em 0}
+#level small{font-size:15px;font-weight:600}
+#bars{display:flex;gap:5px;margin:12px 0}
+#bars i{width:32px;height:4px;background:#f9f9d955;box-shadow:0 1px 3px #0006}#bars .lit{background:var(--gold)}
+#prompt,#toast{position:absolute;bottom:6%;left:50%;transform:translateX(-50%);background:#021810d9;padding:13px 24px;border:1px solid #efcf7777;border-radius:7px;font-size:clamp(14px,1.2vw,22px);font-weight:700;text-align:center;min-width:18em}
+#toast{bottom:72%;background:#0a251fd9;color:var(--gold)}
+#meter{position:absolute;bottom:17%;left:50%;width:210px;margin-left:-105px;text-align:center;color:var(--gold);font-weight:900}
+#touch{display:none;position:absolute;bottom:12px;left:14px;right:14px;pointer-events:none;justify-content:space-between;align-items:end}
+.pad{display:grid;grid-template-columns:repeat(3,50px);grid-template-rows:repeat(2,50px);gap:5px}
+.pad button{pointer-events:auto;touch-action:none;border:1px solid #fff9;background:#04261cb5;border-radius:50%;font-size:14px;padding:0}
+@media(pointer:coarse){#touch{display:flex}#prompt{bottom:25%}#meter{bottom:37%}}
+@media(max-aspect-ratio:1/1){#home{font-size:min(2.1vw,1.33vh);top:57%;left:8%}#menu{background-position:68% center;background-image:linear-gradient(90deg,#00150fa6,transparent),url(cover.jpg)}#tools{top:16px;gap:6px}.round{width:37px;height:37px;font-size:14px}#level{top:16px}#level small{font-size:12px}#level b{font-size:11px}#prompt{max-width:92%;width:max-content;min-width:0}#level strong{font-size:17px}}
+@media(max-height:520px){.round{width:34px;height:34px;font-size:14px}#level strong{font-size:17px}#level small{font-size:12px}#bars{margin:5px 0}#prompt{bottom:4%;max-width:45vw;padding:8px}#meter{bottom:20%}#tips{bottom:2%}}
+#view:focus{outline:none}
+#jumpNow{position:absolute;right:4vw;bottom:6%;pointer-events:auto;touch-action:none;min-height:50px;min-width:112px;background:linear-gradient(160deg,#ffe690,#ffbf3e);color:#182819;box-shadow:0 3px 0 #98651c,0 6px 15px #0005;border-radius:10px;border:1px solid #ffc862;font-weight:900;font-size:17px;gap:8px}
+#jumpNow[data-flying="1"],#touch .pad button[data-flying="1"]{background:#154f40;color:#fff4d7;border-color:#ffdc7a}
+#jumpNow svg{width:22px;height:22px}
+@media(pointer:coarse){#jumpNow{display:none}}
+@media(max-width:760px) and (pointer:fine){#jumpNow{bottom:20%;right:12px;min-width:88px}}
+</style></head>
+<body>
+<canvas id="view" tabindex="0" aria-label="게임 화면"></canvas>
+<div id="menu" class="full">
+<canvas id="motes"></canvas>
+<div id="home">
+<div class="brand">
+<div class="english"><i></i>HEART OF THE JUNGLE<i></i></div>
+<h1 class="logo">밀림의<span>심장</span></h1>
+<svg id="swash" viewBox="0 0 400 36" preserveAspectRatio="none"><path d="M0 30Q101 -1 359 7L332 10L400 12L358 16L385 19Q193 9 32 34L84 23L17 31L47 22Z"/></svg>
+</div>
+<button id="play" class="action primary"></button>
+<button id="chapters" class="action"></button>
+</div>
+<button id="tips"></button>
+</div>
+<div id="hud" class="full" hidden><div id="level"></div><div id="toast" hidden></div><div id="meter"></div><div id="prompt"></div>
+<button id="jumpNow" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19h5m8 0h5M5 15Q12 -6 19 15" stroke-dasharray="2 3"/><circle cx="12" cy="6" r="2.6" fill="currentColor"/></svg><span id="jumpLabel">점프</span></button>
+<div id="touch"><div class="pad"><i></i><button data-k="KeyW">▲</button><i></i><button data-k="KeyA">◀</button><button data-k="KeyS">▼</button><button data-k="KeyD">▶</button></div><div class="pad"><i></i><button data-k="ShiftLeft">질주</button><button data-k="KeyJ">반격</button><i></i><button id="touchJump" data-k="Space">점프</button><button data-k="KeyE">잡기</button></div></div>
+</div>
+<div id="tools"><button class="round" id="sound"></button><button class="round" id="full"></button><button class="round" id="pause" hidden></button></div>
+<div id="modal" class="full" hidden><div class="panel" id="panel"></div></div>
+<script type=module src="game.js?v=jump3"></script>
+</body></html>
