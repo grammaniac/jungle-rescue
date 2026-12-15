@@ -279,7 +279,7 @@ function cageBuild(){
  mesh(marker,gem,gold,0,0,0,.85,1.1,.85)
  mesh(marker,gem,glow,0,0,-.26,.34,.6,.36)
 }
-let type,state,end,x,s,y,v,vy,t,st,anim,life,hint,timer,target,idx,objects,goal,run,plats,travel,sub,flash,lock,mood,guard,combo,match,route,hop,resetMsg
+let hurdles=[],type,state,end,x,s,y,v,vy,t,st,anim,life,hint,timer,target,idx,objects,goal,run,plats,travel,sub,flash,lock,mood,guard,combo,match,route,hop,resetMsg
 const keys=new Set(), edge=new Set()
 // Hints name the on-screen buttons while the player is using touch.
 let touch=matchMedia('(pointer:coarse)').matches
@@ -391,7 +391,12 @@ function build(){
  if(type==='log'){
  stick(land,0x7b4523,0,-.55,3,0,-.55,end+1,1.3)
  for(let a of [-1,1])stick(land,0x916238,a*.35,-.135,3,a*.35,-.135,end+1,.18)
- for(let z=5;z<end;z+=2.5){mesh(land,gem,gold,0,.4,z,.2,.34,.22);stick(land,0x522a14,.2,-.43,z,1.3,-.22,z+.3,.3,true)}
+ hurdles=[7.5,11.5]
+ for(let z=5;z<end;z+=2.5){if(!hurdles.includes(z))mesh(land,gem,gold,0,.4,z,.2,.34,.22);stick(land,0x522a14,.2,-.43,z,1.3,-.22,z+.3,.3,true)}
+ for(let z of hurdles){
+ stick(land,0x4c2a16,-1.25,-.2,z,1.25,-.2,z,.26)
+ for(let j=-3;j<=3;j++){let o=mesh(land,cone,j%2?0xd8452a:0xf07a1c,j*.19,.42-abs(j)*.05,z,.13,.62,.13);o.rotation.z=-j*.16}
+ }
  }else if(type==='rope'){
  for(let i=0;i<goal;i++){
  let z=4+5+i*10
@@ -630,18 +635,25 @@ function course(dt,dx,dz){
  if(type==='fight')fight(dt)
  if(type==='echo'||type==='weight')puzzles(dt)
  if(type==='log'){
- hint=travel>0?'A / D　통나무 위로 착지':'W　이동　·　A / D　균형　·　Space 또는 E　점프'
- if(!travel&&s>4&&s<end){x+=sin(t*3)*dt*.56;if(abs(x)>.63)fail('통나무에서 균형을 잃었습니다.','wet')}
+ hint=travel>0?'A / D　통나무 위로 착지':s>4&&s<end?'A / D　균형 잡기　·　가시덩굴은 Space 로 뛰어넘기':'W　통나무로 이동　·　Space　점프'
+ if(s>4&&s<end){
+ let k=clamp(Math.round(x/.63*4),-4,4);mood='◀ '+'─'.repeat(k+4)+'●'+'─'.repeat(4-k)+' ▶'
+ if(!travel){
+ // The lean feeds on itself, so the player has to correct it instead of just holding forward.
+ x+=(sin(t*3)*.56+x*.6)*dt
+ if(abs(x)>.63)fail('통나무에서 균형을 잃었습니다.','wet')
+ else if(hurdles.some(z=>abs(s-z)<.38))fail('가시덩굴에 걸려 넘어졌습니다.','wet')
+ }}
  }
  if(type==='run'||type==='stealth'){
- hint=type==='run'?'Shift + W　무너지기 전에 달리세요':'울음이 들리면 멈추세요　·　W 이동'
+ hint=type==='run'?'Shift + W　무너지기 전에 달리세요　·　A / D　발판 따라가기':'울음이 들리면 멈추세요　·　W 이동'
  let a=floorIdx(s),stealth=type==='stealth',loud=t%4.6>3.18
  if(stealth){let p=objects[0];p.position.x=3.5*sin(t*1.37);p.position.z=-s-4
  if(t%4.6<3.19&&t%4.6>=3.19-dt)note(330,660,.22,1)
  mood=loud?'멈추세요!':'이동 가능'
  if(loud&&t%4.6>3.57&&(dx||dz)&&a>=0&&a<7)fail('늑대에게 발각되었습니다.','hit')}
- else if(s>4||timer){timer+=dt;if(L===26){fire.position.z=-(timer*5.53-1.1);fire.scale.y=.93+.32*sin(t*17);if(t%1<dt)noise(1100,.29,1.5)}plats.forEach((p,i)=>p.position.y=-max(0,timer-1.3-i*.47)*6)}
- if(a>=0&&a<7&&s<end){let p=plats[a];if(abs(x-p.position.x)>1.62||p.position.y<-.45)fail('잔교에서 떨어졌습니다.','wet')}
+ else if(s>4||timer){timer+=dt;if(L===26){let f=min(end-1,timer*5.53-1.1);fire.position.z=-f;fire.scale.y=.93+.32*sin(t*17);if(t%1<dt)noise(1100,.29,1.5);if(s<end&&s<f+.8){fail('불길에 따라잡혔습니다.','hit');return}}plats.forEach((p,i)=>p.position.y=-max(0,timer-1.3-i*.47)*6)}
+ if(a>=0&&a<7&&s<end){let p=plats[a];if(abs(x-p.position.x)>1.3||p.position.y<-.45)fail('잔교에서 떨어졌습니다.','wet')}
  }
  if(type==='raft'){
  hint='E　뗏목에 올라타세요'
@@ -672,7 +684,7 @@ function step(dt){
  let moving=false
  if(state==='walk'&&!(type==='raft'&&sub===1)&&!(type==='bounce'&&idx>0&&s<end)){
  let dd=dt*speed/(dx&&dz?1.414:1);if(type==='swim'&&s>4&&s<end)dd*=.54
- x=clamp(x+dx*dd,-4.35,4.35)
+ x=clamp(x+dx*dd*(type==='log'&&s>4&&s<end?.3:1),-4.35,4.35)
  let before=s;s=clamp(s+dz*dd,-6.3,end+3)
  if(before>=end)s=max(end,s)
  if(type==='cliff'){run=dz>0&&key('ShiftLeft')?run+dd:0}
