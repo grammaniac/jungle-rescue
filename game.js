@@ -46,7 +46,7 @@ function dismiss(){$('modal').hidden=true}
 function chapterList(){modal('CHAPTERS','챕터 선택','<p>실패해도 같은 스테이지에서 바로 다시 도전합니다.</p>',chapters.map((t,i)=>['<b>'+num(i+1)+'</b> '+t+'<small>'+(i<=unlocked?num(i*5+1)+' – '+num(i*5+5):'잠김')+'</small>',i<=unlocked?()=>start(i*5):null,'chapter']),dismiss)}
 function instructions(){
  const back=mode==='pause'?pause:dismiss
- modal('CONTROLS','조작법',[['W A S D','이동 · 방향키도 사용 가능'],['Shift','누르고 달리기'],['Space','점프 · 회피 · 악어 도약'],['E','1단계 점프 · 구조 · 덩굴 잡기 · 오르기'],['J','육박전 반격'],['Esc','일시 정지']].map(([a,b])=>'<div class="row"><span>'+a.split(' ').map(k=>'<kbd>'+k+'</kbd>').join('')+'</span>'+b+'</div>').join('')+'<p>황금빛 표식을 따라 우리까지 이동하세요.<br>실패하면 같은 스테이지에서 다시 시작합니다.</p>',[['확인',back]],back)}
+ modal('CONTROLS','조작법',(touch?[['▲ ◀ ▼ ▶','이동'],['질주','누른 채로 달리기'],['점프','점프 · 회피 · 악어 도약'],['잡기','구조 · 덩굴 잡기 · 오르기'],['반격','육박전 반격'],['Ⅱ','일시 정지 · 화면 오른쪽 위']]:[['W A S D','이동 · 방향키도 사용 가능'],['Shift','누르고 달리기'],['Space','점프 · 회피 · 악어 도약'],['E','구조 · 덩굴 잡기 · 오르기'],['J','육박전 반격'],['Esc','일시 정지']]).map(([a,b])=>'<div class="row"><span>'+a.split(' ').map(k=>'<kbd>'+k+'</kbd>').join('')+'</span>'+b+'</div>').join('')+'<p>황금빛 표식을 따라 우리까지 이동하세요.<br>실패하면 같은 스테이지에서 다시 시작합니다.</p>',[['확인',back]],back)}
 function pause(){if(!['play','pause'].includes(mode))return;mode='pause';keys.clear();modal('PAUSED','일시 정지','<p>'+num(L+1)+' · '+levels[L][0]+'</p>',[['계속하기',resume],['조작법',instructions],['스테이지 다시 시작',()=>start(L)],['메인 화면',menu]],resume)}
 function resume(){dismiss();mode='play';focusGame()}
 function notice(msg){modal('NOTICE','안내','<p>'+msg+'</p>',[['확인',dismiss]],dismiss)}
@@ -281,6 +281,12 @@ function cageBuild(){
 }
 let type,state,end,x,s,y,v,vy,t,st,anim,life,hint,timer,target,idx,objects,goal,run,plats,travel,sub,flash,lock,mood,guard,combo,match,route,hop,resetMsg
 const keys=new Set(), edge=new Set()
+// Hints name the on-screen buttons while the player is using touch.
+let touch=matchMedia('(pointer:coarse)').matches
+addEventListener('touchstart',()=>{touch=true},{passive:true,capture:true})
+const pads={W:'▲',S:'▼',A:'◀',D:'▶',E:'잡기',J:'반격',Space:'점프',Shift:'질주'}
+const say=h=>touch?h.replace(/Shift|Space|\b[WASDEJ]\b/g,k=>'['+pads[k]+']'):h
+const gameKeys=new Set(['KeyW','KeyA','KeyS','KeyD','KeyE','KeyJ','KeyR','Space','ShiftLeft'])
 const key=k=>keys.has(k),hit=k=>edge.has(k),act=()=>hit('KeyE'),jump=()=>hit('Space')
 function focusGame(){$('view').focus?.({preventScroll:true})}
 function jumpStatus(flying){
@@ -322,12 +328,15 @@ function press(k){
  return trans[k]||k
 }
 addEventListener('keydown',e=>{
- let k=inputCode(e)
- if(mode==='play'&&(k==='Space'||k==='KeyE'))e.preventDefault()
+ // Leave browser shortcuts (reload, dev tools, tab switching) alone.
+ if(e.ctrlKey||e.metaKey||e.altKey)return
+ let k=inputCode(e),playKey=gameKeys.has(k)
+ if(playKey)touch=false
+ if(mode==='play'&&playKey)e.preventDefault()
  if(e.repeat&&keys.has(k))return
  if(k==='Escape'){if(!$('modal').hidden){if($('close'))$('close').click()}else pause();return}
  if(mode==='menu'&&$('modal').hidden&&k==='Enter'&&document.activeElement===document.body){$('play').click();return}
- if(mode==='play'){e.preventDefault();down(k)}
+ if(mode==='play'&&playKey)down(k)
  audio()
 },true)
 addEventListener('keyup',e=>keys.delete(inputCode(e)),true)
@@ -698,7 +707,7 @@ function step(dt){
  hint=near?'E　'+(L===29&&phase<3?'다음 관문으로':levels[L][1]+' 구출'):'황금 표식의 우리로 이동하세요'
  if(near&&act()){if(L===29&&phase<3){start(L,phase+1);return}win();return}
  }
- if($('prompt').textContent!==hint)$('prompt').textContent=hint
+ let shown=say(hint);if($('prompt').textContent!==shown)$('prompt').textContent=shown
  $('prompt').hidden=!hint;$('meter').textContent=mood
  hero.moving=moving;hero.rotation.y=dx&&state==='walk'?-dx*.52:0
 }
