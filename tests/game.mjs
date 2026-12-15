@@ -10,7 +10,11 @@ const element=()=>({style:{},getContext:noop,append:noop,classList:{toggle:noop,
   setAttribute(k,v){this[k]=v},focus(){document.activeElement=this}})
 const document={getElementById:id=>nodes[id]??=element(),createElement:element,
   addEventListener:noop,querySelectorAll:()=>[pad]}
-const context={T,assert,document,console,window:{},localStorage:{},matchMedia:()=>({matches:false}),
+// The game captures Math.random on module initialization.
+let rng=493
+const gameMath=Object.create(Math)
+gameMath.random=()=>((rng=rng*16807%2147483647)/2147483647)
+const context={Math:gameMath,T,assert,document,console,window:{},localStorage:{},matchMedia:()=>({matches:false}),
   navigator:{},requestAnimationFrame:noop,addEventListener:(k,f)=>listeners[k]=f,listeners,pad}
 const source=fs.readFileSync(new URL('../game.js',import.meta.url),'utf8')
 vm.runInNewContext(source.replace(/^import .*three.js'\s*/, '')+'\n;('+verify.toString()+')()',context)
@@ -59,9 +63,37 @@ function verify(){
   start(2);s=2;tap('KeyE');frame();assert(on[1])
   tap('Space');frame();assert(!on.some(Boolean));assert.equal(y,0)
   console.log('PASS: jump inputs, hurdles, easy mode, rescue, records, weight reset')
+  // Wait past the last bank without releasing. Previously the character
+  // stayed suspended forever once the vine carried them beyond end.
+  pad.dataset.k='KeyE'
+  const pressGrab=()=>{pad.onpointerdown(input());pad.onpointerup()}
+  for(const l of [1,5,14,22,28,29]){
+    start(l)
+    touch=true
+    const hz=l===1?60:20
+    keys.add('KeyW')
+    for(let i=0;i<hz*15;i++){
+      if(state==='walk'&&s>=end)break
+      if(state==='walk'&&hint.includes('지금')){keys.delete('KeyW');pressGrab()}
+      if(state==='swing'&&hint.includes('갈아타기'))pressGrab()
+      loop(last+1000/hz)
+    }
+    assert.equal(mode,'play')
+    assert.equal(state,'walk','Stage '+(l+1)+' stuck at '+s+' (bank '+end+')')
+    assert(s>=end)
+    assert.equal(y,0)
+    if(l===1){
+      keys.add('KeyW')
+      for(let i=0;i<30;i++)frame()
+      assert(nearCage())
+      pressGrab();frame()
+      assert.equal(mode,'rescue')
+    }
+  }
+  touch=false
+  pad.dataset.k='Space'
+  console.log('PASS: automatic landing on all six vine courses and touch rescue')
   // Solve each challenge with deterministic input, including all four finale sections.
-  let rng=493
-  Math.random=()=>((rng=rng*16807%2147483647)/2147483647)
 
   for(let l=0;l<30;l++){
     for(let part=0;part<(l===29?4:1);part++){

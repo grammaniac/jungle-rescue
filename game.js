@@ -593,8 +593,10 @@ function vines(dt){
  p.rotation.x=a;p.rotation.z=.085*sin(t*2*PI/period)
  let o=objects[i];o.X=-sin(p.rotation.z)*-7.29;o.Z=z+sin(a)*7.29*cos(p.rotation.z);o.Y=8.85-cos(a)*7.29*cos(p.rotation.z)
  })
- if(s>=end)return
+ // A swinging player can cross the bank before touching the ground.
+ if(state==='hop'){hint='착지 중…';return}
  if(state==='walk'){
+ if(s>=end)return
  let o=objects[0],near=s>=2.45&&abs(o.X-x)<1.95&&o.Z-s<2.15
  hint=s<2.45?'W　앞쪽 금빛 선까지 이동':near?'E　지금 덩굴 잡기!':'줄이 다가올 때 E · 놓치면 추락'
  if(near&&!combo){noise(1300,.24,.38);combo=1}if(!near)combo=0
@@ -605,13 +607,23 @@ function vines(dt){
  if(state==='swing'){
  let o=objects[idx],next=objects[idx+1]
  x=o.X;s=o.Z;y=o.Y-2.14
- let ok=next?(abs(next.Z-s)<1.75&&s>=o.z+4.1):s>=end-.85
- hint=ok?(next?'E　다음 줄로 갈아타기!':'E　지금 놓고 착지!'):'줄을 잡고 이동 중 · 반대편에서 E'
+ if(!next){
+ // Let the final vine carry the player to shore without a second tap.
+ const inReach=s>=end-.85
+ hint='반대편에 닿으면 자동으로 착지합니다'
+ if(s>=end || (inReach && st>.22 && act())){
+   leap(0,end+1.25,.48,.8,()=>{})
+   hint='착지 중…'
+ }
+ return
+ }
+ const canTransfer=abs(next.Z-s)<1.75&&s>=o.z+4.1
+ hint=canTransfer?'E　다음 줄로 갈아타기!':'다음 덩굴이 가까워지면 E'
  if(st>.22&&act()){
- if(!ok)fail('줄을 너무 일찍 놓았습니다.','wet')
- else if(next){idx++;st=0;note(360,720)}
- else leap(0,end+1.25,.48,.8,()=>{})
- }}
+   if(!canTransfer)fail('줄을 너무 일찍 놓았습니다.','wet')
+   else{idx++;st=0;note(360,720)}
+ }
+ }
 }
 function crocs(dt,dx){
  for(let o of objects){
