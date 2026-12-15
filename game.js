@@ -258,20 +258,57 @@ function human(parent,x,s,jane=false){
  }
  return p
 }
+// Every rescued species gets its own silhouette on top of the shared body.
+const sizes=[.9,.85,.8,1,1.3,.95,.8,.85,1.05,1,.75,.95,1.05,.7,1.05,1.15,.6,1.1,.6,.8,.9,1.15,1,.9,1.3,1.38,.8,1.05,1.3]
 function beast(parent,x,s,n){
- let p=group(parent,x,0,s),c=[0xb56b2e,0x93694c,0xf0511d,0xc99a61,0x87919c,0x9e6648,0x875132,0x477e41,0xca8032,0x667078,0x624033,0x885831,0xe7a339,0x8a6443,0xbabcc1,0x402b21,0x996137,0x48454b,0xdd9e43,0xbd4816,0xff7c8a,0x878198,0xbf8838,0x438949,0x5a4532,0x74828a,0xdf4a19,0x30251e,0x423b36][n]
- let bird=[2,10,11,20].includes(n),ele=[4,25].includes(n)
- oval(p,c,0,.58,0,.96,.9,1.14);oval(p,c,0,1,-.42,.91,.87,.78)
- oval(p,bird?0xffbc23:0xe8b27c,0,.89,-.73,.53,.31,bird?.63:.29)
+ let p=group(parent,x,0,s),c=[0xb56b2e,0x93694c,0xf0511d,0xc99a61,0x87919c,0x9e6648,0x875132,0x477e41,0xca8032,0x667078,0x624033,0x885831,0xe7a339,0x8a6443,0xbabcc1,0x402b21,0x996137,0x48454b,0xdd9e43,0xbd4816,0xff7c8a,0x878198,0xbf8838,0x438949,0x5a4532,0x74828a,0xdf4a19,0x30251e,0x423b36][n],g=group(p),is=(...l)=>l.includes(n)
+ let bird=is(2,10,11,20),ele=is(4,25),cat=is(12,14,22,27),pale=0xf3ead2,ink=0x24170e
+ g.scale.setScalar(sizes[n]);if(n===7)g.scale.y*=.72;if(n===20)g.position.y=.55
+ oval(g,c,0,.58,0,.96,.9,1.14);oval(g,c,0,1,-.42,.91,.87,.78)
+ oval(g,n===2?0xff9a1c:bird?0xffbc23:0xe8b27c,0,.89,-.73,n===21?.86:.53,n===21?.5:.31,bird?(n===2?.95:.63):n===21?.5:.29)
  for(let a of [-1,1]){
- oval(p,0x24170e,a*.19,1.1,-.766,.113,.142,.105)
- oval(p,c,a*.4,1.2,-.36,ele?.79:.26,ele?.95:.35,.24)
- if(bird)oval(p,c,a*.45,.68,0,.34,.63,1.2)
- if([3,8,24].includes(n))stick(p,0xe0c99d,a*.25,1.21,-.34,a*.39,1.82,-.23,.105,true)
- for(let z of [-.28,.28])oval(p,c,a*.26,.25,z,bird?.09:.29,.55,bird?.09:.29)
+ oval(g,ink,a*.19,1.1,-.766,.113,.142,.105)
+ if(is(9,10,26)||cat)mesh(g,cone,n===26?pale:c,a*.34,1.48,-.34,.3,.46,.2)
+ else if(!bird&&!is(1,7,23))oval(g,n===18?pale:c,a*(n===18?.5:.4),1.2,-.36,ele?.79:is(16,18)?.38:n===21?.18:.26,ele?.95:is(16)?.45:.35,.24)
+ if(bird)oval(g,c,a*.45,.68,0,.34,.63,1.2)
+ if(is(3,8))stick(g,0xe0c99d,a*.25,1.21,-.34,a*.39,1.82,-.23,.105,true)
+ if(n===8)for(let k of [.35,.7])stick(g,0xe0c99d,a*(.25+.14*k),1.21+.61*k,-.32,a*(.5+.2*k),1.5+.6*k,-.5,.07,true)
+ if(n===24)stick(g,0x3b3129,a*.28,1.3,-.34,a*.95,1.62,-.3,.17,true)
+ if(n===25)stick(g,pale,a*.2,.82,-.78,a*.3,.42,-1.1,.09,true)
+ for(let z of [-.28,.28])oval(g,c,a*.26,.25,z,bird?.09:.29,.55,bird?.09:.29)
+ if(is(0,5,19,28)){let r=n===28?.38:.25;stick(g,c,a*.46,1,-.12,a*.8,.1,-.34,r);oval(g,n===5?pale:ink,a*.8,.1,-.36,r*.9,.22,r*.9)}
+ if(cat&&n!==27)for(let j=0;j<4;j++)oval(g,n===14?0x4d5157:0x2a1c12,a*(.45-.1*(j%2)),.62+.22*(j%2),-.3+j*.22,.14,.16,.16)
+ if(n===16){oval(g,0xffd23a,a*.21,1.12,-.76,.3,.3,.12);oval(g,ink,a*.21,1.12,-.81,.13,.13,.06)}
+ if(n===20)stick(g,0xff9aa5,a*.14,.3,0,a*.14,-.55/sizes[n],0,.07)
+ if(n===23)oval(g,c,a*.66,.36,-.2,.7,.12,.42)
  }
- if(ele)stick(p,c,0,.97,-.85,.08,.33,-1.02,.24)
+ if(ele)stick(g,c,0,.97,-.85,.08,.33,-1.02,.24)
+ // Tails: long for cats and small monkeys, bushy for wolf and red panda, thick for the swimmers and reptiles.
+ if(cat||is(16,18))stick(g,c,0,.7,.5,.3,cat?1.25:.3,1.55,is(16,18)?.09:.17,true)
+ if(is(9,14,26))for(let j=0;j<4;j++)oval(g,n===26&&j%2?0x5a2412:j===3?pale:c,0,.72+j*.06,.62+j*.24,.42-j*.04,.42-j*.04,.4)
+ if(is(1,6,7))stick(g,c,0,.45,.4,0,.14,n===6?1.55:2,.85,true)
+ if(n===1)for(let j=0;j<7;j++)mesh(g,gem,0x6b4a35,0,1.04-abs(j-2)*.05,-.42+j*.2,.62,.3,.3)
+ if(n===2)oval(g,0xffd13d,0,1.14,-.78,.2,.24,.56)
+ if(n===11)oval(g,pale,0,1.27,-.4,.72,.4,.66)
+ if(n===15)oval(g,0xf2c46a,0,.72,-.52,.52,.2,.2)
+ if(n===17){stick(g,c,0,.95,-.8,0,.58,-1.02,.22);oval(g,pale,0,.68,.2,1,.88,.8)}
+ if(n===20){stick(g,c,0,1.1,-.45,0,1.6,-.62,.2);oval(g,c,0,1.66,-.66,.4,.38,.42);oval(g,ink,0,1.55,-.93,.16,.2,.32)}
+ if(n===23)oval(g,0x2f6e3c,0,.78,.06,1.3,.6,1.42)
+ if(n===28)oval(g,0xb9bcc0,0,.88,.28,.8,.5,.7)
  batch(p);return p
+}
+// A short synthesized call for each rescued animal.
+function voice(n){
+ const d=.6,is=(...l)=>l.includes(n)
+ if(is(2,10,11,20))for(let i=0;i<4;i++)note(1800+i%2*500,2600-i*150,.12,.13,d+i*.15)
+ else if(is(4,25)){note(310,620,.22,.5,d,'sawtooth');note(620,260,.2,.6,d+.45,'sawtooth')}
+ else if(n===9){note(280,520,.2,.6,d,'triangle');note(520,470,.2,1.1,d+.55,'triangle')}
+ else if(is(12,14,22,27)){note(120,70,.3,.8,d,'sawtooth');noise(300,.5,.8,d,2)}
+ else if(is(0,5,16,18,19,28))for(let i=0;i<3;i++)note(n===28?170:420+i*40,n===28?120:720,.2,.2,d+i*.22,n===28?'sawtooth':'sine')
+ else if(is(15,17,21,24)){note(95,60,.34,.6,d,'sawtooth');note(80,52,.3,.5,d+.5,'sawtooth')}
+ else if(is(1,7,23))noise(3200,.5,.7,d,4)
+ else if(is(3,8))for(let i=0;i<2;i++)note(520,430,.14,.34,d+i*.4,'square')
+ else for(let i=0;i<3;i++)note(1100,1500,.13,.1,d+i*.12)
 }
 function cageBuild(){
  cage=group(world,0,0,end+4.4);door=group(cage,0,0,-1.22)
@@ -505,7 +542,7 @@ function win(){
  let n=1+!tries+(clock<=par())
  if(n>stars[L]||(n===stars[L]&&clock<best[L])||!best[L])best[L]=clock
  stars[L]=max(stars[L],n);save()
- $('jumpNow').hidden=true;mode='rescue';change('rescue');chord();keys.clear();$('prompt').textContent=levels[L][1]+' 구출 성공!　'+rate(n)+'　'+clock.toFixed(1)+'초'
+ $('jumpNow').hidden=true;mode='rescue';change('rescue');chord();if(L<29)voice(L);keys.clear();$('prompt').textContent=levels[L][1]+' 구출 성공!　'+rate(n)+'　'+clock.toFixed(1)+'초'
 }
 function success(dt){
  st+=dt;door.position.y=min(2.6,st*3.5);marker.visible=false;captive.position.z=max(0,st-.65)*2.45;captive.position.x=sin(st*2)*.6
@@ -662,13 +699,13 @@ function course(dt,dx,dz){
  }
  if(type==='run'||type==='stealth'){
  hint=type==='run'?'Shift + W　무너지기 전에 달리세요　·　A / D　발판 따라가기':'울음이 들리면 멈추세요　·　W 이동'
- let a=floorIdx(s),stealth=type==='stealth',per=L===20?3.8:4.6,beat=t%per,loud=beat>per-1.42
+ let a=floorIdx(s),stealth=type==='stealth',per=L===20?3.8:4.6,cyc=t%per,loud=cyc>per-1.42
  if(stealth){let p=objects[0];p.position.x=3.5*sin(t*1.37);p.position.z=-s-4
- if(beat<per-1.41&&beat>=per-1.41-dt)note(330,660,.22,1)
+ if(cyc<per-1.41&&cyc>=per-1.41-dt)note(330,660,.22,1)
  mood=loud?'멈추세요!':'이동 가능'
- if(loud&&beat>per-1.03&&(dx||dz)&&a>=0&&a<7)fail('늑대에게 발각되었습니다.','hit')}
+ if(loud&&cyc>per-1.03&&(dx||dz)&&a>=0&&a<7)fail('늑대에게 발각되었습니다.','hit')}
  else if(s>4||timer){timer+=dt;if(L===26){let f=min(end-1,timer*5.53-1.1);fire.position.z=-f;fire.scale.y=.93+.32*sin(t*17);if(t%1<dt)noise(1100,.29,1.5);if(s<end&&s<f+.8){fail('불길에 따라잡혔습니다.','hit');return}}plats.forEach((p,i)=>p.position.y=-max(0,timer-1.3-i*(L===26?.43:.47))*6)}
- if(a>=0&&a<7&&s<end){let p=plats[a];if(abs(x-p.position.x)>1.3||p.position.y<-.45)fail('잔교에서 떨어졌습니다.','wet')}
+ if(a>=0&&a<7&&s<end){let p=plats[a];if(abs(x-p.position.x)>1.4||p.position.y<-.45)fail('잔교에서 떨어졌습니다.','wet')}
  }
  if(type==='raft'){
  hint='E　뗏목에 올라타세요'
