@@ -20,9 +20,11 @@ const levels=[
 ['첫 번째 포효','말레이곰','fight'],['잠든 숲의 북','안경원숭이','echo'],['등을 내주지 마라','맥','fight'],['꿀빛 나무 꼭대기','비단털원숭이','bounce'],['우두머리의 선택','새끼 오랑우탄','fight'],
 ['수면에 비친 달','홍학','stealth'],['떠내려가는 집','새끼 하마','raft'],['번개가 비춘 세 줄','구름표범','rope'],['두 번 잠기는 방','바다거북','weight'],['역류하는 이빨','물소','croc'],
 ['땅이 울리는 길','어미 코끼리','echo'],['불길보다 먼저','붉은판다','run'],['시계추 아래의 절벽','흑표범','cliff'],['스물아홉 번째 우리','고릴라','rope'],['세 번째 노크','제인','rope']]
-let L=0,mode='menu',phase=0,unlocked=0,complete=false
-try{unlocked=clamp(+localStorage.jungleChapter||0,0,5);complete=localStorage.jungleEnd==='true'}catch{}
-function save(){try{localStorage.jungleChapter=unlocked;localStorage.jungleEnd=complete}catch{}}
+let L=0,mode='menu',phase=0,unlocked=0,complete=false,current=0
+try{unlocked=clamp(+localStorage.jungleChapter||0,0,5);complete=localStorage.jungleEnd==='true'
+ // Older saves only know the chapter, so they resume at its first stage.
+ current=localStorage.jungleStage===undefined?unlocked*5:clamp(+localStorage.jungleStage||0,0,29)}catch{}
+function save(){try{localStorage.jungleChapter=unlocked;localStorage.jungleEnd=complete;localStorage.jungleStage=current}catch{}}
 function button(id,i,t,fn){let b=$(id);b.innerHTML=icon(i)+t;b.onclick=fn}
 button('chapters','map','챕터 선택',chapterList)
 button('tips','keys','조작법',instructions)
@@ -31,7 +33,7 @@ $('full').title='전체 화면';$('pause').title='일시 정지'
 button('pause','pause','',pause)
 function menu(){
  mode='menu';$('menu').hidden=false;$('modal').hidden=true;$('hud').hidden=$('pause').hidden=true
- button('play','play',unlocked?'이어하기':'게임 시작',()=>start(unlocked*5))
+ button('play','play',current?'이어하기 · STAGE '+num(current+1):'게임 시작',()=>start(current))
 }
 function modal(label,title,info,actions,close){
  $('modal').hidden=false
@@ -41,11 +43,11 @@ function modal(label,title,info,actions,close){
  actions.forEach(([label,fn,c],i)=>{let b=add(c||'action'+(!i?' primary':''),label,fn);b.disabled=!fn})
 }
 function dismiss(){$('modal').hidden=true}
-function chapterList(){modal('CHAPTERS','챕터 선택','<p>실패하면 해당 챕터의 첫 단계로 돌아갑니다.</p>',chapters.map((t,i)=>['<b>'+num(i+1)+'</b> '+t+'<small>'+(i<=unlocked?num(i*5+1)+' – '+num(i*5+5):'잠김')+'</small>',i<=unlocked?()=>start(i*5):null,'chapter']),dismiss)}
+function chapterList(){modal('CHAPTERS','챕터 선택','<p>실패해도 같은 스테이지에서 바로 다시 도전합니다.</p>',chapters.map((t,i)=>['<b>'+num(i+1)+'</b> '+t+'<small>'+(i<=unlocked?num(i*5+1)+' – '+num(i*5+5):'잠김')+'</small>',i<=unlocked?()=>start(i*5):null,'chapter']),dismiss)}
 function instructions(){
  const back=mode==='pause'?pause:dismiss
- modal('CONTROLS','조작법',[['W A S D','이동 · 방향키도 사용 가능'],['Shift','누르고 달리기'],['Space','점프 · 회피 · 악어 도약'],['E','1단계 점프 · 구조 · 덩굴 잡기 · 오르기'],['J','육박전 반격'],['Esc','일시 정지']].map(([a,b])=>'<div class="row"><span>'+a.split(' ').map(k=>'<kbd>'+k+'</kbd>').join('')+'</span>'+b+'</div>').join('')+'<p>황금빛 표식을 따라 우리까지 이동하세요.<br>사망하면 현재 챕터의 첫 단계에서 다시 시작합니다.</p>',[['확인',back]],back)}
-function pause(){if(!['play','pause'].includes(mode))return;mode='pause';keys.clear();modal('PAUSED','일시 정지','<p>'+num(L+1)+' · '+levels[L][0]+'</p>',[['계속하기',resume],['조작법',instructions],['챕터 처음부터',()=>start(L-L%5)],['메인 화면',menu]],resume)}
+ modal('CONTROLS','조작법',[['W A S D','이동 · 방향키도 사용 가능'],['Shift','누르고 달리기'],['Space','점프 · 회피 · 악어 도약'],['E','1단계 점프 · 구조 · 덩굴 잡기 · 오르기'],['J','육박전 반격'],['Esc','일시 정지']].map(([a,b])=>'<div class="row"><span>'+a.split(' ').map(k=>'<kbd>'+k+'</kbd>').join('')+'</span>'+b+'</div>').join('')+'<p>황금빛 표식을 따라 우리까지 이동하세요.<br>실패하면 같은 스테이지에서 다시 시작합니다.</p>',[['확인',back]],back)}
+function pause(){if(!['play','pause'].includes(mode))return;mode='pause';keys.clear();modal('PAUSED','일시 정지','<p>'+num(L+1)+' · '+levels[L][0]+'</p>',[['계속하기',resume],['조작법',instructions],['스테이지 다시 시작',()=>start(L)],['메인 화면',menu]],resume)}
 function resume(){dismiss();mode='play';focusGame()}
 function notice(msg){modal('NOTICE','안내','<p>'+msg+'</p>',[['확인',dismiss]],dismiss)}
 // Layered, locally synthesized jungle ambience.
@@ -439,13 +441,14 @@ function build(){
  if(L===29&&phase===1){let wolf=beast(world,-2.3,end+.8,9);wolf.rotation.y=1;objects[0].friend=wolf}
  if(L===28){let p=beast(world,-2.8,2,19);p.scale.setScalar(1.7);p.rotation.y=-1.75;objects[0].friend=p;stick(land,0xa06a27,-2.8,1.5,2,0,8.85,9,.12)}
 }
-function start(n,part=0){
+function start(n,part=0,retry=false){
  if(!renderer){
  try{renderer=new T.WebGLRenderer({canvas:$('view'),antialias:true,alpha:false,powerPreference:'high-performance'});let gl=renderer.getContext(),ext=gl.getExtension('WEBGL_debug_renderer_info');software=ext&&/swiftshader|llvmpipe/i.test(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL));cam=new T.PerspectiveCamera(55,1,.08,115);resize()}
  catch{notice('3D 화면을 열 수 없습니다. WebGL 2가 활성화된 브라우저를 사용해 주세요.');return}
  }
  garbage.forEach(g=>g.dispose());garbage=[]
- L=n;phase=part;type=L===29?['rope','croc','cliff','echo'][phase]:levels[L][2]
+ L=n;phase=part;current=L;unlocked=max(unlocked,L/5|0);save()
+ type=L===29?['rope','croc','cliff','echo'][phase]:levels[L][2]
  goal=type==='rope'?([1,5,14,22,28,29].includes(L)?[1,2,2,3,3,2][[1,5,14,22,28,29].indexOf(L)]:1):type==='croc'?(L===7?3:L===24?8:6):type==='fight'?(L===15?1:L===17?2:3):0
  end=({rope:4+10*goal,croc:4+3*(goal+1),cliff:11.4,run:22.2,stealth:22.2,raft:27,swim:23,bounce:19,log:15})[type]||16
  state='walk';x=y=v=vy=t=st=anim=run=flash=0;life=3;timer=0;s=type==='cliff'?2.6:0;hint='';mood='';hop=null
@@ -456,7 +459,6 @@ function start(n,part=0){
  $('level').innerHTML='<b>CH. '+num(1+Math.floor(L/5))+'　 /　 STAGE '+num(L+1)+'</b><div id="bars">'+Array.from({length:5},(_,i)=>'<i class="'+(i<=L%5?'lit':'')+'"></i>').join('')+'</div><strong>'+levels[L][0]+'</strong><small>◇　'+levels[L][1]+' 구출'+(L===29?'　'+(phase+1)+' / 4':'')+'</small>'
  keys.clear();edge.clear();mode='play';$('toast').hidden=true
  jumpBuffer=0;$('jumpNow').hidden=type!=='log';jumpStatus(false);focusGame()
- if(!part&&L%5===0)msg('사망 시 '+num(L+1)+'단계부터 다시 시작합니다',2.1)
  if(L===29)msg(['첫 번째 관문 · 덩굴','두 번째 관문 · 악어 수로','세 번째 관문 · 절벽','마지막 관문 · 제인의 신호'][phase])
  step(0);render(1)
 }
@@ -470,8 +472,8 @@ function dying(dt){
  st+=dt
  if(state==='fall'){y=max(-10,y-12*st*dt);if(st>=1.22&&st-dt<1.22)crash()}
  if(state==='wet')y-=dt*2.6
- if(st>1.85){mode='retry';let n=L-L%5
- modal('CHAPTER   '+num(n/5+1),'구조 실패','<p>'+resetMsg+'<br>이 챕터의 첫 단계인 '+num(n+1)+'단계로 돌아갑니다.</p>',[['다시 도전',()=>start(n)],['메인 화면',menu]])}
+ if(st>1.85){mode='retry';let ph=phase
+ modal('STAGE   '+num(L+1),'구조 실패','<p>'+resetMsg+'<br>'+(L===29?'이 관문을':'이 스테이지를')+' 다시 시작합니다.</p>',[['다시 도전',()=>start(L,ph,true)],['메인 화면',menu]])}
 }
 function win(){
  $('jumpNow').hidden=true;mode='rescue';change('rescue');chord();keys.clear();$('prompt').textContent=levels[L][1]+' 구출 성공!'
