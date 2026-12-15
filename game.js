@@ -324,7 +324,7 @@ function cageBuild(){
  mesh(marker,gem,gold,0,0,0,.85,1.1,.85)
  mesh(marker,gem,glow,0,0,-.26,.34,.6,.36)
 }
-let hurdles=[],fails=Array(30).fill(0),clock=0,hpTotal=0,type,state,end,x,s,y,v,vy,t,st,anim,life,hint,timer,target,idx,objects,goal,run,plats,travel,sub,flash,lock,mood,guard,combo,match,route,hop,resetMsg,on
+let hurdles=[],fails=Array(30).fill(0),clock=0,hpTotal=0,type,state,end,x,s,y,v,vy,t,st,anim,life,hint,timer,target,idx,objects,goal,run,plats,travel,sub,flash,lock,mood,guard,combo,match,route,hop,resetMsg,on,urgent
 const keys=new Set(), edge=new Set()
 // Hints name the on-screen buttons while the player is using touch.
 let touch=matchMedia('(pointer:coarse)').matches
@@ -526,7 +526,7 @@ function start(n,part=0){
 function change(a){state=a;st=0}
 function fail(reason,how='fall'){
  if(mode!=='play')return
- fails[L]++;current=L-L%5;save()
+ fails[L]++;current=L-L%5;save();$('prompt').classList.remove('now')
  $('jumpNow').hidden=true;mode='death';$('meter').textContent='';$('prompt').hidden=false;resetMsg=reason;change(how);keys.clear();$('prompt').textContent=reason;$('toast').hidden=true
  if(how==='fall')scream();else if(how==='wet')splash();else crash()
 }
@@ -544,7 +544,7 @@ function win(){
  let n=1+!fails[L]+(clock<=par());fails[L]=0
  if(n>stars[L]||(n===stars[L]&&clock<best[L])||!best[L])best[L]=clock
  stars[L]=max(stars[L],n);save()
- $('jumpNow').hidden=true;mode='rescue';change('rescue');chord();if(L<29)voice(L);keys.clear();$('prompt').textContent=levels[L][1]+' 구출 성공!　'+rate(n)+'　'+clock.toFixed(1)+'초'
+ $('prompt').classList.remove('now');$('jumpNow').hidden=true;mode='rescue';change('rescue');chord();if(L<29)voice(L);keys.clear();$('prompt').textContent=levels[L][1]+' 구출 성공!　'+rate(n)+'　'+clock.toFixed(1)+'초'
 }
 function success(dt){
  st+=dt;door.position.y=min(2.6,st*3.5);marker.visible=false;captive.position.z=max(0,st-.65)*2.45;captive.position.x=sin(st*2)*.6
@@ -787,6 +787,9 @@ function step(dt){
  if(near&&act()){if(L===29&&phase<3){start(L,phase+1);return}win();return}
  }
  let shown=say(hint);if($('prompt').textContent!==shown)$('prompt').textContent=shown
+ // Timing cues ("지금 …!") flash and, on phones, buzz once.
+ let now=/지금|!$/.test(hint);if(now&&!urgent)navigator.vibrate?.(25)
+ urgent=now;$('prompt').classList.toggle('now',now)
  $('prompt').hidden=!hint;$('meter').textContent=mood
  hero.moving=moving;hero.rotation.y=dx&&state==='walk'?-dx*.52:0
 }
