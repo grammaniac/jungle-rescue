@@ -234,8 +234,9 @@ function landscape(){
  geo.setAttribute('position',new T.Float32BufferAttribute(points,3));let pm=new T.PointsMaterial({color:0xffef77,size:.063,transparent:true,opacity:.85})
  mist=new T.Points(geo,pm);world.add(mist);garbage.push(geo,pm)
 }
-function human(parent,x,s,jane=false){
- let p=group(parent,x,0,s),skin=jane?0xd89666:0xb96136,hair=jane?0x703114:0x241719,top=jane?0xf4cc84:skin
+function human(parent,x,s,look){
+ let jane=look===true,foe=look==='foe'
+ let p=group(parent,x,0,s),skin=jane?0xd89666:foe?0xc98f6b:0xb96136,hair=jane?0x703114:foe?0x2b2118:0x241719,top=jane?0xf4cc84:foe?0x66704a:skin
  p.body=group(p);p.limbs=[]
  let b=p.body
  mesh(b,cone,top,0,1.19,0,.76,.69,.47).rotation.z=PI
@@ -245,8 +246,8 @@ function human(parent,x,s,jane=false){
  box(b,0x573020,0,1.24,-.245,.115,.89,.065).rotation.z=-.77
  box(b,0xdf9c40,.08,1.33,-.293,.14,.14,.04).rotation.z=-.77
  oval(b,0x552d20,0,.86,0,.71,.46,.54)
- mesh(b,tube,0xd8320d,0,.99,0,.68,.16,.54)
- p.sash=box(b,0xf14b12,-.39,.9,-.24,.16,.68,.07);p.sash.rotation.z=-.68
+ mesh(b,tube,foe?0x3a2c1c:0xd8320d,0,.99,0,.68,.16,.54)
+ p.sash=box(b,foe?0x3a2c1c:0xf14b12,-.39,.9,-.24,.16,.68,.07);p.sash.rotation.z=-.68
  for(let a of [-1,1]){
  let arm=group(b,a*.425,1.45,0),leg=group(b,a*.177,.84,0)
  p.limbs.push(arm,leg)
@@ -254,7 +255,7 @@ function human(parent,x,s,jane=false){
  mesh(arm,tube,0x4e2a18,0,-.54,.072,.23,.186,.23)
  oval(arm,skin,0,-.71,.08,.21,.27,.22)
  mesh(leg,cone,0x512f1c,0,-.16,0,.43,.48,.37).rotation.z=PI
- oval(leg,skin,0,-.52,0,.236,.62,.26);oval(leg,0x593318,0,-.76,.075,.27,.22,.44)
+ oval(leg,foe?0x4b5236:skin,0,-.52,0,.236,.62,.26);oval(leg,0x593318,0,-.76,.075,.27,.22,.44)
  }
  return p
 }
@@ -418,17 +419,15 @@ function croc(z,i){
  let tag=mesh(p,gem,gold,0,.96,0,.29,.41,.29)
  objects.push({p,jaw,z,i,tag,offset:i?objects.at(-1).offset+1.6:random()*3.2,rate:1+random(),open:0})
 }
-function ape(i){
- let p=group(world,(i%3-1)*2.45,0,10+i*.5)
- oval(p,0x983912,0,1.05,0,1.63,1.95,1.34)
- oval(p,0x7f2d0e,0,2,-.42,1.3,1.22,1.14);oval(p,0x4c291d,0,2,-.77,.96,.9,.6);oval(p,0xb47044,0,1.81,-1.02,.66,.35,.25)
- p.arms=[]
- for(let a of [-1,1]){
- let arm=group(p,a*.8,1.43,-.12);p.arms.push(arm)
- oval(arm,0xb85215,0,-.44,0,.73,1.56,.81);oval(arm,0x482416,0,-1.11,-.16,.52,.61,.7)
- oval(p,0x5c2c16,a*.41,.41,0,.54,.95,.72);oval(p,0xffcb4c,a*.2,2.12,-1.02,.11,.11,.1)
- }
- p.hp=L===19&&i===2?4:2;hpTotal+=p.hp;objects.push(p)
+// Poachers guard the cages in the fight stages; the last one of stage 20 is their boss.
+function poacher(i){
+ let boss=L===19&&i===2,p=human(world,(i%3-1)*2.45,10+i*.5,'foe'),b=p.body,hat=boss?0x8a2a17:0x8a7448
+ p.rotation.y=PI;p.scale.setScalar(boss?1.55:1.3)
+ mesh(b,tube,hat,0,2.07,0,1,.06,1);mesh(b,tube,hat,0,2.2,0,.52,.26,.52)
+ for(let a of [-1,1])oval(b,0x24170e,a*.11,1.8,.23,.08,.1,.06)
+ p.arms=[p.limbs[0],p.limbs[2]]
+ for(let arm of p.arms)box(arm,0x4a2c17,0,-1.08,.1,.16,.85,.16)
+ p.hp=boss?4:2;hpTotal+=p.hp;objects.push(p)
 }
 function build(){
  objects=[];plats=[];route=[];hpTotal=0;idx=0;target=null;sub=0;lock=0;match=0;combo=0;travel=0;guard=0
@@ -464,7 +463,7 @@ function build(){
  }
  glowPad(0,3.5,7)
  }else if(type==='fight'){
- isle(0,11,12,15);for(let i=0;i<goal;i++)ape(i)
+ isle(0,11,12,15);for(let i=0;i<goal;i++)poacher(i)
  }else if(['weight','echo'].includes(type)){
  for(let i=0;i<3;i++){
  let a=(i-1)*3;let p=mesh(world,tube,0xb68833,a,.14,2,1.74,.28,1.74);objects.push(p)
@@ -553,7 +552,7 @@ function success(dt){
  mode='won'
  if(L===29){complete=true;save();modal('THE END','밀림에 돌아온 평화','<p>야생동물 29마리와 제인을 모두 구했습니다.　★ '+stars.reduce((a,b)=>a+b,0)+' / 90<br>타잔과 제인은 수송선을 멈추고 숲으로 돌아갑니다.</p>',[['챕터 다시 보기',()=>{menu();chapterList()}],['동물 도감',()=>{menu();album()}],['메인 화면',menu]]);return}
  if(L%5===4){unlocked=max(unlocked,(L+1)/5);save()
- modal('CHAPTER COMPLETE','챕터 '+num((L+1)/5)+' 완료','<p>'+['코끼리 우리 아래에서 강 하류로 이어지는 수송 지도를 찾았습니다.','늑대가 무리로 돌아가자 숨겨진 동굴이 드러납니다.','폭포 너머로 제인을 태운 승강기가 사라집니다.','새끼가 돌아오자 우두머리는 길을 열어 줍니다.','수송 명부 끝에 제인의 이름과 감시탑의 번호가 적혀 있습니다.'][(L-4)/5]+'<br>이번 챕터　★ '+stars.slice(L-4,L+1).reduce((a,b)=>a+b,0)+' / 15</p>',[['다음 챕터 시작',()=>start(L+1)],['메인 화면',menu]])}
+ modal('CHAPTER COMPLETE','챕터 '+num((L+1)/5)+' 완료','<p>'+['코끼리 우리 아래에서 강 하류로 이어지는 수송 지도를 찾았습니다.','늑대가 무리로 돌아가자 숨겨진 동굴이 드러납니다.','폭포 너머로 제인을 태운 승강기가 사라집니다.','우두머리가 달아나자 새끼 오랑우탄이 무리의 품으로 돌아갑니다.','수송 명부 끝에 제인의 이름과 감시탑의 번호가 적혀 있습니다.'][(L-4)/5]+'<br>이번 챕터　★ '+stars.slice(L-4,L+1).reduce((a,b)=>a+b,0)+' / 15</p>',[['다음 챕터 시작',()=>start(L+1)],['메인 화면',menu]])}
  else start(L+1)
  }}
 function leap(X,Z,duration,height,done,Y=0){hop={X,Z,duration,height,done,Y,x,s,y};change('hop');noise(750,.18,.31);note(160,320,.065,.15)}
@@ -624,20 +623,20 @@ function crocs(dt,dx){
 function fight(dt){
  let enemy=objects[idx];if(!enemy)return
  let dist=enemy.position.z+s
- if(dist<-3.1){enemy.position.z+=dt*2.5;enemy.position.x+=(x-enemy.position.x)*dt*2;hint='다가오는 오랑우탄을 기다리세요'}
+ if(dist<-3.1){enemy.position.z+=dt*2.5;enemy.position.x+=(x-enemy.position.x)*dt*2;hint='다가오는 밀렵꾼을 기다리세요'}
  else{
  enemy.position.x+=(x-enemy.position.x)*dt*3;enemy.position.z+=(-s-2.08-enemy.position.z)*dt*5
  let before=timer;timer+=dt*(L===15?1:L===17?1.12:1.25)
  if(before<.75&&timer>=.75){noise(270,.94,.68);note(162,73,.21,.67,0,'sawtooth')}
  if(jump()&&timer>1.02&&timer<1.78){guard=.78;noise(420,.38,.24)}
- if(before<1.78&&timer>=1.78){if(guard<=0){life--;crash();if(!life){fail('오랑우탄의 공격에 쓰러졌습니다.','hit');return}}else note(210,460)}
+ if(before<1.78&&timer>=1.78){if(guard<=0){life--;crash();if(!life){fail('밀렵꾼의 곤봉에 쓰러졌습니다.','hit');return}}else note(210,460)}
  if(timer>1.78&&timer<2.73&&hit('KeyJ')&&guard>-.95&&!lock){
  lock=.34;enemy.hp--;noise(180,1.4,.23);note(130,40,.33,.31);timer=0;guard=0
- if(!enemy.hp){enemy.visible=false;idx++;if(!objects[idx])msg('무리가 길을 열었습니다!')}
+ if(!enemy.hp){enemy.visible=false;idx++;if(!objects[idx])msg('밀렵꾼들이 달아났습니다!')}
  }
  if(timer>2.8){timer=0;guard=0}
  for(let a of enemy.arms)a.rotation.x=timer>1.78?.27:timer>.78?2.27:0
- hint=timer<1.02?'어깨가 올라가면 회피 준비':timer<1.78?'Space　지금 회피!':guard>-.95?'J　반격!':'다음 기회를 노리세요'
+ hint=timer<1.02?'곤봉을 들어 올리면 회피 준비':timer<1.78?'Space　지금 회피!':guard>-.95?'J　반격!':'다음 기회를 노리세요'
  }
  mood='♥ '.repeat(life)+'　상대 '+(idx+1)+' / '+goal+'　'+'◆'.repeat(enemy.hp)
  guard-=dt;lock=max(0,lock-dt)
