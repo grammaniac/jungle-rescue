@@ -1,3 +1,4 @@
+import {swimPath,mouth,buoy} from '../wild.js'
 import {actions,names,validKey,readProfile,journal,controllerState} from '../camp.js'
 import {makeVine} from '../vine.js'
 import {sampleMotion} from '../motion.js'
@@ -19,7 +20,7 @@ const document={getElementById:id=>nodes[id]??=element(),createElement:element,
 let rng=493
 const gameMath=Object.create(Math)
 gameMath.random=()=>((rng=rng*16807%2147483647)/2147483647)
-const context={actions,names,validKey,readProfile,journal,controllerState,makeVine,sampleMotion,story,fieldNotes,createForest,Math:gameMath,T,assert,document,console,window:{},localStorage:{},matchMedia:()=>({matches:false}),
+const context={swimPath,mouth,buoy,actions,names,validKey,readProfile,journal,controllerState,makeVine,sampleMotion,story,fieldNotes,createForest,Math:gameMath,T,assert,document,console,window:{},localStorage:{},matchMedia:()=>({matches:false}),
   navigator:{},requestAnimationFrame:noop,addEventListener:(k,f)=>listeners[k]=f,listeners,pad}
 const source=fs.readFileSync(new URL('../game.js',import.meta.url),'utf8')
 vm.runInNewContext(source.replace(/^import .*$/gm, '')+'\n;('+verify.toString()+')()',context)
@@ -252,6 +253,63 @@ function verify(){
     }
   }
   console.log('PASS: full chapter one via input loop at simulated 30/60/120 Hz')
+  // Follow a swimming target through impact, then wait for a missed exit.
+  practice=true
+  const profileV8=JSON.stringify(localStorage)
+  start(7)
+  s=3.55;frame()
+  const first=objects.slice(0,2).find(o=>!o.open&&!o.warn)
+  keys.add(first.i?'KeyD':'KeyA')
+  tap('Space',' ');frame()
+  assert.equal(state,'hop')
+  for(let i=0;i<35&&state==='hop';i++)frame()
+  assert.equal(state,'head')
+  assert.equal(target,first)
+  assert(abs(x-first.p.position.x)<.001&&abs(s+first.p.position.z)<.001)
+  for(let i=0;i<6;i++)frame()
+  assert(first.bob<0&&mood.includes('발밑'))
+  for(let i=0;i<110&&mode==='play';i++)frame()
+  assert.equal(state,'wet')
+  // The safe display turns to warning on the tick that consumes Space.
+  start(24);s=3.55;t=1
+  objects[0].offset=2.35-.7*.97-.97*t-.001
+  step(0);assert(!objects[0].warn&&!objects[0].open)
+  keys.add('KeyA');tap('Space',' ');frame()
+  assert(objects[0].warn)
+  for(let i=0;i<34&&state==='hop';i++)frame()
+  assert.equal(state,'head')
+  // Intercept a moving obstacle rather than checking its position at takeoff.
+  start(11);s=3;run=5;keys.add('KeyW');keys.add('ShiftLeft')
+  t=PI/1.8-4/8.39
+  assert(abs(crosswind(t))>1.5)
+  tap('Space',' ');frame()
+  assert(hop.crossing)
+  for(let i=0;i<36&&mode==='play';i++)frame()
+  assert.equal(state,'fall');assert(abs(s-7)<.02)
+  for(let i=0;i<78;i++)frame()
+  assert.equal(y,-10.76)
+  // Shift the hands off the sinking shelf and pull up.
+  start(13);s=-3.35;keys.add('KeyW');keys.add('ShiftLeft')
+  for(let i=0;i<90&&s<3.07;i++)frame()
+  tap('Space',' ');frame()
+  for(let i=0;i<70&&state==='hop';i++)frame()
+  assert.equal(state,'hang')
+  keys.clear()
+  tap('KeyE','e');frame()
+  assert.equal(state,'hang')
+  const palms=[0,2].map(i=>hero.bends[i].localToWorld(new T.Vector3(0,-.376,0)))
+  const mid=palms[0].lerp(palms[1],.5)
+  assert(abs(mid.y-gripLine(st))<.001&&abs(mid.z+end-.61)<.001)
+  keys.add('KeyA')
+  for(let i=0;i<26;i++)frame()
+  keys.clear();tap('KeyE','e');frame()
+  assert(hop.mantle)
+  for(let i=0;i<58;i++)frame()
+  assert(state==='walk'&&s>=end&&y===0)
+  assert.equal(JSON.stringify(localStorage),profileV8)
+  menu()
+  console.log('PASS: moving head, wet failure, intercepted jump, grip alignment and climb')
+
   // Solve each challenge with deterministic input, including all four finale sections.
 
   for(let l=0;l<30;l++){
@@ -430,7 +488,7 @@ function verify(){
     for(let level=0;level<30;level++){
       calls.length=0;start(level)
       assert.equal(mode,'play')
-      assert.equal(calls.length,quality==='auto'?2:quality==='low'?1:type==='cliff'?3:4)
+      assert.equal(calls.length,quality==='auto'?2:quality==='low'?1:(type==='cliff'||level===10||level===12)?3:4)
       assert.equal(bound,null)
       assert.equal(forest.optics.uniforms.night.value,+(level>=20&&level<25))
     }

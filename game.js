@@ -1,9 +1,10 @@
-import {actions,names,validKey,readProfile,journal,controllerState} from './camp.js?v=7.0'
-import {makeVine} from './vine.js?v=7.0'
-import {sampleMotion} from './motion.js?v=7.0'
-import * as T from './three.js?v=7.0'
-import {createForest} from './forest.js?v=7.0'
-import {story,fieldNotes} from './story.js?v=7.0'
+import {swimPath,mouth,buoy} from './wild.js?v=8.0'
+import {actions,names,validKey,readProfile,journal,controllerState} from './camp.js?v=8.0'
+import {makeVine} from './vine.js?v=8.0'
+import {sampleMotion} from './motion.js?v=8.0'
+import * as T from './three.js?v=8.0'
+import {createForest} from './forest.js?v=8.0'
+import {story,fieldNotes} from './story.js?v=8.0'
 const $=id=>document.getElementById(id), {sin,cos,PI,sqrt,abs,min,max,random}=Math
 const clamp=(x,l,h)=>max(l,min(x,h)),num=n=>String(n).padStart(2,'0')
 const icons={
@@ -59,7 +60,7 @@ function modal(label,title,info,actions,close){
 function dismiss(){pending=-1;$('modal').hidden=true}
 function chapterList(){
  if(practice)menu()
- modal('CHAPTERS','챕터 선택','<p>실패하면 해당 챕터의 첫 단계로 돌아갑니다.</p>',[['첫 챕터 연습　·　기록 제외',practiceList,'chapter'],...chapters.map((t,i)=>['<b>'+num(i+1)+'</b> '+t+'<small>'+(i<=unlocked?num(i*5+1)+' – '+num(i*5+5)+'　★ '+stars.slice(i*5,i*5+5).reduce((a,b)=>a+b,0)+'/15':'잠김')+'</small>',i<=unlocked?()=>prepareStage(()=>enterStage(i*5)):null,'chapter'])],dismiss)}
+ modal('CHAPTERS','챕터 선택','<p>실패하면 해당 챕터의 첫 단계로 돌아갑니다.</p>',[['구간 연습　·　숲 / 늪지대 / 절벽',()=>practiceList(),'chapter'],...chapters.map((t,i)=>['<b>'+num(i+1)+'</b> '+t+'<small>'+(i<=unlocked?num(i*5+1)+' – '+num(i*5+5)+'　★ '+stars.slice(i*5,i*5+5).reduce((a,b)=>a+b,0)+'/15':'잠김')+'</small>',i<=unlocked?()=>prepareStage(()=>enterStage(i*5)):null,'chapter'])],dismiss)}
 function album(){
  let saved=stars.filter(Boolean).length,sum=stars.reduce((a,b)=>a+b,0)
  modal('RESCUED','동물 도감','<p>구출 '+saved+' / 30　·　★ '+sum+' / 90<br><small>구조한 동물을 눌러 3D로 만나 보세요.<br>★ 구조 성공　★ 실패 없이　★ 목표 시간 안에</small></p><div class="album">'+levels.map(([,name],i)=>stars[i]?'<button class="animal" id="animal'+i+'"><b>'+num(i+1)+'</b> '+name+'<small>'+rate(stars[i])+'<br>최단 '+best[i].toFixed(1)+'초</small></button>':'<div class="locked"><b>'+num(i+1)+'</b> ???<small>미구출</small></div>').join('')+'</div>',[['확인',dismiss]],dismiss)
@@ -340,7 +341,7 @@ $('import').onchange=async e=>{
    if(file.size>16384)throw Error()
    const data=readProfile(JSON.parse(await file.text()))
    if(mode==='menu')confirmProfile(data)
- }catch{notice('유효한 V7 기록 파일이 아닙니다. 기존 기록은 유지됩니다.')}
+ }catch{notice('유효한 V7·V8 기록 파일이 아닙니다. 기존 기록은 유지됩니다.')}
 }
 function options(){
  const back=settings
@@ -367,15 +368,17 @@ function bindKey(e){
  bindings[pending]=k;pending=-1;saveOpts();options()
 }
 function keyLabel(code){return code.replace(/^Key|^Digit/,'').replace('ShiftLeft','Shift')}
-function practiceList(){
- modal('FIELD TRAINING','첫 챕터 연습','<p>선택한 구간만 반복합니다. 본편 진행과 별점은 바뀌지 않습니다.</p>',
- levels.slice(0,5).map(([title],i)=>[num(i+1)+'　'+title,()=>prepareStage(()=>{practice=true;start(i)})]),chapterList)
+function practiceList(chapter=0){
+ const first=chapter*5
+ modal('FIELD TRAINING','구간 연습','<p>본편 진행과 별점은 바뀌지 않습니다.</p><div id="ranges">'+['숲','늪지대','절벽'].map((label,i)=>'<button id="range'+i+'" aria-pressed="'+(i===chapter)+'">'+label+'</button>').join('')+'</div>',
+ levels.slice(first,first+5).map(([title],i)=>[num(first+i+1)+'　'+title,()=>prepareStage(()=>{practice=true;start(first+i)})]),chapterList)
+ for(let i=0;i<3;i++)$('range'+i).onclick=()=>{practiceList(i);$('range'+i).focus()}
 }
 function drillResult(cleared){
  mode='retry'
  modal('FIELD TRAINING',cleared?'연습 성공':'다시 해 보세요','<p>'+ (cleared?levels[L][1]+' 구출　·　'+clock.toFixed(1)+'초':resetMsg)+'</p>',[
    ['같은 단계 연습',()=>prepareStage(()=>start(L))],
-   ['연습 단계 선택',practiceList],['메인 화면',menu]],menu)
+   ['연습 단계 선택',()=>practiceList(Math.floor(L/5))],['메인 화면',menu]],menu)
 }
 
 function soundIcon(){button('sound',muted?'mute':'sound','',()=>{muted=!muted;master?.gain.setTargetAtTime(level(),ac.currentTime,.05);saveOpts();soundIcon()});$('sound').title=muted?'소리 켜기':'소리 끄기'}
@@ -566,6 +569,7 @@ function batch(root){
    let k=root.userData.scenery||root===land||root===door||root===cage?0:1
    if(creature)k=creature.userData.pelt?3:1
    else if(k&&c.r>.58&&c.g>.29&&c.b>.16&&c.g<c.r*.79)k=2
+   if(root.userData.scales&&c.b<c.g&&c.g>c.r)k=5
    if((c.r>.91&&c.g>.59)||(creature&&c.r<.17&&c.g<.11))k=4
    for(let j=0;j<a.count;j++){
      v.fromBufferAttribute(a,j).applyMatrix4(m);vertices.push(v.x,v.y,v.z)
@@ -693,6 +697,7 @@ function glimmer(parent,scale,color){
 }
 function fieldDetails(){
  field={wings:[]}
+ if(type==='cliff')buildRim()
  if(L>4)return
  // Blue morphos scatter as Tom approaches. Separate left and right wings.
  for(let i=0;i<7;i++){
@@ -754,20 +759,6 @@ function fieldDetails(){
    }
    mesh(field.beam,gem,0x42cba0,0,0,-.114,.52,.67,.47)
    batch(field.beam)
- }else if(L===3){
-   for(const d of [-1,1]){
-     for(let k=0;k<6;k++){
-       const z=-3.92+k*1.12
-       stick(land,0xe5bf67,d*.47,.098,z,0,.098,z+.35,.066)
-     }
-     const a=d*1.74
-     for(const z of [2.82,4.13])stick(land,0xe4b744,a,.12,z,a-d*.39,.12,z,.122)
-     stick(land,0xe4b744,a,.12,2.82,a,.12,4.13,.081)
-     stick(land,0x785030,3.1*d,-1.24,end+.2,2.87*d,2.51,end+.2,.23)
-     for(let j=0;j<4;j++)mesh(land,tube,0xce5130,d*2.89,1.89+j*.124,end+.2,.29,.1,.29)
-   }
-   field.ledge=glimmer(world,1.33,0xffd36b)
-   pos(field.ledge,0,-.28,end-.43)
  }
 }
 function moveDetails(){
@@ -790,7 +781,11 @@ function moveDetails(){
    field.grip.visible=!!combo&&state==='walk'&&s<end&&mode==='play'
    field.grip.position.copy(objects[0].grip)
  }
- if(field.ledge)field.ledge.visible=state==='hang'||(run>=4&&s<end)
+ if(field.beacon){
+   const shift=(L===13||L===27)&&state==='hang'
+   pos(field.beacon,shift?-1.36:clamp(x,-1.72,1.72),-.24,end-.68)
+   field.beacon.visible=(shift&&x>-.85)||(run>=4&&s<4.2&&abs(x)<1.72&&!objects[0]?.blocked)
+ }
 }
 
 function explorer(){
@@ -1365,25 +1360,68 @@ function plank(x,s,w,l,h=0){
  box(land,0x643e21,x,h-.18,s,w,.3,l)
  for(let i=0;i<l-.1;i+=.67)box(land,pick([0xad6a33,0x98582c,0xc08343]),x,h-.028,s-l*.5+i+.3,w+.08,.14,.62)
 }
-function croc(z,i){
- let p=group(world,0,-.33,z),jaw=group(p,0,.22,.37),green=0x456727
- oval(p,green,0,-.23,1.8,1.2,.78,2.95)
- stick(p,green,0,-.21,2.5,0,-.37,4.5,.73,true)
- box(p,0xc23c16,0,.05,0,1.14,.17,1.38)
- box(jaw,green,0,.09,-.37,1.24,.27,1.48)
- for(let a of [-1,1]){
- oval(jaw,0x719433,a*.42,.29,.1,.42,.37,.46);oval(jaw,0xffca14,a*.42,.33,-.069,.19,.18,.14)
- oval(jaw,0x141c12,a*.42,.337,-.129,.068,.142,.057)
- oval(jaw,0x213618,a*.268,.224,-.972,.122,.047,.137)
- for(let j=0;j<4;j++)oval(jaw,0x799337,a*.594,.104,-.84+j*.27,.122,.143,.162)
- for(let j=0;j<5;j++)mesh(p,cone,0xfff6c1,a*.5,.24,.5-j*.26,.094,.29,.112)
- for(let j=0;j<6;j++)mesh(p,gem,green,a*.24,.15,.87+j*.32,.32,.32,.4)
+// Cross sections for the broad skull, tapering snout and lower mandible.
+// Rings are in the model's local +Z direction (towards the player).
+function jawShell(parent,color,rows){
+ const xyz=[],ids=[],n=16
+ for(let j=0;j<rows.length;j++){
+   const [z,w,y,d]=rows[j]
+   for(let i=0;i<n;i++){
+     const a=i*2*PI/n,u=cos(a),v=sin(a)
+     xyz.push(w*Math.sign(u)*abs(u)**.78,y+d*Math.sign(v)*abs(v)**.74,z)
+     if(j){
+       const k=j*n+i,next=j*n+(i+1)%n
+       ids.push(k-n,next-n,next,k-n,next,k)
+     }
+   }
  }
- // Keep jaw articulation and the landing marker independent of the body.
- p.remove(jaw)
- batch(p);batch(jaw);p.add(jaw)
- let tag=mesh(p,gem,gold,0,.96,0,.29,.41,.29)
- objects.push({p,jaw,z,i,tag,offset:i?objects.at(-1).offset+1.6:random()*3.2,rate:1+random(),open:0})
+ const g=new T.BufferGeometry()
+ g.setAttribute('position',new T.Float32BufferAttribute(xyz,3));g.setIndex(ids);g.computeVertexNormals()
+ mesh(parent,g,color,0,0,0)
+}
+function croc(z,i){
+ const p=group(world,0,-.7,z)
+ const trunk=group(p),jaw=group(p,0,.17,.39),tail=group(p,0,-.22,1.22)
+ const green=i?0x486333:0x405e32,light=0x77884a
+ for(const a of [trunk,jaw,tail])a.userData.scales=true
+ oval(trunk,green,0,-.176,.85,1.13,.81,1.84)
+ oval(trunk,green,0,.205,.195,1.04,.56,.91)
+ jawShell(trunk,0x989451,[[-.43,.06,.07,.01],[-.16,.51,.047,.16],[.19,.514,.001,.16],[.62,.37,.012,.13],[.92,.345,.026,.114],[1.09,.26,.066,.084],[1.15,0,.1,.008]])
+ oval(trunk,0x762623,0,.155,-.38,.806,.078,1.45)
+ oval(trunk,0xb76550,0,.192,-.414,.41,.082,1.21)
+ jawShell(jaw,green,[[-.08,.12,.149,.04],[.1,.495,.17,.19],[.48,.545,.146,.182],[.8,.462,.094,.12],[1.09,.372,.094,.103],[1.38,.371,.101,.134],[1.51,.25,.091,.109],[1.55,0,.07,.01]])
+ oval(jaw,0x742925,0,-.009,-.78,.76,.059,1.31)
+ for(const side of [-1,1]){
+   oval(jaw,light,side*.338,.265,-.452,.35,.271,.452)
+   oval(jaw,0x1c2e1b,side*.366,.283,-.555,.225,.163,.201)
+   oval(jaw,0xfdb831,side*.377,.285,-.604,.142,.132,.142)
+   oval(jaw,0x121508,side*.391,.302,-.673,.038,.127,.046)
+   oval(jaw,light,side*.184,.19,-1.364,.156,.144,.211)
+   oval(jaw,0x25301f,side*.183,.228,-1.414,.071,.061,.103)
+   for(let j=0;j<11;j++){
+     const d=j/10,w=.465-.16*d+.028*cos(j*.66)
+     const h=j===3||j===8?.193:.088+.024*sin(j*3)
+     mesh(trunk,cone,0xf6dfad,side*w,.18,.153-d*1.143,.056,h,.063)
+     mesh(jaw,cone,0xffedbf,side*(w-.014),-.026,-.49-d*.918,.068,h+.026,.061).rotation.z=PI
+     oval(jaw,j%3?0x647b40:0x384e2a,side*(w-.111),.223-.065*d,-.58-d*.737,.128,.055,.127)
+   }
+   stick(trunk,green,.33*side,-.06,.72,.72*side,-.23,.57,.216,true)
+   for(let j=0;j<8;j++){
+     const d=j/8
+     mesh(trunk,coarse,j%2?0x677a44:0x596936,side*.168,.383-d*.32,.19+d*1.13,.252,.217,.216)
+     mesh(trunk,gem,0x94a45b,side*.354,.316-d*.27,.18+d*1.16,.15,.177,.184)
+   }
+ }
+ stick(tail,green,0,0,-.14,0,-.16,1.45,.69,true)
+ for(let k=0;k<7;k++)mesh(tail,gem,light,0,.308-k*.047,.18*k,.217,.22,.27)
+ batch(trunk);batch(jaw);batch(tail)
+ const tag=group(p,0,1.06,0)
+ const mark=mesh(tag,gem,gold,0,0,0,.225,.31,.225)
+ const ring=new T.RingGeometry(.614,.659,36)
+ garbage.push(ring)
+ mesh(tag,ring,glow,0,-.531,0).rotation.x=-PI/2
+ objects.push({p,jaw,tail,mark,z,i,tag,offset:i?objects.at(-1).offset+1.6:random()*3.2,
+   rate:1+random(),open:false,warn:false,pose:{},bob:0,speed:0})
 }
 function ape(i){
  let p=group(world,(i%3-1)*2.45,0,10+i*.5)
@@ -1431,20 +1469,33 @@ function cliffObstacle(){
  const p=scenery(0,1.42,7)
  objects.push(p)
  if(L===11){
-   // Broken, curling streamlines and windblown leaves.
-   for(let j=0;j<5;j++){
+   // Wind ribbons taper at both ends, with separate leaf clusters in the vortex.
+   const gust=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,
+     uniforms:{time:forest.clock},
+     vertexShader:`varying vec2 q;
+       void main(){q=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+     fragmentShader:`varying vec2 q;uniform float time;
+       void main(){
+         float curl=.48+.4*sin(q.x*5.-time*7.+q.y);
+         float a=sin(3.14159*q.x)*curl;
+         gl_FragColor=vec4(.78,.96,.94,a);
+       }`})
+   garbage.push(gust)
+   p.leaves=[]
+   for(let j=0;j<7;j++){
      const path=[]
-     for(let k=0;k<=12;k++){
-       const u=k/12,a=j*1.256+u*3.8
-       path.push(new T.Vector3(2.85*u-1.425,.66*sin(a),.54*cos(a)))
+     for(let k=0;k<=18;k++){
+       const u=k/18,a=j*2.4+u*1.84,r=.31+.09*j+.04*sin(a*3)
+       path.push(new T.Vector3(2.98*u-1.49,r*sin(a),r*cos(a)))
      }
-     const g=new T.TubeGeometry(new T.CatmullRomCurve3(path),20,.021,5,false)
-     garbage.push(g);mesh(p,g,0xe4f8dd,0,0,0)
-     for(let k=2;k<13;k+=4){
-       const q=path[k]
-       mesh(p,gem,(j+k)%2?0xeab340:0xb9d64e,q.x,q.y,-q.z,.43,.17,.08).rotation.z=.55*cos(j+k)
+     const g=new T.TubeGeometry(new T.CatmullRomCurve3(path),24,.016+.006*(j%3),5,false)
+     garbage.push(g);mesh(p,g,gust,0,0,0)
+     for(let k=0;k<3;k++){
+       const leaf=mesh(p,gem,[0xbd641b,0xffc449,0xa3c333][(j+k)%3],0,0,0,.36,.145,.048)
+       p.leaves.push(leaf)
      }
    }
+   return
  }else{
    const stone=mesh(p,coarse,0x494d43,0,0,0,2.54,2.48,1.34)
    stone.rotation.z=.43
@@ -1542,13 +1593,9 @@ function build(){
  }glowPad(0,3.45,6)
  }else if(type==='cliff'){
  glowPad(0,3.6,7)
- for(let x of [-2,2])for(let i=0;i<3;i++)glowPad(x,1-i*1.8,.5)
- stick(land,0xd49448,-2.25,-.41,end-.37,2.25,-.41,end-.37,.42)
- for(let a of [-1,1])box(land,0xcda675,a*2.6,-.58,end-.4,.36,.2,1)
- if(L===11||L===27)cliffObstacle()
  }else if(type==='croc'){
  for(let i=0;i<goal;i++){let z=4+(i+1)*3;croc(z,0);croc(z,1)}
- for(let side of [-1,1])for(let j=0;j<4;j++){let z=5+j*(end-6)/4,p=beast(world,side*4.5,z,9,true);p.position.y=-.1;p.rotation.y=side*1.7
+ for(let side of [-1,1])for(let j=0;j<4;j++){let z=5+j*(end-6)/4,p=beast(world,side*4.5,z,9);p.position.y=-.03;p.rotation.y=-side*1.29
  oval(land,0x485c36,side*4.7,-1.06,z,2.5,2.15,2.9);fern(side*5.3,-.12,z+.5,.71,5)
  }
  glowPad(0,3.5,7)
@@ -1573,11 +1620,43 @@ function build(){
  route=type==='weight'?(L===2?[4]:L===12?[6,7]:[8,12,10]):Array.from({length:L===10?3:L===16?4:5},()=>rand()*3|0)
  target=group(world,0,-4,0);box(target,0x8f5228,0,-.18,10,3,.3,12.4)
  for(let i=0;i<17;i++)box(target,0xc38042,0,-.035,4.3+i*.73,3.1,.14,.67)
+ if(forest.gorge){
+   for(const side of [-1,1]){
+     for(let i=0;i<5;i++){
+       const z=4+i*3
+       stick(target,0x614022,side*1.51,-.68,z,side*1.51,1.02,z,.15)
+       for(const y of [.7,.78,.86])mesh(target,tube,0xd59552,1.51*side,y,z,.21,.058,.21)
+       if(i===4)continue
+       for(let j=0;j<6;j++){
+         const h=k=>.85-.24*sin(PI*k/6)
+         stick(target,0xb57c45,side*1.51,h(j),z+j*.5,side*1.51,h(j+1),z+(j+1)*.5,.084)
+       }
+       stick(target,0x5b3622,side*1.39,-.14,z,side*1.39,-.58,z+3,.23)
+       stick(target,0x5b3622,side*1.39,-.58,z,side*1.39,-.14,z+3,.23)
+     }
+   }
+ }
  target.userData.scenery=true;batch(target)
  }else if(type==='raft'){
  target=group(world,0,-.1,4)
  for(let i=-2;i<3;i++)stick(target,0xb57534,i*.65,-.18,-1.4,i*.65,-.18,1.4,.67)
  for(const z of [-.93,.93])stick(target,0x684023,-1.62,.027,z,1.62,.027,z,.15)
+ if(forest.gorge){
+   for(const side of [-1,1]){
+     for(let i=0;i<5;i++){
+       const z=4+i*3
+       stick(target,0x614022,side*1.51,-.68,z,side*1.51,1.02,z,.15)
+       for(const y of [.7,.78,.86])mesh(target,tube,0xd59552,1.51*side,y,z,.21,.058,.21)
+       if(i===4)continue
+       for(let j=0;j<6;j++){
+         const h=k=>.85-.24*sin(PI*k/6)
+         stick(target,0xb57c45,side*1.51,h(j),z+j*.5,side*1.51,h(j+1),z+(j+1)*.5,.084)
+       }
+       stick(target,0x5b3622,side*1.39,-.14,z,side*1.39,-.58,z+3,.23)
+       stick(target,0x5b3622,side*1.39,-.58,z,side*1.39,-.14,z+3,.23)
+     }
+   }
+ }
  target.userData.scenery=true;batch(target)
  for(let i=0;i<5;i++){let a=(i%2?-1:1)*1.5;riverRock(a,8+i*4)}
  }else if(type==='swim'){
@@ -1664,11 +1743,25 @@ function fail(reason,how='fall'){
  save()}
  $('prompt').classList.remove('now')
  $('gauge').hidden=true;$('jumpNow').hidden=true;mode='death';$('meter').textContent='';$('prompt').hidden=false;resetMsg=reason;change(how);keys.clear();$('prompt').textContent=reason;$('toast').hidden=true
- if(how==='fall')scream();else if(how==='wet')splash();else crash()
+ if(how==='fall'){scream();if(forest.gorge)noise(647,.54,1.19,.09,.43)}
+ else if(how==='wet'){
+   if(forest.flow)impact(x,max(4.18,s))
+   else splash()
+ }else crash()
 }
 function dying(dt){
- if(state==='fall'){y=max(-10,y-12*st*dt);if(st>=1.22&&st-dt<1.22)crash()}
- if(state==='wet')y-=dt*2.6
+ if(state==='fall'){
+   if(forest.gorge){
+     const before=y
+     y=max(-10.76,y-16.7*max(0,st-dt*.5)*dt)
+     s=clamp(s,4.67,end-.84)
+     if(before> -10.76&&y<=-10.76){
+       crash();rumblePad()
+       forest.bursts.emit(t,x,-10.58,s,94,false,1.54)
+     }
+   }else{y=max(-10,y-12*st*dt);if(st>=1.22&&st-dt<1.22)crash()}
+ }
+ if(state==='wet'){y-=dt*2.6;if(s<=4)s=min(4.78,s+4*dt)}
  if(st>1.85){if(practice){drillResult(false);return}mode='retry';let n=L-L%5
  modal('CHAPTER   '+num(n/5+1),'구조 실패','<p>'+resetMsg+'<br>이 챕터의 첫 단계인 '+num(n+1)+'단계로 돌아갑니다.</p>',[['다시 도전',()=>prepareStage(()=>start(n))],['메인 화면',menu]])}
 }
@@ -1717,6 +1810,11 @@ function success(dt){
 function leap(X,Z,duration,height,done,Y=0){hop={X,Z,duration,height,done,Y,x,s,y};change('hop');noise(750,.18,.31);note(160,320,.065,.15)}
 function airborne(){
  let h=hop,f=min(1,st/h.duration);x=h.x+(h.X-h.x)*f;s=h.s+(h.Z-h.s)*f;y=h.y+(h.Y-h.y)*f+4*h.height*f*(1-f)
+ if(h.mantle){
+   // Pull vertically first, then roll the hips and feet over the rim.
+   y=h.y*(1-ease(f/.78))+.17*sin(PI*f)
+   s=h.s+(h.Z-h.s)*ease((f-.49)/.51)
+ }
  if(f>=1){change('walk');h.done();noise(210,.38,.15)}
 }
 function vines(dt){
@@ -1756,37 +1854,63 @@ function vines(dt){
  }
 }
 function crocs(dt,dx){
- for(let o of objects){
- let {p,z,i,offset,rate}=o,u=t*rate+offset
- let a=sin(u)*.87+.38*sin(1.73*u)
- p.position.x=(i?1:-1)*(1.39+a*.65);p.position.z=-z+.38*sin(u*.68)
- p.rotation.y=.16*sin(u*.71)
- let f=(t*(L===7?.68:L===9?.8:L===24?.97:.91)+o.offset)%3.2
- o.open=f>2.35;o.warn=f>1.83&&!o.open
- o.jaw.rotation.x=o.open?-1.05:o.warn?-.17*abs(sin(t*23)):0
- o.tag.visible=false
+ const rate=L===7?.68:L===9?.8:L===24?.97:.91
+ for(const o of objects){
+   const {p,pose}=o
+   swimPath(o,t,pose)
+   buoy(o,dt,state==='head'&&target===o)
+   const surface=forest.flow.at(pose.x,pose.s)
+   pos(p,pose.x,pose.y+o.bob+surface*.25,pose.s)
+   p.rotation.set(.035*pose.stroke,pose.yaw,.049*pose.stroke)
+   o.tail.rotation.y=.41*sin(t*o.rate*2.65+o.offset*2.65-.94)
+   const stage=mouth(o,t,rate)
+   if(stage===2&&!o.open&&t>dt){
+     forest.flow.disturb(pose.x,pose.s-.59,-.067,.63)
+     forest.bursts.emit(t,pose.x,-.65,pose.s-.78,9,false,.63)
+     if(abs(pose.s-s)<5)noise(280,.37,.19,0,1.3,pose.x*.31)
+   }
+   o.open=stage===2;o.warn=stage===1
+   // Rapid warning tremor and a finite closing time inside the open interval.
+   const phase=(t*rate+o.offset)%3.2
+   o.jaw.rotation.x=o.open?-(.22+.84*ease((phase-2.35)/.12)) * ease((3.2-phase)/.11):o.warn?-.15*abs(sin(t*23))-.2*ease((phase-2.25)/.1):0
+   o.tag.visible=false
  }
- if(L===29&&idx===goal&&objects[0].friend){let p=objects[0].friend;p.position.x-=dt*2;if(!combo){note(330,610,.23,1.4);msg('회색늑대가 마지막 둑을 비워 줍니다.');combo=1}}
+ if(L===29&&idx===goal&&objects[0].friend){let p=objects[0].friend;p.position.x-=dt*2;if(!combo){note(330,610,.23,.17);msg('회색늑대가 마지막 둑을 비워 줍니다.');combo=1}}
  if(s>=end||state==='hop')return
  if(state==='head'){
- x=target.p.position.x;s=-target.p.position.z;y=.12
- if(target.open||st>1.65){fail('악어가 입을 벌렸습니다.','wet');return}
+   x=target.p.position.x;s=-target.p.position.z;y=target.p.position.y+.5
+   if(target.open||st>1.65){fail(target.open?'악어가 입을 벌렸습니다.':'악어가 잠수했습니다. 다음 머리로 바로 이동하세요.','wet');return}
  }
  if(s<2.4){hint='W　금빛 선에 접근하세요';return}
- let choices=objects.slice(idx*2,idx*2+2)
- let side=dx<0?0:dx>0?1:x>0?1:0
- let dest=choices[side]
- if(dest)dest.tag.visible=true
+ const side=dx<0?0:dx>0?1:x>0?1:0
+ const dest=objects[idx*2+side]
+ if(dest){
+   dest.tag.visible=true
+   dest.mark.material=dest.open?mat(0xd33424):dest.warn?gold:glow
+   dest.mark.scale.y=dest.warn?.49+.21*sin(t*19):.31
+ }
  hint=dest?'A / D　방향 선택　 Space　도약':'Space　마지막 둑으로 점프'
- mood=dest?(dest.open?'입이 열렸습니다':dest.warn?'곧 열립니다!':'입을 닫았습니다'):''
+ mood=dest?(side?'오른쪽　':'왼쪽　')+(dest.open?'입이 열렸습니다':dest.warn?'곧 열립니다!':'입을 닫았습니다'):''
+ if(state==='head'){
+   const remaining=min(1.65-st,(2.35-(t*rate+target.offset)%3.2)/rate)
+   mood+=(dest?'　·　':'')+'발밑 '+max(0,remaining).toFixed(1)+'초'
+ }
  if(jump()){
- if(!dest){leap(0,end+.7,.51,1,()=>{});return}
- let safe=!dest.open&&!dest.warn
- leap(dest.p.position.x,dest.z,.47,.99,()=>{
- if(!safe||dest.open){fail('악어의 이빨을 피하지 못했습니다.','wet');return}
- target=dest;idx++;change('head');noise(530,.33,.31)
- },.11)
- }}
+   if(state==='head')target.speed=.82
+   if(!dest){leap(0,end+.7,.51,1,()=>{});return}
+   // A key press refers to the last displayed state, just before this tick.
+   const safe=mouth(dest,t-dt,rate)===0||(!dest.open&&!dest.warn)
+   // Aim at the analytic intercept, not where the head was at takeoff.
+   const when=.47,spot=swimPath(dest,t+when,{})
+   leap(spot.x,spot.s,when,.99,()=>{
+     if(!safe||mouth(dest,t,rate)===2){fail('입을 닫고 있는 악어를 골라야 합니다.','wet');return}
+     target=dest;idx++;change('head');noise(530,.33,.31)
+     dest.speed=-2.04
+     forest.flow.disturb(x,s,-.136,.95,4.8)
+     forest.bursts.emit(t,x,-.46,s,31,false,.89)
+   },spot.y+.5)
+ }
+}
 function fight(dt){
  let enemy=objects[idx];if(!enemy)return
  let dist=enemy.position.z+s
@@ -1844,45 +1968,156 @@ function puzzles(dt){
  if(route[idx]===pad){idx++;note(330+pad*110,330+pad*110);if(idx===route.length)chord()}
  else{timer=idx=0;msg('순서가 다릅니다. 다시 시도하세요.');note(150,76)}
  }}
+// The top seam is also the physical hand contact line. The split ledge sheds
+// its right half when loaded. The player must traverse to the intact left root.
+function buildRim(){
+ const split=L===13||L===27
+ for(const d of [-1,1]){
+   const a=d*1.72
+   for(const z of [2.82,4.13])stick(land,0xe4b744,a,.12,z,a-d*.39,.12,z,.122)
+   stick(land,0xe4b744,a,.12,2.82,a,.12,4.13,.081)
+   for(let j=0;j<4;j++){
+     const z=-3.76+j*1.48
+     stick(land,0xd5bb7b,d*.32,.079,z,0,.079,z+.26,.052)
+   }
+   curvedWood([[d*3.3,.09,end+.85],[d*2.8,-.26,end-.21],[d*2.59,-.62,end-.76],
+               [d*2.78,-1.4,end-.94],[d*3.49,-2.35,end-.81],[d*3.29,-4.48,end-.58]],.153,0x573623)
+   for(let j=0;j<4;j++){
+     const z=end-.84
+     fern(d*(2.6+.24*j),-.63-j*.72,z,.85,5)
+   }
+ }
+ field.rim=scenery(0,0,end)
+ for(let j=0;j<13;j++){
+   const a=(j-6)*.405
+   const p=split&&a>-.85?field.rim:land,z=p===land?end:0
+   const lip=mesh(p,coarse,j%2?0x757364:0x71644e,a,-.619,z-.15,.86,.66,1.08)
+   lip.rotation.y=sin(j*2.41)*.4
+   stick(p,0xc09257,a-.218,-.35,z-.56,a+.218,-.35,z-.56,.215)
+   if(j%3===0)stick(p,0x484230,a,-.36,z-.54,a+.088,-.764,z-.58,.117)
+ }
+ batch(field.rim)
+ if(split)curvedWood([[-3.31,-.08,end],[-2.34,-.32,end-.56],[-1.86,-.36,end-.6],[-.66,-.41,end-.63]],.147,0x80552e)
+ field.beacon=glimmer(world,1.21,0xffce61)
+ field.beacon.visible=false
+ if(L===11||L===27)cliffObstacle()
+}
+function chips(x,y,s,count=25){
+ forest.bursts.emit(t,x,y,s,count,true)
+ noise(1450,.36,.17,0,.48,clamp(x/4,-1,1))
+ noise(430,.45,.33,.09)
+}
+function gripLine(u){
+ // Vertical compliance of the shelf. The central slab sags under load.
+ const sag=(L===13||L===27)?.23*ease(u/.94):0
+ return -.309-.13*sin(13*u)*Math.exp(-5.1*u)-sag*ease((x+.85)/.54)
+}
+const handB=new T.Vector3()
+function brace(){
+ const climb=state==='hop'&&hop?.mantle
+ const u=climb?min(1,st/hop.duration):0
+ const strain=climb?hop.age:st
+ const lift=ease(u/.68)
+ const weight=1-ease((u-.52)/.41)
+ if(!weight)return
+ const slide=!climb&&key('KeyA')&&(L===13||L===27)&&x> -1.45
+ const swing=sin(strain*9)*Math.exp(-3.7*strain)
+ const b=hero.body
+ hero.rotation.y=0;b.rotation.z=0;b.rotation.x=0
+ hero.spine.rotation.y=0;hero.spine.rotation.x=-.14-.52*lift
+ hero.neck.rotation.x=.34
+ for(let j=0;j<2;j++){
+   const arm=hero.limbs[2*j],elbow=hero.bends[2*j]
+   const motion=slide?.13*max(0,sin(t*18+(j?PI:0))):0
+   arm.rotation.set(2.74-1.87*lift-motion-.14*swing,0,0)
+   elbow.rotation.x=.29+1.14*lift
+   hero.limbs[2*j+1].rotation.x=(j?.58:.13)+.41*swing+(j?1.13:.32)*sin(u*PI)
+   hero.bends[2*j+1].rotation.x=(j?-1.06:-.45)-.51*swing
+ }
+ hero.bends[0].localToWorld(palm.set(0,-.376,0))
+ hero.bends[2].localToWorld(handB.set(0,-.376,0))
+ palm.lerp(handB,.5)
+ const dy=gripLine(strain)-palm.y,dz=-end+.61-palm.z
+ hero.position.y+=dy*weight;hero.position.z+=dz*weight
+}
+function crosswind(time){
+ return 4.5*sin(time*1.8)
+}
 function cliff(dt){
- let danger=objects[0]
+ const danger=objects[0],shift=L===13||L===27
  if(danger){
-   const offset=sin(t*1.8)*4.5
+   const offset=crosswind(t)
    danger.position.x=offset
-   if(L===11)danger.rotation.x=t*3
+   if(L===11){
+     danger.rotation.x=t*2.36
+     danger.rotation.y=cos(1.8*t)>0?0:PI
+     danger.leaves.forEach((leaf,j)=>{
+       const u=(t*(.65+.24*sin(j*21))+j*.618)%1,a=j*2.4+u*2.1,r=.44+.27*cos(j*32)
+       leaf.position.set(3*u-1.5,r*sin(a),r*cos(a))
+       leaf.rotation.set(j+t*7,.48*sin(t*6+j),.43*cos(t*4+j))
+       leaf.scale.x=.36*sin(PI*u)
+     })
+   }
    else{
-     const angle=Math.atan2(offset,8.2)
-     danger.rotation.z=angle
-     danger.cord.position.x=offset*.5;danger.cord.position.y=5.52
-     danger.cord.rotation.z=angle;danger.cord.scale.y=Math.hypot(offset,8.2)
+     const angle=Math.asin(offset/8.2)
+     const height=9.62-8.2*cos(angle)
+     danger.position.y=height;danger.rotation.z=angle
+     danger.cord.position.x=offset*.5;danger.cord.position.y=(9.62+height)*.5
+     danger.cord.rotation.z=angle;danger.cord.scale.y=8.2
    }
  }
  if(state==='hang'){
- timer-=dt;mood='악력　'+max(0,timer).toFixed(1)+'초'
- let shift=L===13||L===27
- hint=shift&&x>-.85?'A　왼쪽 가지로 옮겨 잡기':'E　빠르게 올라가기!'
- if(shift&&key('KeyA'))x=max(-1.45,x-dt*3)
- if(timer<=0)fail('악력이 다해 손이 풀렸습니다.')
- else if(act()&&(!shift||x<=-.85))leap(x,end+.86,.44,.32,()=>{})
- return
+   timer-=dt;mood='악력　'+max(0,timer).toFixed(1)+'초'
+   hint=shift&&x>-.85?'A　왼쪽 가지로 옮겨 잡기':'E　빠르게 올라가기!'
+   if(shift&&key('KeyA'))x=max(-1.45,x-dt*3)
+   if(shift){
+     field.rim.position.y=-.23*ease(st/.94)
+     field.rim.rotation.z=-.034*ease(st/.93)
+     if(st>=.51&&st-dt<.51)chips(.5,-.48,end-.81,36)
+     if(st>=1.16&&st-dt<1.16)chips(-.27,-.51,end-.81,24)
+   }
+   if(timer<=0)fail('악력이 다해 손이 풀렸습니다.')
+   else if(act()&&(!shift||x<=-.85)){
+     const age=st
+     leap(x,end+.86,.68,.22,()=>{noise(164,.47,.32)})
+     hop.mantle=true;hop.age=age
+   }
+   return
  }
- if(s>=end||state==='hop')return
- if(L===11&&danger)hint='바람을 피하세요'
- hint=run<4?(s>-.65&&!run?'S　뒤로 물러나 도움닫기 거리 확보':'Shift + W　앞으로 질주'):abs(x)>=1.72?'A / D　중앙으로 이동':s<2.82?'금빛 선에서 Space 로 도약':'Space　지금 뛰세요!'
+ if(state==='hop'||s>=end)return
+ const speed=8.23+.16*min(2,max(0,run-4))
+ const crossing=(7-s)/speed
+ const blocked=danger&&abs(crosswind(t+crossing)-x)<=1.5
+ hint=run<4?(s>-.65&&!run?'S　뒤로 물러나 도움닫기 거리 확보':'Shift + W　앞으로 질주'):abs(x)>=1.72?'A / D　중앙으로 이동':s<2.82?'금빛 선에서 Space 로 도약':blocked?'경로 막힘　·　다시 도움닫기':'Space　지금 뛰세요!'
  mood='도움닫기　'+min(100,Math.floor(run/4*100))+'%'
- if(danger&&abs(4.5*sin((t+.4)*1.8)-x)<=1.5)mood+='　경로 막힘!'
- if(jump()){
+ if(danger){
+   danger.blocked=blocked
+   mood+=(blocked?'　경로 막힘!':'　통과 가능')
+ }
+ if(!jump())return
  const reason=run<4?'도움닫기가 짧았어요. 뒤로 물러나 4m 이상 질주하세요.':
    s<2.82?'너무 일찍 뛰었어요. 금빛 구간까지 달리세요.':
    s>4.16?'늦게 뛰었어요. 금빛 구간을 지나기 전에 도약하세요.':
    abs(x)>=1.72?'손잡이와 어긋났어요. 중앙에서 도약하세요.':
-   danger&&abs(4.5*sin((t+.4)*1.8)-x)<=1.5?'장애물이 길을 막았어요. 지나간 뒤 뛰세요.':''
- const good=!reason
- leap(x,good?end-.48:min(end-1,s+4.5),.85,2,()=>{
- if(good){change('hang');timer=L===3?2.3:1.65;note(270,120)}
- else fail(reason)
- },good?-2.28:-1)
- }}
+   blocked?'장애물이 길을 막았어요. 지나간 뒤 뛰세요.':''
+ const good=!reason,collision=blocked&&reason.startsWith('장애물')
+ const dst=good?end-.81:collision?7:min(end-1,s+3.2+.23*min(4,run))
+ const duration=good||collision?(dst-s)/speed:.77
+ const gravity=19.6
+ const altitude=good?-2.36:collision?1.13:-1
+ // Convert horizontal flight time into a gravity arc ending at the grip.
+ chips(x,.098,s,13)
+ leap(x,dst,duration,gravity*duration*duration/8,()=>{
+   if(good){
+     change('hang');timer=L===3?2.3:1.65
+     chips(x,-.42,end-.78,34);note(270,120);rumblePad()
+   }else{
+     if(collision){x+=Math.sign(cos(t*1.8))*.39;noise(125,.83,.39)}
+     fail(reason)
+   }
+ },altitude)
+ hop.crossing=collision
+}
 function gauge(label,value,from,to,ready=false){
  const el=$('gauge')
  el.hidden=false;el.classList.toggle('ready',ready)
@@ -1893,7 +2128,7 @@ function gauge(label,value,from,to,ready=false){
 }
 function guidance(){
  $('gauge').hidden=true
- if(L>4||s>=end||mode!=='play')return
+ if((L>4&&type!=='cliff')||s>=end||mode!=='play')return
  if(L===0&&state==='walk'&&s>3.1){
    const next=hurdles.find(z=>z>s)
    if(travel){
@@ -1912,11 +2147,14 @@ function guidance(){
    const total=on.reduce((n,v,i)=>n+(v?i+1:0),0)
    const labels=on.map((v,i)=>(v?'● ':'○ ')+(i+1))
    gauge(labels.join('　')+'　　'+total+' / '+route[idx],total/6,.62,.71,total===route[idx])
- }else if(L===3&&state==='walk'){
-   if(run<4)gauge('도움닫기　'+min(4,run).toFixed(1)+' / 4 m',run/4,.88,1)
-   else gauge(abs(x)>=1.72?'중앙으로 이동':'금빛 구간에서 도약',(s+2)/6.16,4.82/6.16,1,s>=2.82&&abs(x)<1.72)
- }else if(L===3&&state==='hang'){
-   gauge('남은 악력　'+max(0,timer).toFixed(1)+'초',timer/2.3,0,clamp(timer/2.3,0,1),timer>.8)
+ }else if(type==='cliff'&&state==='walk'){
+   const danger=objects[0]
+   const path=danger?(danger.blocked?'  ·  경로 막힘':'  ·  통과 가능'):''
+   if(run<4)gauge('도움닫기　'+min(4,run).toFixed(1)+' / 4 m'+path,run/4,.88,1)
+   else gauge(abs(x)>=1.72?'중앙으로 이동':'금빛 구간에서 도약'+path,(s+2)/6.16,4.82/6.16,1,s>=2.82&&abs(x)<1.72&&!danger?.blocked)
+ }else if(type==='cliff'&&state==='hang'){
+   const gripTime=L===3?2.3:1.65
+   gauge('남은 악력　'+max(0,timer).toFixed(1)+'초',timer/gripTime,0,clamp(timer/gripTime,0,1),timer>.8)
  }else if(L===4&&timer&&s>4){
    const i=floorIdx(s),remain=1.375+i*.47-timer
    gauge('현재 발판　'+max(0,remain).toFixed(1)+'초',remain/1.375,0,.28,remain>.38)
@@ -1967,14 +2205,15 @@ function course(dt,dx,dz){
  if(s>end-.7){sub=2;s=end+.25}}
  }
  if(type==='swim'&&s>4&&s<end){
- y=-1.96+.14*sin(t*4);timer+=dt;hint='황금 원 안에서 E 로 숨을 채우세요';mood='숨　'+max(0,4-timer).toFixed(1)
+ lock=max(0,lock-dt)
+ y=-1.96+.14*sin(t*4)+.76*ease(lock/.6)+forest.flow.at(x,s)*.42;timer+=dt;hint='황금 원 안에서 E 로 숨을 채우세요';mood='숨　'+max(0,4-timer).toFixed(1)
  const air=objects.find(p=>Math.hypot(x-p.position.x,s+p.position.z)<1.35)
  for(const ring of objects){
    ring.position.y=-.81+.054*sin(t*4+ring.position.z)
    ring.material=ring===air?glow:gold
  }
  if(air)hint='E　지금 숨 쉬기!'
- if(act()&&air){timer=0;splash();y=-1.1}
+ if(act()&&air&&lock<=0){timer=0;impact(x,s,.61);y=-1.1;lock=.6}
  if(timer>=4)fail('숨이 다했습니다.','wet')
  }
  if(type==='bounce'&&state==='walk'&&s<end){
@@ -1984,7 +2223,40 @@ function course(dt,dx,dz){
  }
 }
 function floorIdx(z){return Math.floor((z-4)/2.6)}
+function surfaceTick(dt){
+ if(!forest.flow)return
+ forest.flow.advance(dt,disturb=>{
+   if(type==='croc')for(const o of objects){
+     const {x,s,stroke,yaw}=o.pose
+     if(x===undefined)continue
+     // Opposing pressure lobes leave a wake, without adding net mass.
+     disturb(x,s-.32,-.0055,.036,3.7)
+     disturb(x-.57-yaw,s+.38,.00275,.042)
+     disturb(x+.57-yaw,s+.38,.00275,.042)
+     disturb(x-.48*stroke,s+1.67,.009*stroke,.08)
+   }
+   if(type==='swim'&&s>4&&s<end||type==='raft'&&sub===1){
+     const w=type==='raft'?1.35:.45
+     disturb(x,s+w,-.014,.19,3.4)
+     for(const d of [-1,1])disturb(x+d*w,s-.12,.007,.22,2.8)
+   }
+   if(forest.rainRate){
+     const i=Math.floor(t*60)
+     for(let j=0;j<3;j++){
+       const u=i*9.64+j*33.12
+       disturb(5.7*sin(u),end*.5+(end*.5-3)*sin(u*2.28),-.01*forest.rainRate,.11,1.54)
+     }
+   }
+ })
+}
+function impact(x,s,strength=1){
+ if(!forest.flow)return
+ forest.flow.disturb(x,s,-.24*strength,1,5.7)
+ forest.bursts.emit(t,x,-.74,s,Math.round(91*strength),false,strength*1.16)
+ splash()
+}
 function step(dt){
+ surfaceTick(dt)
  t+=dt;st+=dt;flash-=dt;if(flash<0)$('toast').hidden=true
  if(mode==='death'){dying(dt);return}
  if(mode==='rescue'){success(dt);return}
@@ -2005,7 +2277,7 @@ function step(dt){
  if(type==='cliff'&&s>4.16&&!jump()){fail('절벽 끝에서 발을 헛디뎠습니다.');return}
  if(['echo','weight'].includes(type)){
  if(target.position.y<0)s=min(s,3.7)
- else if(s>4&&s<end&&abs(x)>1.56)fail('다리에서 떨어졌습니다.','wet')}
+ else if(s>4&&s<end&&abs(x)>1.56)fail('다리에서 떨어졌습니다.',forest.gorge?'fall':'wet')}
  if(type==='fight'&&objects[idx])s=min(s,6.9)
  }
  moving=!!(dz||dx);y=0
@@ -2060,7 +2332,7 @@ function animateExplorer(dt,time){
  const stride=sin(anim)*h.speed*direction,breath=sin(time*2.7)
  const crouch=guard>0?min(1,guard*8):0,hit=sin(clamp(lock/.34,0,1)*PI)
  const drift=swing?sin(objects[idx].angle)*.5:0
- const landing=h.land*.21
+ const landing=h.land*.21+(state==='head'?.104:0)
  // Retarget joint angles only. The controller retains the source of truth for
  // the root position, airtime, balance, collision and release from the vine.
  const airTime=state==='hop'&&hop?st/hop.duration:type==='log'?1-travel/.8:(5-vy)/10
@@ -2100,6 +2372,7 @@ function animateExplorer(dt,time){
    }
    if(balance){reach=-.14-k*.23;spread=1.32+.24*a*sin(time*3);flex=.29}
    if(fight){reach=.25+hit*(j?1.45:-.77);flex=1.8-hit*(j?1.75:.12);spread=.23}
+   if(state==='head'){spread=1.03+.13*sin(time*4);reach=-.22;flex=.43;thigh+=.22;bend+=.36}
    if(jump){reach=shoulder;spread=.35;flex=elbowAngle;thigh=hip;bend=kneeAngle}
    if(swing||hang){
      if(swing){
@@ -2136,8 +2409,11 @@ function rideVine(){
  hero.position.add(hero.gripOffset)
 }
 function render(dt){
+ forest.bursts?.update(t)
+ forest.flow?.upload()
  pos(hero,x,y,s)
  animateExplorer(dt,t)
+ if(type==='cliff'&&(state==='hang'||state==='hop'&&hop?.mantle))brace()
  hero.cloth(t);moveDetails()
  if(type==='rope'){
    for(let i=0;i<objects.length;i++)objects[i].shape(dt,state==='swing'&&i===idx)
@@ -2164,10 +2440,25 @@ function render(dt){
  weather(t);forest.clock.value=t;mist.position.y=sin(t)*.34;mist.position.x=sin(t*.6)
  let top=type==='croc'||type==='raft'||type==='bounce',over=type==='echo'||type==='weight'
  let side=type==='rope'?4.15:type==='cliff'?3:L===0?1.52*min(1,max(0,(end-s)/3)):0
- let cy=top?7.2:over?5.45:L===0?4.2+1.5*min(1,max(0,s/3))*min(1,max(0,(end-s)/3)):4.1,cz=top?5.75:6.2
+ let cy=top?(type==='croc'?6.2:7.2):over?5.45:L===0?4.2+1.5*min(1,max(0,s/3))*min(1,max(0,(end-s)/3)):4.1,cz=top?5.75:6.2
  let h=state==='fall'?y*.84:type==='log'?0:clamp(y,-.65,3)*(calm?.16:.57)
+ let lookY=.94+h+(top?-1:type==='rope'&&s<end?1.14:0)
+ let lookS=s+(top?2.8:3.42)
+ if(type==='cliff'&&(s<end||state==='hop'&&hop.mantle)&&state!=='fall'){
+   const close=state==='hang'?1:state==='hop'&&hop.mantle?1-ease(st/hop.duration):
+     ease((s-8.8)/1.79)
+   const edge=ease((s+1)/5)
+   side=(3+edge*1.38)*(1-close)+2.86*close
+   cy=(4.24+edge*1.69)*(1-close)+.21*close
+   cz=(6.15-edge*1.71)*(1-close)+3.53*close
+   h*=1-close
+   lookS=s+3.45-close*3.12
+   lookY=(.94+h-.75*edge)*(1-close)-1.12*close
+   if(state==='hop'&&hop.mantle)lookY+=.77*close*ease(st/.5)
+ }
+ if(state==='fall'&&forest.gorge){cy=3.1;side=2.5;cz=3.31;lookY=y+.81;lookS=s+.21}
  let targetPos=frameEye.set(x*.73+side,cy+h,-s+cz)
- cam.position.lerp(targetPos,1-Math.exp(-dt*10));cam.lookAt(x*.55,.94+h+(top?-1:type==='rope'&&s<end?1.14:0),-s-(top?2.8:3.42))
+ cam.position.lerp(targetPos,1-Math.exp(-dt*10));cam.lookAt(x*.55,lookY,-lookS)
  if(mode==='rescue'&&cinema&&!calm){
    const z=-end-4.4,dir=x>0?-1:1
    const q=ease(st/.65),rise=ease(st/2)

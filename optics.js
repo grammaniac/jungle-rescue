@@ -77,7 +77,16 @@ const actorFS=lighting+`
    float shine=0.;
    vec3 c=pigment;
    vec2 q=local.xy+local.z*vec2(.53,.61);
-   if(fabric>3.5){
+   if(fabric>4.5){
+     // Staggered rows of wet scutes with dark seams and bright raised crowns.
+     vec2 tile=vec2(local.x+local.y*.57,local.z)*vec2(14.,15.);
+     tile.x+=mod(floor(tile.y),2.)*.5;
+     vec2 uv=fract(tile)-.5;
+     float crown=1.-smoothstep(.29,.52,length(uv));
+     c*=.73+.34*crown+.14*grain(floor(tile));
+     c+=vec3(.045,.071,.038)*crown;
+     shine=.57+.41*crown;
+   }else if(fabric>3.5){
      // Ornamental metals, eye highlights and wet noses.
      shine=.87;
    }else if(fabric>2.5){

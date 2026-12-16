@@ -155,12 +155,15 @@ body.calm #prompt.now{animation:none}
 @media(pointer:coarse){#gauge{bottom:39%}}
 @media(max-height:570px){#gauge{top:4%;bottom:auto;padding:4px 10px 9px;min-width:30vw}#gaugeLabel{font-size:12px}#duo{margin:0 0 .45em}}
 @media(max-width:620px){#gauge{min-width:56vw}#gauge:not([hidden])~#prompt{max-width:92vw}}
+#ranges{display:flex;gap:5px;padding:4px;border:1px solid var(--line);border-radius:10px;margin-bottom:17px}
+#ranges button{flex:1;padding:9px 0;font-size:16px;border-radius:7px}
+#ranges button[aria-pressed=true]{background:#ffcf5b;color:#142f25;font-weight:800}
 </style></head>
 <body>
 <canvas id="view" tabindex="0" aria-label="게임 화면"></canvas>
 <div id="menu" class="full">
 <canvas id="motes"></canvas>
-<span id="release">V 7.0</span><div id="home">
+<span id="release">V 8.0</span><div id="home">
 <div class="brand">
 <div class="english"><i></i>HEART OF THE JUNGLE<i></i></div>
 <h1 class="logo">밀림의<span>심장</span></h1>
@@ -196,5 +199,5 @@ body.calm #prompt.now{animation:none}
 <div id="tools"><button class="round" id="sound"></button><button class="round" id="full"></button><button class="round" id="pause" hidden></button></div>
 <div id="loading" class="full" role="status" hidden>밀림을 준비하는 중…</div>
 <div id="modal" class="full" hidden><div class="panel" id="panel"></div></div>
-<script type=module src="game.js?v=7.0"></script>
+<script type=module src="game.js?v=8.0"></script>
 </body></html>

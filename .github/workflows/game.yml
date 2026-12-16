@@ -13,6 +13,7 @@ jobs:
         with:
           node-version: 24
       - run: node scripts/release.mjs --check
+      - run: node tests/wild.mjs
       - run: node tests/game.mjs
       - run: node tests/atlas.mjs
       - run: node tests/camp.mjs
