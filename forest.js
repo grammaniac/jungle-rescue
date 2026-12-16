@@ -1,4 +1,4 @@
-import {makeOptics,lighting} from './optics.js?v=5.2'
+import {makeOptics,lighting} from './optics.js?v=7.0'
 // Procedural scenery. World coordinates use negative Z down the course.
 // Materials share one repeatable noise field and the game clock.
 export function createForest(T, scene, level, end, low, garbage, type, preset='high', pipeline) {
@@ -8,8 +8,8 @@ export function createForest(T, scene, level, end, low, garbage, type, preset='h
  const ch=Math.floor(level/5)
  const falls=level===0 || [11,14,18,25,28].includes(level)
  const depth=cliff?12:2.1
- const palette=['.22,.61,.61','.22,.53,.48','.54,.72,.78','.84,.54,.29','.12,.29,.43','.74,.63,.4'][ch]
- const tintRGB=['1.,1.,1.','.84,.98,.92','.91,.97,1.','1.11,.85,.63','.41,.62,.88','1.08,1.,.84'][ch]
+ const palette=['.24,.67,.63','.11,.37,.35','.55,.49,.27','.39,.61,.76','.89,.49,.23'][level]||['.22,.61,.61','.22,.53,.48','.54,.72,.78','.84,.54,.29','.12,.29,.43','.74,.63,.4'][ch]
+ const tintRGB=['1.,1.,1.','.70,.91,.88','1.06,.94,.77','.93,.97,1.08','1.14,.86,.68'][level]||['1.,1.,1.','.84,.98,.92','.91,.97,1.','1.11,.85,.63','.41,.62,.88','1.08,1.,.84'][ch]
  const clock={value:0}
  const rain=[6,8,9,11,20,21,22,23,24,27].includes(level)
  const storm=[9,21,22,24,27].includes(level)

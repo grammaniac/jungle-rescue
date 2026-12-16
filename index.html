@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>밀림의 심장 • Heart of the Jungle</title>
-<meta name="description" content="밀림에 갇힌 야생동물 29마리와 제인을 구하는 3D 구출 액션 게임. 30개 스테이지.">
+<meta name="description" content="Tom이 밀림에 갇힌 야생동물 29마리와 Julia를 구하는 3D 구출 액션 게임. 30개 스테이지.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="밀림의 심장 • Heart of the Jungle">
-<meta property="og:description" content="밀림에 갇힌 야생동물 29마리와 제인을 구하는 3D 구출 액션 게임.">
+<meta property="og:description" content="Tom이 밀림에 갇힌 야생동물 29마리와 Julia를 구하는 3D 구출 액션 게임.">
 <meta property="og:image" content="https://jungle-heart-rescue.grammaniac875562.chatgpt.site/cover-share.jpg">
 <meta name="theme-color" content="#041714">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🌿</text></svg>">
@@ -138,24 +138,45 @@ kbd{display:inline-block;background:#fff2cf19;border:1px solid #fff2cf66;padding
  #caption{bottom:9%;font-size:15px}
 }
 #loading{display:grid;place-items:center;z-index:40;background:#021713c9;color:var(--gold);font-weight:700;letter-spacing:.12em}
+#duo{font:700 1.19em Georgia,serif;letter-spacing:.33em;margin:.45em 0 1.14em;color:#fff3cd;text-shadow:0 2px 5px #001910}
+#duo em{color:var(--gold)}#home{top:45.5%}
+#saveWarning{position:fixed;z-index:60;top:8%;left:50%;transform:translateX(-50%);padding:12px 22px;background:#16332e;color:#ffe39e;border:1px solid var(--gold)}
+.keygrid{display:grid;grid-template-columns:1fr 1fr;gap:7px}.keygrid button{border:1px solid var(--line);padding:8px;font-size:14px;border-radius:6px;justify-content:space-between}
+.row input[type=range]{width:54%}.panel{overscroll-behavior:contain;scrollbar-color:#b28b47 #08211e}
+body.large #prompt,body.large #meter,body.large #caption{font-size:clamp(17px,2.1vw,29px)}
+body.calm #prompt.now{animation:none}
+#gauge{position:absolute;left:50%;bottom:16.5%;transform:translateX(-50%);text-align:center;padding:8px 17px 12px;background:#031c18d9;border:1px solid #ffdc8848;border-radius:9px;min-width:min(295px,46vw)}
+#gauge:not([hidden])~#prompt{max-width:68vw}
+#gaugeLabel{font-size:clamp(13px,1.1vw,18px);font-weight:bold;color:#ffefc5}
+.rail{position:relative;margin:8px 4px 0;height:6px;background:#748c815c;border-radius:6px}
+#zone,#pin{position:absolute;top:0;height:100%;border-radius:4px}
+#zone{background:#ffbf3e}#pin{width:4px;height:16px;top:-5px;transform:translateX(-50%);background:white;box-shadow:0 0 6px #381c09}
+#gauge.ready #zone{background:#7df4bf;box-shadow:0 0 9px #51f5ab88}
+@media(pointer:coarse){#gauge{bottom:39%}}
+@media(max-height:570px){#gauge{top:4%;bottom:auto;padding:4px 10px 9px;min-width:30vw}#gaugeLabel{font-size:12px}#duo{margin:0 0 .45em}}
+@media(max-width:620px){#gauge{min-width:56vw}#gauge:not([hidden])~#prompt{max-width:92vw}}
 </style></head>
 <body>
 <canvas id="view" tabindex="0" aria-label="게임 화면"></canvas>
 <div id="menu" class="full">
 <canvas id="motes"></canvas>
-<span id="release">V 5.2</span><div id="home">
+<span id="release">V 7.0</span><div id="home">
 <div class="brand">
 <div class="english"><i></i>HEART OF THE JUNGLE<i></i></div>
 <h1 class="logo">밀림의<span>심장</span></h1>
 <svg id="swash" viewBox="0 0 400 36" preserveAspectRatio="none"><path d="M0 30Q101 -1 359 7L332 10L400 12L358 16L385 19Q193 9 32 34L84 23L17 31L47 22Z"/></svg>
 </div>
+<div id="duo">TOM <em>&amp;</em> JULIA</div>
 <button id="play" class="action primary" disabled>불러오는 중…</button>
 <button id="chapters" class="action"></button>
 <button id="album" class="action"></button>
 </div>
 <button id="tips"></button><button id="opts"></button>
 </div>
-<div id="hud" class="full" hidden><div id="level"></div><div id="toast" hidden></div><div id="meter"></div><div id="prompt"></div>
+<div id="saveWarning" role="alert" hidden></div>
+<input type="file" id="import" hidden accept=".json,application/json">
+<div id="hud" class="full" hidden><div id="level"></div><div id="toast" hidden></div><div id="meter"></div>
+<div id="gauge" hidden><span id="gaugeLabel"></span><div class="rail"><i id="zone"></i><b id="pin"></b></div></div><div id="prompt"></div>
 <button id="jumpNow" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19h5m8 0h5M5 15Q12 -6 19 15" stroke-dasharray="2 3"/><circle cx="12" cy="6" r="2.6" fill="currentColor"/></svg><span id="jumpLabel">점프</span></button>
 <div id="touch"><div class="pad"><i></i><button data-k="KeyW">▲</button><i></i><button data-k="KeyA">◀</button><button data-k="KeyS">▼</button><button data-k="KeyD">▶</button></div><div class="pad"><i></i><button data-k="ShiftLeft">질주</button><button data-k="KeyJ">반격</button><i></i><button id="touchJump" data-k="Space">점프</button><button data-k="KeyE">잡기</button></div></div>
 </div>
@@ -175,5 +196,5 @@ kbd{display:inline-block;background:#fff2cf19;border:1px solid #fff2cf66;padding
 <div id="tools"><button class="round" id="sound"></button><button class="round" id="full"></button><button class="round" id="pause" hidden></button></div>
 <div id="loading" class="full" role="status" hidden>밀림을 준비하는 중…</div>
 <div id="modal" class="full" hidden><div class="panel" id="panel"></div></div>
-<script type=module src="game.js?v=5.2"></script>
+<script type=module src="game.js?v=7.0"></script>
 </body></html>

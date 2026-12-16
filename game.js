@@ -1,8 +1,9 @@
-import {makeVine} from './vine.js?v=5.2'
-import {sampleMotion} from './motion.js?v=5.2'
-import * as T from './three.js?v=5.2'
-import {createForest} from './forest.js?v=5.2'
-import {story,fieldNotes} from './story.js?v=5.2'
+import {actions,names,validKey,readProfile,journal,controllerState} from './camp.js?v=7.0'
+import {makeVine} from './vine.js?v=7.0'
+import {sampleMotion} from './motion.js?v=7.0'
+import * as T from './three.js?v=7.0'
+import {createForest} from './forest.js?v=7.0'
+import {story,fieldNotes} from './story.js?v=7.0'
 const $=id=>document.getElementById(id), {sin,cos,PI,sqrt,abs,min,max,random}=Math
 const clamp=(x,l,h)=>max(l,min(x,h)),num=n=>String(n).padStart(2,'0')
 const icons={
@@ -25,15 +26,16 @@ const levels=[
 ['메아리의 방','과일박쥐','echo'],['바람이 쉬는 틈','독수리','cliff'],['빈 광차의 무게','표범','weight'],['부서지는 손잡이','바위너구리','cliff'],['폭포 뒤의 승강기','눈표범','rope'],
 ['첫 번째 포효','말레이곰','fight'],['잠든 숲의 북','안경원숭이','echo'],['등을 내주지 마라','맥','fight'],['꿀빛 나무 꼭대기','비단털원숭이','bounce'],['우두머리의 선택','새끼 오랑우탄','fight'],
 ['수면에 비친 달','홍학','stealth'],['떠내려가는 집','새끼 하마','raft'],['번개가 비춘 세 줄','구름표범','rope'],['두 번 잠기는 방','바다거북','weight'],['역류하는 이빨','물소','croc'],
-['땅이 울리는 길','어미 코끼리','echo'],['불길보다 먼저','붉은판다','run'],['시계추 아래의 절벽','흑표범','cliff'],['스물아홉 번째 우리','고릴라','rope'],['세 번째 노크','제인','rope']]
+['땅이 울리는 길','어미 코끼리','echo'],['불길보다 먼저','붉은판다','run'],['시계추 아래의 절벽','흑표범','cliff'],['스물아홉 번째 우리','고릴라','rope'],['세 번째 노크','Julia','rope']]
 let L=0,mode='menu',phase=0,unlocked=0,complete=false,current=0,stars=Array(30).fill(0),best=Array(30).fill(0),fails=Array(30).fill(0)
-try{unlocked=clamp(+localStorage.jungleChapter||0,0,5);complete=localStorage.jungleEnd==='true'
+try{unlocked=Math.floor(clamp(+localStorage.jungleChapter||0,0,5));complete=localStorage.jungleEnd==='true'
  // Older saves only know the chapter, so they resume at its first stage.
- current=localStorage.jungleStage===undefined?unlocked*5:clamp(+localStorage.jungleStage||0,0,29)
- let d=JSON.parse(localStorage.jungleStars||'null');if(d&&d.s.length===30&&d.t.length===30){stars=d.s.map(v=>clamp(v|0,0,3));best=d.t.map(v=>+v||0);if(Array.isArray(d.f)&&d.f.length===30)fails=d.f.map(v=>v?1:0)}}catch{}
-function save(){try{localStorage.jungleChapter=unlocked;localStorage.jungleEnd=complete;localStorage.jungleStage=current;localStorage.jungleStars=JSON.stringify({s:stars,t:best,f:fails})}catch{}}
+ current=localStorage.jungleStage===undefined?unlocked*5:Math.floor(clamp(+localStorage.jungleStage||0,0,29))
+ unlocked=max(unlocked,current/5|0)
+ let d=JSON.parse(localStorage.jungleStars||'null');if(d&&d.s.length===30&&d.t.length===30){stars=d.s.map(v=>clamp(v|0,0,3));best=d.t.map(v=>clamp(+v||0,0,1e7));if(Array.isArray(d.f)&&d.f.length===30)fails=d.f.map(v=>v?1:0)}}catch{}
+function save(){commit();try{localStorage.jungleChapter=unlocked;localStorage.jungleEnd=complete;localStorage.jungleStage=current;localStorage.jungleStars=JSON.stringify({s:stars,t:best,f:fails})}catch{}}
 function button(id,i,t,fn){let b=$(id);b.innerHTML=icon(i)+t;b.onclick=fn;b.disabled=false}
-button('chapters','map','챕터 선택',chapterList)
+button('chapters','map','챕터 선택 · 연습',chapterList)
 button('tips','keys','조작법',instructions)
 button('album','star','동물 도감',album)
 button('opts','gear','설정',settings)
@@ -42,23 +44,27 @@ button('full','full','',async()=>{try{if(document.fullscreenElement)await docume
 $('full').title='전체 화면';$('pause').title='일시 정지'
 button('pause','pause','',pause)
 function menu(){
+ practice=false
  mode='menu';$('menu').hidden=false;$('modal').hidden=true;$('hud').hidden=$('pause').hidden=true
  button('play','play',complete&&current===29?'최종 미션 다시 하기':current?'이어하기 · STAGE '+num(current+1):'게임 시작',()=>prepareStage(()=>enterStage(current)))
 }
 function modal(label,title,info,actions,close){
+ pending=-1
  $('modal').hidden=false
  $('panel').innerHTML='<div class="rule"><i></i>'+label+'<i></i></div><h2>'+title+'</h2>'+info
  function add(cls,text,fn){let b=document.createElement('button');b.className=cls;b.innerHTML=text;b.onclick=fn;$('panel').append(b);return b}
  if(close){let b=add('',icon('close'),close);b.id='close';b.title='닫기'}
  actions.forEach(([label,fn,c],i)=>{let b=add(c||'action'+(!i?' primary':''),label,fn);b.disabled=!fn})
 }
-function dismiss(){$('modal').hidden=true}
-function chapterList(){modal('CHAPTERS','챕터 선택','<p>실패하면 해당 챕터의 첫 단계로 돌아갑니다.</p>',chapters.map((t,i)=>['<b>'+num(i+1)+'</b> '+t+'<small>'+(i<=unlocked?num(i*5+1)+' – '+num(i*5+5)+'　★ '+stars.slice(i*5,i*5+5).reduce((a,b)=>a+b,0)+'/15':'잠김')+'</small>',i<=unlocked?()=>prepareStage(()=>enterStage(i*5)):null,'chapter']),dismiss)}
+function dismiss(){pending=-1;$('modal').hidden=true}
+function chapterList(){
+ if(practice)menu()
+ modal('CHAPTERS','챕터 선택','<p>실패하면 해당 챕터의 첫 단계로 돌아갑니다.</p>',[['첫 챕터 연습　·　기록 제외',practiceList,'chapter'],...chapters.map((t,i)=>['<b>'+num(i+1)+'</b> '+t+'<small>'+(i<=unlocked?num(i*5+1)+' – '+num(i*5+5)+'　★ '+stars.slice(i*5,i*5+5).reduce((a,b)=>a+b,0)+'/15':'잠김')+'</small>',i<=unlocked?()=>prepareStage(()=>enterStage(i*5)):null,'chapter'])],dismiss)}
 function album(){
  let saved=stars.filter(Boolean).length,sum=stars.reduce((a,b)=>a+b,0)
  modal('RESCUED','동물 도감','<p>구출 '+saved+' / 30　·　★ '+sum+' / 90<br><small>구조한 동물을 눌러 3D로 만나 보세요.<br>★ 구조 성공　★ 실패 없이　★ 목표 시간 안에</small></p><div class="album">'+levels.map(([,name],i)=>stars[i]?'<button class="animal" id="animal'+i+'"><b>'+num(i+1)+'</b> '+name+'<small>'+rate(stars[i])+'<br>최단 '+best[i].toFixed(1)+'초</small></button>':'<div class="locked"><b>'+num(i+1)+'</b> ???<small>미구출</small></div>').join('')+'</div>',[['확인',dismiss]],dismiss)
  for(let n=0;n<30;n++)if(stars[n]){
-   $('animal'+n).onclick=n<29?()=>gallery(n):()=>notice('제인의 신호는 세 번의 노크였습니다. 감시탑에서 마지막 우리를 열었습니다.')
+   $('animal'+n).onclick=n<29?()=>gallery(n):()=>notice('Julia의 신호는 세 번의 노크였습니다. 감시탑에서 마지막 우리를 열었습니다.')
  }
 }
 // An independent, non-scoring inspection scene. No stage initialization or save.
@@ -156,8 +162,8 @@ function beginScene(kind,title){
 function scoreLine(){
  const notes=[[196,294,370],[147,220,261],[165,247,330],[130,195,233],[110,165,220],[196,294,392],[147,220,294],[196,247,294]][reel]
  if(!line||reel===7){
-   notes.forEach((hz,i)=>note(hz,hz,.086,2.7,i*.25,'sine',i*.42-.42))
- }else note(notes[2]*1.5,notes[2]*1.5,.074,2.6,0,'triangle')
+   notes.forEach((hz,i)=>note(hz,hz,.086,2.7,i*.25,'sine',i*.42-.42,'music'))
+ }else note(notes[2]*1.5,notes[2]*1.5,.074,2.6,0,'triangle',0,'music')
 }
 function direct(dt){
  const outro=mode==='epilogue'
@@ -177,6 +183,7 @@ function direct(dt){
  const q=ease(shot/per-i),z=-end-4.4
  for(const a of fauna)a.pose(shot+a.position.x*.35)
  animateExplorer(dt,shot)
+ hero.cloth(shot)
  if(outro){
    hero.rotation.y=PI+.12;hero.neck.rotation.y=.07*sin(shot*1.7);hero.body.position.y=.05
    hero.limbs[0].rotation.x=hero.limbs[2].rotation.x=-.14
@@ -206,7 +213,11 @@ function direct(dt){
      cam.lookAt(aim)
    }
  }
- forest.optics.draw(renderer,cam,forest.water,i===0?(outro?3.7:5.7):0,s/end)
+ if(calm){
+   if(outro){cam.position.set(0,2.4,z+7.1);cam.lookAt(0,1.2,z+1.86)}
+   else{cam.position.copy(baseView);cam.lookAt(baseAim)}
+ }
+ forest.optics.draw(renderer,cam,forest.water,!calm&&i===0?(outro?3.7:5.7):0,s/end)
 }
 function endScene(){
  const outro=mode==='epilogue'
@@ -238,23 +249,26 @@ function farewell(){
 }
 function endingCard(){
  mode='won'
- modal('THE END','밀림에 돌아온 평화','<p>야생동물 29마리와 제인을 모두 구했습니다.　★ '+stars.reduce((a,b)=>a+b,0)+' / 90<br>두 사람은 수송선을 멈추고 숲으로 돌아갑니다.</p>',[['챕터 다시 보기',()=>{menu();chapterList()}],['동물 도감',()=>{menu();album()}],['메인 화면',menu]])
+ modal('THE END','밀림에 돌아온 평화','<p>야생동물 29마리와 Julia를 모두 구했습니다.　★ '+stars.reduce((a,b)=>a+b,0)+' / 90<br>두 사람은 수송선을 멈추고 숲으로 돌아갑니다.</p>',[['챕터 다시 보기',()=>{menu();chapterList()}],['동물 도감',()=>{menu();album()}],['메인 화면',menu]])
 }
 
 function instructions(){
  const back=mode==='pause'?pause:dismiss
- modal('CONTROLS','조작법',(touch?[['▲ ◀ ▼ ▶','이동'],['질주','누른 채로 달리기'],['점프','점프 · 회피 · 악어 도약'],['잡기','구조 · 덩굴 잡기 · 오르기'],['반격','육박전 반격'],['Ⅱ','일시 정지 · 화면 오른쪽 위']]:[['W A S D','이동 · 방향키도 사용 가능'],['Shift','누르고 달리기'],['Space','점프 · 회피 · 악어 도약'],['E','1단계 점프 · 구조 · 덩굴 잡기 · 오르기'],['J','육박전 반격'],['Esc','일시 정지']]).map(([a,b])=>'<div class="row"><span>'+a.split(' ').map(k=>'<kbd>'+k+'</kbd>').join('')+'</span>'+b+'</div>').join('')+'<p>황금빛 표식을 따라 우리까지 이동하세요.<br>사망하면 현재 챕터의 첫 단계에서 다시 시작합니다.</p>',[['확인',back]],back)}
-function pause(){if(!['play','pause'].includes(mode))return;mode='pause';keys.clear();edge.clear();modal('PAUSED','일시 정지','<p>'+num(L+1)+' · '+levels[L][0]+'</p>',[['계속하기',resume],['조작법',instructions],['설정',settings],['챕터 처음부터',()=>prepareStage(()=>start(L-L%5))],['메인 화면',menu]],resume)}
+ modal('CONTROLS','조작법',(touch?[['▲ ◀ ▼ ▶','이동'],['질주','누른 채로 달리기'],['점프','점프 · 회피 · 악어 도약'],['잡기','구조 · 덩굴 잡기 · 오르기'],['반격','육박전 반격'],['Ⅱ','일시 정지 · 화면 오른쪽 위']]:[['W A S D','이동 · 방향키도 사용 가능'],['Shift','누르고 달리기'],['Space','점프 · 회피 · 악어 도약'],['E','1단계 점프 · 구조 · 덩굴 잡기 · 오르기'],['J','육박전 반격'],['Esc','일시 정지']]).map(([a,b])=>'<div class="row"><span>'+a.split(' ').map(k=>'<kbd>'+say(k)+'</kbd>').join('')+'</span>'+b+'</div>').join('')+'<p>패드　왼쪽 스틱 이동 · RT 질주 · A 점프<br>X 잡기 · B 반격 · Y 초기화 · Start 일시 정지<br>황금빛 표식을 따라 우리까지 이동하세요.<br>사망하면 현재 챕터의 첫 단계에서 다시 시작합니다.</p>',[['확인',back]],back)}
+function pause(){if(!['play','pause'].includes(mode))return;mode='pause';keys.clear();edge.clear();modal('PAUSED','일시 정지','<p>'+num(L+1)+' · '+levels[L][0]+'</p>',[['계속하기',resume],['조작법',instructions],['설정',settings],[practice?'다시 연습':'챕터 처음부터',()=>prepareStage(()=>start(practice?L:L-L%5))],['메인 화면',menu]],resume)}
 function resume(){dismiss();mode='play';focusGame()}
 function notice(msg){modal('NOTICE','안내','<p>'+msg+'</p>',[['확인',dismiss]],dismiss)}
 // Layered, locally synthesized jungle ambience.
-let ac,master,hiss,muted=false,beat=0,volume=1,easy=false,quality='auto'
+let buses,ac,master,hiss,muted=false,beat=0,volume=1,easy=false,quality='auto'
 try{if(['high','low'].includes(localStorage.jungleQuality))quality=localStorage.jungleQuality;muted=localStorage.jungleMute==='true';easy=localStorage.jungleEasy==='true';if(localStorage.jungleVolume!==undefined)volume=clamp(+localStorage.jungleVolume||0,0,1)}catch{}
-function saveOpts(){try{localStorage.jungleFlash=lightning;localStorage.jungleCinema=cinema;localStorage.jungleQuality=quality;localStorage.jungleMute=muted;localStorage.jungleEasy=easy;localStorage.jungleVolume=volume}catch{}}
+function saveOpts(){refreshOptions();commit();try{localStorage.jungleFlash=lightning;localStorage.jungleCinema=cinema;localStorage.jungleQuality=quality;localStorage.jungleMute=muted;localStorage.jungleEasy=easy;localStorage.jungleVolume=volume}catch{}}
 const level=()=>muted?0:.53*volume
 function settings(){
  const back=mode==='pause'?pause:dismiss
- modal('SETTINGS','설정','<label class="row"><span>그래픽 품질<small>재질과 반사는 다음 단계부터 적용</small></span><select id="quality"><option value="auto">자동</option><option value="high">높음 · 4K 재질</option><option value="low">절전</option></select></label><label class="row">챕터 영상<input id="cinema" type="checkbox"></label><label class="row">번개 빛 효과<input id="lightning" type="checkbox"></label><label class="row">음량<input id="vol" type="range" min="0" max="100" value="'+Math.round(volume*100)+'"></label><label class="row"><span>쉬움 모드<small>게임 속도를 80%로 늦춥니다</small></span><input id="easy" type="checkbox"'+(easy?' checked':'')+'></label>',[['확인',back]],back)
+ modal('SETTINGS','설정','<label class="row"><span>그래픽 품질<small>재질과 반사는 다음 단계부터 적용</small></span><select id="quality"><option value="auto">자동</option><option value="high">높음 · 4K 재질</option><option value="low">절전</option></select></label><label class="row">챕터 영상<input id="cinema" type="checkbox"></label><label class="row">번개 빛 효과<input id="lightning" type="checkbox"></label><label class="row">음량<input id="vol" type="range" min="0" max="100" value="'+Math.round(volume*100)+'"></label>'+[['music','음악',music],['ambient','밀림 환경음',ambient],['effects','효과음',effects]].map(([id,name,value])=>'<label class="row">'+name+'<input type="range" id="'+id+'" min="0" max="100" value="'+Math.round(value*100)+'"></label>').join('')+'<label class="row"><span>쉬움 모드<small>게임 속도를 80%로 늦춥니다</small></span><input id="easy" type="checkbox"'+(easy?' checked':'')+'></label>',[['조작과 접근성',options],...(mode==='menu'?[['기록 관리',records]]:[]),['확인',back]],back)
+ $('music').oninput=e=>{music=+e.target.value/100;saveOpts()}
+ $('ambient').oninput=e=>{ambient=+e.target.value/100;saveOpts()}
+ $('effects').oninput=e=>{effects=+e.target.value/100;saveOpts()}
  $('cinema').checked=cinema
  $('cinema').onchange=e=>{cinema=e.target.checked;saveOpts()}
  $('lightning').checked=lightning
@@ -265,20 +279,119 @@ function settings(){
  $('vol').onchange=()=>note(440,440,.2,.25)
  $('easy').onchange=e=>{easy=e.target.checked;saveOpts()}
 }
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+let practice=false,bindings=actions.slice(),calm=reduced,buzz=true,large=false,music=.56,ambient=.81,effects=1
+let store,book,saveTimer,padActive=false
+try{store=localStorage}catch{}
+function initBook(){
+ book=journal(store,window.tomDesk)
+ const profile=book.load()
+ if(profile)restore(profile)
+ if(book.recovered)saveWarning('이전 저장 기록을 복구했습니다.')
+}
+function snapshot(){
+ return {format:'jungle-7',current,unlocked,complete,s:stars,t:best,f:fails,
+   opts:{cinema,lightning,muted,easy,quality,volume,music,ambient,effects,calm,buzz,large,bindings}}
+}
+function restore(p){
+ current=p.current;unlocked=p.unlocked;complete=p.complete
+ stars=p.s;best=p.t;fails=p.f
+ const o={...snapshot().opts,...p.opts}
+ ;({cinema,lightning,muted,easy,quality,volume,music,ambient,effects,calm,buzz,large,bindings}=o)
+ refreshOptions()
+}
+function refreshOptions(){
+ document.body?.classList.toggle('large',large)
+ document.body?.classList.toggle('calm',calm)
+ if(master)master.gain.setTargetAtTime(level(),ac.currentTime,.05)
+ if(buses)for(const [b,v] of [[buses.music,music],[buses.ambient,ambient],[buses.fx,effects]])b.gain.setTargetAtTime(v,ac.currentTime,.06)
+ soundIcon()
+}
+function saveWarning(text){
+ $('saveWarning').hidden=false;$('saveWarning').textContent=text
+ if(typeof setTimeout==='function'){
+   clearTimeout(saveTimer);saveTimer=setTimeout(()=>$('saveWarning').hidden=true,5000)
+ }
+}
+function commit(){
+ book.write(snapshot(),()=>saveWarning('저장하지 못했습니다. 설정에서 기록 파일을 내보내세요.'))
+}
+function records(){
+ const old=book.previous()
+ modal('TOM   /   JULIA','기록 관리','<p>이어하기　STAGE '+num(current+1)+'　·　★ '+stars.reduce((a,b)=>a+b,0)+'<br>웹과 PC 사이의 진행 상황과 설정을 파일로 옮깁니다.</p>',[
+   ['기록 파일 내보내기',()=>{
+     const a=document.createElement('a')
+     a.href=URL.createObjectURL(new Blob([JSON.stringify(snapshot())],{type:'application/json'}))
+     a.download='Jungle-'+new Date().toISOString().slice(0,10)+'.json'
+     a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)
+   }],
+   ['기록 파일 가져오기',()=>$('import').click()],
+   ['이전 기록 복구'+(old?'　·　STAGE '+num(old.current+1):''),old?()=>confirmProfile(old):null],
+   ['돌아가기',settings]],settings)
+}
+function confirmProfile(p){
+ modal('RESTORE','기록을 교체할까요?','<p>STAGE '+num(p.current+1)+'　·　★ '+p.s.reduce((a,b)=>a+b,0)+'<br>현재 진행 상황과 설정이 바뀝니다.</p>',[
+   ['이 기록 사용',()=>{commit();restore(p);save();saveOpts();if(renderer?.setSize)resize();menu()}],['취소',records]],records)
+}
+$('import').onchange=async e=>{
+ const file=e.target.files[0];e.target.value=''
+ if(!file)return
+ try{
+   if(file.size>16384)throw Error()
+   const data=readProfile(JSON.parse(await file.text()))
+   if(mode==='menu')confirmProfile(data)
+ }catch{notice('유효한 V7 기록 파일이 아닙니다. 기존 기록은 유지됩니다.')}
+}
+function options(){
+ const back=settings
+ modal('CONTROLS','조작과 접근성',[
+   ['large','큰 안내 글자',large],['calm','카메라 움직임 줄이기',calm],['buzz','진동',buzz]
+ ].map(([id,name,value])=>'<label class="row">'+name+'<input type="checkbox" id="'+id+'" '+(value?'checked':'')+'></label>').join('')+
+ '<p>버튼을 선택하고 영문 키, 숫자, Shift 또는 Space를 누르세요. 겹치는 키는 서로 바뀝니다.</p><div class="keygrid">'+actions.map((a,i)=>'<button id="bind'+i+'">'+names[i]+' <kbd>'+keyLabel(bindings[i])+'</kbd></button>').join('')+'</div>',
+ [['기본 키로 초기화',()=>{bindings=actions.slice();saveOpts();options()}],['완료',back]],back)
+ $('large').onchange=e=>{large=e.target.checked;saveOpts()}
+ $('calm').onchange=e=>{calm=e.target.checked;saveOpts()}
+ $('buzz').onchange=e=>{buzz=e.target.checked;saveOpts()}
+ actions.forEach((a,i)=>$('bind'+i).onclick=()=>{
+   pending=i;$('bind'+i).textContent='새 키 입력 · Esc 취소'
+ })
+}
+let pending=-1
+function bindKey(e){
+ e.preventDefault()
+ const k=e.code==='ShiftRight'?'ShiftLeft':e.code
+ if(k==='Escape'){pending=-1;options();return}
+ if(!validKey(k))return
+ const index=bindings.indexOf(k)
+ if(index>=0)bindings[index]=bindings[pending]
+ bindings[pending]=k;pending=-1;saveOpts();options()
+}
+function keyLabel(code){return code.replace(/^Key|^Digit/,'').replace('ShiftLeft','Shift')}
+function practiceList(){
+ modal('FIELD TRAINING','첫 챕터 연습','<p>선택한 구간만 반복합니다. 본편 진행과 별점은 바뀌지 않습니다.</p>',
+ levels.slice(0,5).map(([title],i)=>[num(i+1)+'　'+title,()=>prepareStage(()=>{practice=true;start(i)})]),chapterList)
+}
+function drillResult(cleared){
+ mode='retry'
+ modal('FIELD TRAINING',cleared?'연습 성공':'다시 해 보세요','<p>'+ (cleared?levels[L][1]+' 구출　·　'+clock.toFixed(1)+'초':resetMsg)+'</p>',[
+   ['같은 단계 연습',()=>prepareStage(()=>start(L))],
+   ['연습 단계 선택',practiceList],['메인 화면',menu]],menu)
+}
+
 function soundIcon(){button('sound',muted?'mute':'sound','',()=>{muted=!muted;master?.gain.setTargetAtTime(level(),ac.currentTime,.05);saveOpts();soundIcon()});$('sound').title=muted?'소리 켜기':'소리 끄기'}
 soundIcon()
-function env(src,v,len,d=0,pan=0){
+function env(src,v,len,d=0,pan=0,bus='fx'){
  let g=ac.createGain(),p=ac.createStereoPanner(),now=ac.currentTime+d;p.pan.value=pan
  g.gain.setValueAtTime(0,now);g.gain.linearRampToValueAtTime(v,now+min(.05,len*.15));g.gain.exponentialRampToValueAtTime(.0001,now+len)
- src.connect(g).connect(p).connect(master);return now
+ src.connect(g).connect(p).connect(buses?.[bus]||master);return now
 }
-function note(a,b,v=.15,len=.22,d=0,type='sine',pan=0){
- if(!ac)return;let o=ac.createOscillator(),s=env(o,v,len,d,pan);o.type=type;o.frequency.setValueAtTime(a,s);o.frequency.exponentialRampToValueAtTime(b,s+len*.82);o.start(s);o.stop(s+len)}
-function noise(freq,vol,dur,delay=0,q=1,pan=0){
+function note(a,b,v=.15,len=.22,d=0,type='sine',pan=0,bus='fx'){
+ if(!ac)return;let o=ac.createOscillator(),s=env(o,v,len,d,pan,bus);o.type=type;o.frequency.setValueAtTime(a,s);o.frequency.exponentialRampToValueAtTime(b,s+len*.82);o.start(s);o.stop(s+len)}
+function noise(freq,vol,dur,delay=0,q=1,pan=0,bus='fx'){
  if(!ac)return;let n=ac.createBufferSource(),f=ac.createBiquadFilter();n.buffer=hiss;n.loop=true;f.type='bandpass';f.frequency.value=freq;f.Q.value=q;n.connect(f)
- let t=env(f,vol,dur,delay,pan);n.start(t);n.stop(t+dur)}
+ let t=env(f,vol,dur,delay,pan,bus);n.start(t);n.stop(t+dur)}
 let ambiences=[],nextStorm=0,bolt=-10,rumble=-1
-const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+
 let lightning=!reduced,cinema=!reduced
 try{
  lightning=localStorage.jungleFlash===undefined?!reduced:localStorage.jungleFlash==='true'
@@ -295,7 +408,7 @@ async function loadFieldRecording(){
    channel.loop=true;channel.buffer=clip
    fieldRecording=ac.createGain()
    fieldRecording.gain.value=.27
-   channel.connect(fieldRecording).connect(master);channel.start()
+   channel.connect(fieldRecording).connect(buses?.ambient||master);channel.start()
  }catch{ /* Local synthesis continues if audio decoding is unavailable. */ }
 }
 function soundscape(){
@@ -303,7 +416,7 @@ function soundscape(){
  for(const [freq,q] of [[410,.5],[1250,.69],[4800,.68],[3100,.74],[177,1.5]]){
    const src=ac.createBufferSource(),filter=ac.createBiquadFilter(),gain=ac.createGain(),pan=ac.createStereoPanner()
    src.buffer=hiss;src.loop=true;filter.type='bandpass';filter.frequency.value=freq;filter.Q.value=q
-   gain.gain.value=0;src.connect(filter).connect(gain).connect(pan).connect(master)
+   gain.gain.value=0;src.connect(filter).connect(gain).connect(pan).connect(buses?.ambient||master)
    src.start(0,ambiences.length*.61)
    ambiences.push([gain.gain,pan.pan])
  }
@@ -342,29 +455,66 @@ function weather(time){
    note(84,38,.39,1.42,.02,'triangle',pan)
  }
 }
+// A repeating three-note call, answered by a wooden mallet over a low drone.
+// Schedule notes on the audio clock so the rhythm survives uneven render times.
+let pulseAt=0,pulseIndex=0
+function soundtrack(){
+ if(!ac||mode!=='play'||muted||!music){pulseAt=0;return}
+ const danger=state==='hang'||state==='swing'||(type==='run'&&timer>0)||type==='fight'||type==='croc'
+ const root=[146.83,110,130.81,98,123.47,146.83][Math.floor(L/5)]
+ const tick=danger?.218:.286
+ if(pulseAt<ac.currentTime)pulseAt=ac.currentTime+.028
+ while(pulseAt<ac.currentTime+.32){
+   const i=pulseIndex++%32,delay=pulseAt-ac.currentTime
+   const tone=(pitch,v,dur,pan=0,wave='sine')=>note(pitch,pitch*.998,v,dur,delay,wave,pan,'music')
+   const base=root*[1,1.3333,1.5,1][i>>3]
+   if(i%8===0){
+     tone(base/2,.13,2.6);tone(base*.501,.068,2.85,.1)
+     tone(base*1.5,.03,2.1,-.43,'triangle')
+   }
+   if(!['echo','weight'].includes(type)){
+     const ratio=({0:1,2:1.5,3:2,10:1.5,14:1.3333,16:1,18:1.5,19:2,25:2.25,28:2})[i]
+     if(ratio){
+       tone(root*2*ratio,.079,.79,cos(i)*.33)
+       tone(root*4.003*ratio,.026,.24,-.21,'triangle')
+     }
+   }
+   if(i%(danger?2:4)===0)note(118,44,danger?.26:.18,.32,delay,'sine',0,'music')
+   if(danger&&i%4===3)noise(660,.14,.133,delay,2,.22,'music')
+   pulseAt+=tick
+ }
+}
+function deckShake(){
+ noise(310,.52,.24,0,1.3)
+ note(270,94,.095,.28,0,'triangle')
+ noise(1640,.23,.13,.14)
+}
+
 function audio(){
  if(ac){if(ac.state==='suspended')ac.resume();return}
  if(!window.AudioContext||!window.AudioContext.prototype.createStereoPanner)return
  ac=new AudioContext();master=ac.createGain();master.gain.value=level();master.connect(ac.destination)
+ buses={music:ac.createGain(),ambient:ac.createGain(),fx:ac.createGain()}
+ for(const b of Object.values(buses))b.connect(master)
+ refreshOptions()
+ setInterval(soundtrack,105)
  hiss=ac.createBuffer(1,ac.sampleRate*4,ac.sampleRate);let a=hiss.getChannelData(0)
  for(let j=0;j<a.length;j++)a[j]=random()*2-1
  for(let [freq,v,q] of [[380,.24,.55],[5700,.037,3],[130,.38,2]]){
- let s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=hiss;s.loop=true;f.type='bandpass';f.frequency.value=freq;f.Q.value=q;g.gain.value=v;s.connect(f).connect(g).connect(master);s.start()}
+ let s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=hiss;s.loop=true;f.type='bandpass';f.frequency.value=freq;f.Q.value=q;g.gain.value=v;s.connect(f).connect(g).connect(buses.ambient);s.start()}
  soundscape()
  setInterval(()=>{
  if(document.hidden)return
  mixScene()
  if(muted)return
- beat++;if(!fieldRecording&&beat%12===1){let pan=random()*1.8-.9,h=1400+random()*1100;for(let i=0;i<3;i++)note(h+i*230,i===2?h*.72:h*1.35,.056,.24,i*.17,'sine',pan)}
- if(beat%5===2)for(let i=0;i<4;i++)note(4620,4740,.009,.065,i*.09,'sine',-.6)
+ beat++;if(!fieldRecording&&beat%12===1){let pan=random()*1.8-.9,h=1400+random()*1100;for(let i=0;i<3;i++)note(h+i*230,i===2?h*.72:h*1.35,.056,.24,i*.17,'sine',pan,'ambient')}
+ if(beat%5===2)for(let i=0;i<4;i++)note(4620,4740,.009,.065,i*.09,'sine',-.6,'ambient')
  if(mode!=='play')return
- let tense=state==='hang'||type==='croc'||type==='fight'
- if(beat%(tense?2:4)===0){note(115,42,.33,.37);note(95,54,.15,.14,.16);noise(195,.27,.25)}
  if(beat%7===0&&type==='croc'){
    const source=objects[idx*2]?.p
    if(source)noise(385,.37,.71,0,1.6,clamp((source.position.x-x)*.44,-1,1))
  }
- if(beat%8===0)note([73,82,65,55][beat/8%4|0],55,.09,2.3,0,'triangle')
+
  },255)
 }
 document.addEventListener('pointerdown',audio,true)
@@ -502,6 +652,147 @@ function landscape(){
 }
 // Segmented explorer rig. The elbow and knee pivots are local to their
 // parent and do not affect jump heights, collisions or the grip window.
+// Chapter one. Static objects share the terrain batch. Only moving joints and
+// the position/normal buffers of the cloth change during a frame.
+function addScarf(actor){
+ const g=new T.PlaneGeometry(1,1,5,15),a=g.attributes.position
+ const dye=[],finish=[]
+ for(let i=0;i<a.count;i++){
+   const u=i%6,v=Math.floor(i/6)
+   dye.push(...(v===12||v===14?[1,.73,.25]:u===0||u===5?[.67,.12,.052]:[.95,.255,.065]))
+   finish.push(1)
+ }
+ g.setAttribute('dye',new T.Float32BufferAttribute(dye,3))
+ g.setAttribute('finish',new T.Float32BufferAttribute(finish,1))
+ a.setUsage(T.DynamicDrawUsage);garbage.push(g)
+ const scarf=new T.Mesh(g,forest.optics.cloth)
+ actor.spine.add(scarf);scarf.frustumCulled=false
+ actor.cloth=time=>{
+   const flow=actor.speed*.57+(state==='swing'?.57:0)+(actor.air?.36:0)
+   for(let i=0;i<a.count;i++){
+     const u=i%6/5-.5,v=Math.floor(i/6)/15
+     const phase=time*6.3-7*v+u*.85
+     const lift=.44*flow*v*v
+     a.setXYZ(i,-.118-.315*v+u*(.185-.055*v)+.08*v*v*sin(phase),
+       .71-.674*v+lift+.082*v*sin(phase)+u*.06+.12*v**9*abs(u),
+       .155+.132*sin(v*2.4)+v*(.25+.48*flow)+.041*sin(phase+u*2))
+   }
+   a.needsUpdate=true;g.computeVertexNormals()
+ }
+ actor.cloth(0)
+}
+let field={}
+function glimmer(parent,scale,color){
+ const mat=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+   uniforms:{tint:{value:new T.Color(color)}},
+   vertexShader:'varying vec2 q; void main(){q=position.xy*2.;gl_Position=projectionMatrix*(modelViewMatrix*vec4(0.,0.,0.,1.)+vec4(position.xy*'+scale.toFixed(2)+',0.,0.));}',
+   fragmentShader:'uniform vec3 tint;varying vec2 q;void main(){float d=length(q);gl_FragColor=vec4(tint,pow(max(0.,1.-d),2.)*.81);}'})
+ const plane=new T.PlaneGeometry(1,1)
+ garbage.push(plane,mat)
+ return mesh(parent,plane,mat,0,0,0)
+}
+function fieldDetails(){
+ field={wings:[]}
+ if(L>4)return
+ // Blue morphos scatter as Tom approaches. Separate left and right wings.
+ for(let i=0;i<7;i++){
+   const p=group(world),wings=[]
+   for(const side of [-1,1]){
+     const wing=group(p)
+     for(const row of [-1,1]){
+       const o=mesh(wing,gem,row>0?0x21bfee:0x246297,.087*side,0,row*.055,row>0?.2:.136,.029,.155)
+       o.rotation.y=side*row*.36
+       mesh(wing,gem,0xffe69b,.141*side,.01,row*.066,.043,.024,.031)
+     }
+     batch(wing);wings.push(wing)
+   }
+   field.wings.push({p,wings})
+ }
+ if(L===0){
+   // Lashings mark the two clear stretches beyond the thorn clusters.
+   for(const z of [4.35,9.4,13.45])for(const offset of [-.108,0,.108]){
+     mesh(land,tube,offset?0x976128:0xf0bd54,0,-.55,z+offset,1.38,.076,1.38).rotation.x=PI/2
+   }
+   for(const d of [-1,1])for(const z of [5,9,13.1]){
+     const a=1.52*d
+     stick(land,0x4a3219,a,-1.44,z,a,.44,z,.155)
+     for(let j=0;j<4;j++)mesh(land,tube,0xb7864a,a,.11+j*.06,z,.195,.049,.195)
+     mesh(land,gem,0x47cca8,a,.51,z,.17,.3,.17)
+   }
+   const ring=new T.RingGeometry(.24,.292,32)
+   garbage.push(ring)
+   field.foot=mesh(world,ring,glow,0,.16,0)
+   field.foot.rotation.x=-PI/2
+ }else if(L===1){
+   field.grip=glimmer(world,1.72,0xffd25a)
+   for(const side of [-1,1]){
+     for(let k=0;k<21;k++){
+       const a=k*4.62,rad=2.65+1.64*sin(k*3.51)
+       const xx=side*(2.34+rad*.61),z=5.45+k*.36
+       mesh(land,tube,0x426b31,xx,-.77,z,.66,.038,.54).rotation.y=a
+       if(k%4)continue
+       for(let j=0;j<7;j++){
+         const petal=oval(land,j%2?0xfbac9a:0xfce8bb,xx+.095*sin(j*.9),-.65,z+.095*cos(j*.9),.096,.22,.12)
+         petal.rotation.set(.76*cos(j*.9),0,-.76*sin(j*.9))
+       }
+     }
+   }
+ }else if(L===2){
+   // A working brass balance above the channel. Left cups show the
+   // player's selection, the right holds the target counterweight.
+   const z=7.3
+   field.beam=scenery(0,3.83,z)
+   stick(land,0x775032,-4.6,4.59,z,4.6,4.59,z,.45)
+   stick(land,0xa98745,0,4.6,z,0,3.82,z,.19)
+   for(const d of [-1,1]){
+     const a=d*4.36
+     mesh(land,tube,0x646655,a,1.58,z,1.1,5.57,1.1)
+     for(let j=0;j<4;j++)mesh(land,tube,0xc49949,a,3.74+j*.24,z,1.29,.096,1.29)
+     stick(field.beam,0xde9b38,0,0,0,2.55*d,0,0,.137)
+     for(const k of [-1,1])stick(field.beam,0xa97432,2.36*d,0,0,2.36*d+.58*k,-1.23,0,.032)
+     mesh(field.beam,tube,0xdf9835,2.36*d,-1.25,0,1.37,.135,1.37)
+   }
+   mesh(field.beam,gem,0x42cba0,0,0,-.114,.52,.67,.47)
+   batch(field.beam)
+ }else if(L===3){
+   for(const d of [-1,1]){
+     for(let k=0;k<6;k++){
+       const z=-3.92+k*1.12
+       stick(land,0xe5bf67,d*.47,.098,z,0,.098,z+.35,.066)
+     }
+     const a=d*1.74
+     for(const z of [2.82,4.13])stick(land,0xe4b744,a,.12,z,a-d*.39,.12,z,.122)
+     stick(land,0xe4b744,a,.12,2.82,a,.12,4.13,.081)
+     stick(land,0x785030,3.1*d,-1.24,end+.2,2.87*d,2.51,end+.2,.23)
+     for(let j=0;j<4;j++)mesh(land,tube,0xce5130,d*2.89,1.89+j*.124,end+.2,.29,.1,.29)
+   }
+   field.ledge=glimmer(world,1.33,0xffd36b)
+   pos(field.ledge,0,-.28,end-.43)
+ }
+}
+function moveDetails(){
+ if(!field.wings)return
+ for(let i=0;i<field.wings.length;i++){
+   const {p,wings}=field.wings[i],z=1.45+i*1.62
+   const a=t*1.28+i*3.5,flight=calm?0:ease((s-z+3.3)/3.2)
+   pos(p,(i%2?1:-1)*(1.95+.57*cos(a)+flight*1.68),.84+.24*sin(1.52*a)+flight*2.03,z+.54*sin(a))
+   p.rotation.y=a;wings[0].rotation.z=sin(t*18+i)*1.1;wings[1].rotation.z=-wings[0].rotation.z
+ }
+ if(field.foot){
+   field.foot.visible=travel>0&&s>4&&s<end&&mode==='play'
+   pos(field.foot,x,.174,s)
+ }
+ if(field.beam){
+   const w=weights(),total=on.reduce((n,v,i)=>n+(v?w[i]:0),0)
+   field.beam.rotation.z=idx===route.length?0:clamp((total-route[idx])*.065,-.24,.24)
+ }
+ if(field.grip){
+   field.grip.visible=!!combo&&state==='walk'&&s<end&&mode==='play'
+   field.grip.position.copy(objects[0].grip)
+ }
+ if(field.ledge)field.ledge.visible=state==='hang'||(run>=4&&s<end)
+}
+
 function explorer(){
  const actor=group(world),body=group(actor),torso=group(body)
  const skin=0xb56842,hide=0x502d1d,brass=0xffb93e,hair=0x2d1b17
@@ -620,6 +911,9 @@ function explorer(){
    let ribbon=box(actor.sash,i===0?0xe43210:0xb91b0e,-i*.12,-.27,-.08-i*.06,.135,.59-i*.09,.026)
    ribbon.rotation.z=-i*.5
  }
+ // Three brass knots reference the rescue team's call.
+ for(let j=0;j<3;j++)oval(torso,0xffdc80,.24+j*.035,1.42-j*.045,-.209,.035,.035,.032)
+ addScarf(actor)
  batch(torso);batch(actor.sash);batch(head);batch(hairTie)
  return actor
 }
@@ -734,7 +1028,13 @@ function beast(parent,x,s,n,distant=false){
  for(let a of [-1,1]){
  if(n!==20){
    if(primate||is(9,26,6,13,15))oval(face,n===5?0x482d1d:n===28?0x30261f:pale,a*.19,1.087,-.695,.34,.347,.209)
-   if(n!==16){
+   if(ele){
+     oval(face,c,a*.212,1.078,-.665,.306,.286,.276)
+     oval(face,0x58606b,a*.231,1.105,-.758,.141,.132,.094)
+     oval(eyes,ink,a*.234,1.099,-.788,.116,.123,.085)
+     oval(eyes,0xfff9df,a*.224,1.128,-.824,.033,.035,.021)
+     oval(face,0xb47d79,a*.556,1.185,-.436,.39,.64,.131).rotation.z=a*.31
+   }else if(n!==16){
      oval(eyes,ink,a*.19,1.1,-.798,.112,.139,.089)
      oval(eyes,0xfff9df,a*.18,1.132,-.841,.036,.041,.031)
    }
@@ -787,10 +1087,17 @@ function beast(parent,x,s,n,distant=false){
    oval(body,c,a*.364,.19,.53,.39,.16,.52)
  }
  }
- if(ele||n===17){
+ if(ele){
+   snout=pivot(0,1.01,-.747)
+   oval(face,c,0,1.022,-.726,.367,.384,.295)
+   for(let j=0;j<12;j++){
+     const f=j/11
+     oval(snout,c,0,1.014-.72*f,-.772-.21*f-.17*f**5,.308-.159*f,.215-.067*f,.23-.072*f)
+   }
+   for(const side of [-1,1])oval(snout,0x50505d,side*.036,.291,-1.217,.036,.05,.03)
+ }else if(n===17){
    snout=pivot(0,.968,-.84)
-   for(let j=0;j<(ele?8:4);j++)oval(snout,c,0,.96-.09*j,-.87-.03*j-.018*(j-4)**2*.27,.302-j*.017,.25,.24)
-   if(ele)oval(snout,c,0,.316,-1.19,.175,.16,.206)
+   for(let j=0;j<4;j++)oval(snout,c,0,.96-.09*j,-.87-.03*j-.018*(j-4)**2*.27,.302-j*.017,.25,.24)
  }
  // Tails: long for cats and small monkeys, bushy for wolf and red panda, thick for the swimmers and reptiles.
  if(cat&&n!==14||is(16,18))stick(tail,c,0,.7,.5,.3,cat?1.25:.3,1.55,is(16,18)?.09:.17,true)
@@ -827,7 +1134,8 @@ function beast(parent,x,s,n,distant=false){
    face.joint.rotation.y=.36*look
    face.joint.rotation.x=.064*breath+(n===9?.29*Math.max(0,sin(u*1.7))**6:.025)+move*.093*cycle
    eyes.joint.scale.y=1-.94*Math.max(0,cos(u*2.1))**92
-   if(snout)snout.joint.rotation.x=.24*sin(u*2.8)+.42*move
+   if(snout)snout.joint.rotation.x=.24*sin(u*2.8)+.42*move+
+     (ele&&p===captive&&mode==='rescue'?.36*max(0,sin((st-.61)*20.27))**3:0)
    tail.joint.rotation.y=(cat?.62:.33)*sin(u*3.2)
    tail.joint.rotation.x=.123*sin(u*3.8)
    for(const [leg,sign] of legs)leg.joint.rotation.x=sign*(move*.59*cycle+(primate?.16:.038)*breath)
@@ -887,9 +1195,77 @@ let hurdles=[],clock=0,hpTotal=0,type,state,end,x,s,y,v,vy,t,st,anim,life,hint,t
 const keys=new Set(), edge=new Set()
 // Hints name the on-screen buttons while the player is using touch.
 let touch=matchMedia('(pointer:coarse)').matches
-addEventListener('touchstart',()=>{touch=true},{passive:true,capture:true})
+addEventListener('touchstart',()=>{padActive=false;touch=true},{passive:true,capture:true})
 const pads={W:'▲',S:'▼',A:'◀',D:'▶',E:'잡기',J:'반격',Space:'점프',Shift:'질주'}
-const say=h=>touch?h.replace(/Shift|Space|\b[WASDEJ]\b/g,k=>'['+pads[k]+']'):h
+const glyph={KeyW:'↑',KeyA:'←',KeyS:'↓',KeyD:'→',Space:'A',KeyE:'X',ShiftLeft:'RT',KeyJ:'B',KeyR:'Y'}
+const say=h=>h.replace(/Shift|Space|\b[WASDEJR]\b/g,k=>{
+ const code=k==='Shift'?'ShiftLeft':k==='Space'?k:'Key'+k
+ return padActive?'['+glyph[code]+']':touch?'['+(pads[k]||'점프')+']':keyLabel(bindings[actions.indexOf(code)])
+})
+let padKeys=new Set(),padDevice=null
+function rumblePad(){
+ if(!buzz)return
+ if(padActive)padDevice?.vibrationActuator?.playEffect?.('dual-rumble',{duration:85,weakMagnitude:.32,strongMagnitude:.12})?.catch?.(()=>{})
+ else if(touch)navigator.vibrate?.(25)
+}
+function padMenu(k){
+ const root=!$('modal').hidden?$('panel'):$('menu')
+ if(k==='KeyJ'||k==='Start'){
+   if(pending>=0){pending=-1;options();return}
+   if(!$('modal').hidden)$('close')?.click()
+   return
+ }
+ const nodes=[...root.querySelectorAll('button:enabled:not(#close),input:enabled,select:enabled')].filter(o=>o.getClientRects().length)
+ let i=nodes.indexOf(document.activeElement)
+ let el=nodes[i]
+ if(!nodes.length)return
+ if(k==='Space'){
+   if(el?.tagName==='SELECT')return
+   ;(el||nodes[0]).click();return
+ }
+ if(!['KeyW','KeyS','KeyA','KeyD'].includes(k))return
+ const dir=k==='KeyW'||k==='KeyA'?-1:1
+ if((k==='KeyA'||k==='KeyD')&&el){
+   if(el.tagName==='SELECT'){
+     el.selectedIndex=clamp(el.selectedIndex+dir,0,el.options.length-1)
+     el.dispatchEvent(new Event('change'));return
+   }
+   if(el.type==='range'){
+     el.value=+el.value+dir*5;el.dispatchEvent(new Event('input'));return
+   }
+ }
+ nodes[i<0?0:(i+dir+nodes.length)%nodes.length].focus()
+}
+function pollPad(){
+ if(!navigator.getGamepads||document.hidden)return
+ let p
+ try{p=Array.from(navigator.getGamepads()).find(p=>p?.connected&&p.mapping==='standard')}catch{return}
+ if(!p&&!padDevice)return
+ const next=p?controllerState(p):new Set()
+ for(const k of padKeys)if(!next.has(k))keys.delete(k)
+ const pressed=[...next].filter(k=>!padKeys.has(k))
+ padKeys=next;padDevice=p
+ if(!p){
+   if(padActive&&mode==='play')pause()
+   padActive=false;return
+ }
+ if(!pressed.length)return
+ padActive=true;touch=false;audio()
+ for(const k of pressed){
+   if(mode==='intro'||mode==='epilogue'){if(k==='Space'||k==='Start')endScene();break}
+   if(mode==='gallery'){
+     if(k==='KeyA'||k==='KeyD')browse(k==='KeyA'?-1:1)
+     if(k==='KeyJ')closeGallery()
+     if(k==='Space')voice(selected)
+     continue
+   }
+   if(mode==='play'){
+     if(k==='Start'){pause();break}
+     down(k)
+   }else if(mode==='menu'||!$('modal').hidden){padMenu(k);break}
+ }
+}
+
 const gameKeys=new Set(['KeyW','KeyA','KeyS','KeyD','KeyE','KeyJ','KeyR','Space','ShiftLeft'])
 const key=k=>keys.has(k),hit=k=>edge.has(k),act=()=>hit('KeyE'),jump=()=>hit('Space')
 function focusGame(){$('view').focus?.({preventScroll:true})}
@@ -927,6 +1303,11 @@ function inputCode(e){
  if(e.code && e.code!=='Unidentified')return press(e.code)
  return press(({' ':'Space',Spacebar:'Space',e:'KeyE',E:'KeyE','ㄷ':'KeyE'})[e.key]||e.key)
 }
+function mappedKey(e){
+ const code=inputCode(e)
+ if(e.code?.startsWith('Arrow'))return code
+ return actions[bindings.indexOf(code)]||code.replace(/^(Key.|Space|ShiftLeft)$/,'')
+}
 function press(k){
  let trans={ArrowUp:'KeyW',ArrowDown:'KeyS',ArrowLeft:'KeyA',ArrowRight:'KeyD',ShiftRight:'ShiftLeft'}
  return trans[k]||k
@@ -934,7 +1315,9 @@ function press(k){
 addEventListener('keydown',e=>{
  // Leave browser shortcuts (reload, dev tools, tab switching) alone.
  if(e.ctrlKey||e.metaKey||e.altKey)return
- let k=inputCode(e),playKey=gameKeys.has(k)
+ if(pending>=0){bindKey(e);return}
+ padActive=false
+ let k=mappedKey(e),playKey=gameKeys.has(k)
  if(mode==='intro'||mode==='epilogue'){
    if(playKey||k==='Enter'||k==='Escape'){
      e.preventDefault()
@@ -952,14 +1335,14 @@ addEventListener('keydown',e=>{
    return
  }
  if(playKey&&!e.repeat)touch=false
- if(mode==='play'&&playKey)e.preventDefault()
+ if(mode==='play'&&(playKey||e.code==='Space'))e.preventDefault()
  if(e.repeat&&keys.has(k))return
  if(k==='Escape'){if(!$('modal').hidden){if($('close'))$('close').click()}else pause();return}
  if(mode==='menu'&&$('modal').hidden&&k==='Enter'&&document.activeElement===document.body){$('play').click();return}
  if(mode==='play'&&playKey)down(k)
  audio()
 },true)
-addEventListener('keyup',e=>keys.delete(inputCode(e)),true)
+addEventListener('keyup',e=>keys.delete(mappedKey(e)),true)
 for(let b of document.querySelectorAll('[data-k]')){
  b.onpointerdown=e=>{e.preventDefault();down(b.dataset.k);if(b.hasPointerCapture?.(e.pointerId)===false&&b.setPointerCapture)try{b.setPointerCapture(e.pointerId)}catch{}}
  b.onpointerup=b.onpointercancel=()=>keys.delete(b.dataset.k)
@@ -1179,13 +1562,18 @@ function build(){
  objects.push(mesh(world,tube,0xb68833,a,.22,2,1.88,.11,1.88))
  mesh(land,tube,0x535949,a,.28,2,1.31,.06,1.31)
  for(let k=0;k<=i;k++)mesh(land,gem,0xffcd52,a+(k-i*.5)*.29,.32,2,.19,.035,.54)
- if(type==='weight'){let w=weights()[i],k=.48+.07*w;oval(land,0x7f6445,a,.14+.4*k,2.25,k,k*1.12,k)}
+ if(type==='weight'){
+   const w=weights()[i]
+   for(let j=0;j<w;j++)mesh(land,tube,0xbc7931,a,.39+.112*j,2.39,.55,.088,.55)
+   oval(land,0x644638,a,.39+.112*w,2.39,.41,.125,.41)
+ }
  }
  // Weight rooms: route holds the totals to reach, one per lock. Echo rooms: the pad order to repeat.
  on=[false,false,false]
  route=type==='weight'?(L===2?[4]:L===12?[6,7]:[8,12,10]):Array.from({length:L===10?3:L===16?4:5},()=>rand()*3|0)
  target=group(world,0,-4,0);box(target,0x8f5228,0,-.18,10,3,.3,12.4)
  for(let i=0;i<17;i++)box(target,0xc38042,0,-.035,4.3+i*.73,3.1,.14,.67)
+ target.userData.scenery=true;batch(target)
  }else if(type==='raft'){
  target=group(world,0,-.1,4)
  for(let i=-2;i<3;i++)stick(target,0xb57534,i*.65,-.18,-1.4,i*.65,-.18,1.4,.67)
@@ -1205,6 +1593,20 @@ function build(){
  let z=5.3+i*2.6,p=group(world,a,0,z);box(p,0x643e21,0,-.22,0,2.95,.26,2.6)
  for(let j=0;j<4;j++)box(p,0xbc7e41,0,-.06,j*.65-.975,3,.17,.6)
  if(type==='stealth'&&i%2===1){for(let j=0;j<16;j++)mesh(land,cone,0x7da539,a+rand()*3-1.5,.5,z, .11,1+rand(),.11)}
+ if(L===4){
+   for(const side of [-1,1]){
+     stick(p,0x543522,side*1.25,-.24,-1.28,side*1.25,-.24,1.28,.26)
+     for(let k=0;k<4;k++){
+       const z=k*.65-.975
+       mesh(p,tube,0x542f19,side*1.25,.026,z,.081,.05,.081)
+       const q=k*.14+.18
+       stick(p,0x5c351b,side*.74,.028,z-.2,side*q,.029,z+.052,.029)
+       stick(p,0x5c351b,side*q,.029,z+.052,side*(q-.19),.028,z+.19,.026)
+     }
+   }
+   const shift=([0,0,1.5,1.5,0,-1.5,0,0][i+1]-a)*.32
+   for(const d of [-1,1])stick(p,0xffdc72,d*.29,.048,-.13,shift,.048,.38,.067)
+ }
  p.userData.scenery=true;batch(p);plats.push(p)
  }
  if(L===26)wallOfFire()
@@ -1222,6 +1624,7 @@ function setupRenderer(){
  return true
 }
 function disposeScene(){
+ field={}
  garbage.forEach(g=>g.dispose());garbage=[]
  forest=world=hero=shadow=exhibit=cage=captive=door=marker=water=mist=sun=land=fire=null
  fauna=[];objects=[];plats=[];target=null;hop=null
@@ -1229,46 +1632,53 @@ function disposeScene(){
 function start(n,part=0){
  if(!setupRenderer())return
  disposeScene()
- samples=elapsed=0;nextStorm=1.64;bolt=-10;rumble=-1
+ samples=elapsed=pulseAt=pulseIndex=0;nextStorm=1.64;bolt=-10;rumble=-1
  urgent=false;if(!part)clock=0
- L=n;phase=part;current=max(current,L);unlocked=max(unlocked,L/5|0);save()
+ L=n;phase=part
+ if(!practice){current=max(current,L);unlocked=max(unlocked,L/5|0);save()}
  type=L===29?['rope','croc','cliff','echo'][phase]:levels[L][2]
  goal=type==='rope'?([1,5,14,22,28,29].includes(L)?[1,2,2,3,3,2][[1,5,14,22,28,29].indexOf(L)]:1):type==='croc'?(L===7?3:L===24?8:6):type==='fight'?(L===15?1:L===17?2:3):0
  end=({rope:4+10*goal,croc:4+3*(goal+1),cliff:11.4,run:22.2,stealth:22.2,raft:27,swim:23,bounce:19,log:15})[type]||16
  state='walk';x=y=v=vy=t=st=anim=run=flash=0;life=3;timer=0;s=type==='cliff'?2.6:0;hint='';mood='';hop=null
- fauna=[];landscape();build();cageBuild();batch(land)
+ fauna=[];landscape();build();fieldDetails();cageBuild();batch(land)
  hero=explorer()
  shadow=mesh(world,tube,new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{lift:{value:0}},
   vertexShader:'varying vec2 q; void main(){ q=position.xz*2.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
   fragmentShader:'varying vec2 q;uniform float lift;void main(){gl_FragColor=vec4(.016,.045,.036,.69*(1.-smoothstep(.08,1.,dot(q,q)))/(1.+lift));}'}),0,.08,0,1.12,.016,.72);garbage.push(shadow.material)
  $('hud').hidden=$('pause').hidden=false;$('menu').hidden=true;dismiss()
- $('level').innerHTML='<b>CH. '+num(1+Math.floor(L/5))+'　 /　 STAGE '+num(L+1)+'</b><div id="bars">'+Array.from({length:5},(_,i)=>'<i class="'+(i<=L%5?'lit':'')+'"></i>').join('')+'</div><strong>'+levels[L][0]+'</strong><small>◇　'+levels[L][1]+' 구출'+(L===29?'　'+(phase+1)+' / 4':'')+'</small>'
+ $('level').innerHTML='<b>'+(practice?'연습　/　':'')+'CH. '+num(1+Math.floor(L/5))+'　 /　 STAGE '+num(L+1)+'</b><div id="bars">'+Array.from({length:5},(_,i)=>'<i class="'+(i<=L%5?'lit':'')+'"></i>').join('')+'</div><strong>'+levels[L][0]+'</strong><small>◇　'+levels[L][1]+' 구출'+(L===29?'　'+(phase+1)+' / 4':'')+'</small>'
  keys.clear();edge.clear();mode='play';$('toast').hidden=true
  jumpBuffer=0;$('jumpNow').hidden=type!=='log';jumpStatus(false);focusGame()
- if(!part&&L%5===0)msg('사망 시 '+num(L+1)+'단계부터 다시 시작합니다',2.1)
- if(L===29)msg(['첫 번째 관문 · 덩굴','두 번째 관문 · 악어 수로','세 번째 관문 · 절벽','마지막 관문 · 제인의 신호'][phase])
+ if(practice)msg('연습　·　진행 상황과 별점이 바뀌지 않습니다')
+ else if(!part&&L%5===0)msg('사망 시 '+num(L+1)+'단계부터 다시 시작합니다',2.1)
+ if(L===29)msg(['첫 번째 관문 · 덩굴','두 번째 관문 · 악어 수로','세 번째 관문 · 절벽','마지막 관문 · Julia의 신호'][phase])
  step(0);render(1)
 }
 function change(a){state=a;st=0}
 function fail(reason,how='fall'){
  if(mode!=='play')return
+ if(!practice){
  fails[L]++
  // Retrying still starts the failed chapter. Keep a later chapter's resume point.
  if(Math.floor(current/5)===Math.floor(L/5))current=L-L%5
- save();$('prompt').classList.remove('now')
- $('jumpNow').hidden=true;mode='death';$('meter').textContent='';$('prompt').hidden=false;resetMsg=reason;change(how);keys.clear();$('prompt').textContent=reason;$('toast').hidden=true
+ save()}
+ $('prompt').classList.remove('now')
+ $('gauge').hidden=true;$('jumpNow').hidden=true;mode='death';$('meter').textContent='';$('prompt').hidden=false;resetMsg=reason;change(how);keys.clear();$('prompt').textContent=reason;$('toast').hidden=true
  if(how==='fall')scream();else if(how==='wet')splash();else crash()
 }
 function dying(dt){
  if(state==='fall'){y=max(-10,y-12*st*dt);if(st>=1.22&&st-dt<1.22)crash()}
  if(state==='wet')y-=dt*2.6
- if(st>1.85){mode='retry';let n=L-L%5
+ if(st>1.85){if(practice){drillResult(false);return}mode='retry';let n=L-L%5
  modal('CHAPTER   '+num(n/5+1),'구조 실패','<p>'+resetMsg+'<br>이 챕터의 첫 단계인 '+num(n+1)+'단계로 돌아갑니다.</p>',[['다시 도전',()=>prepareStage(()=>start(n))],['메인 화면',menu]])}
 }
 // Target times are generous estimates per obstacle type, scaled by each stage's length.
 function par(){return L===29?75:({log:9,rope:7+5*goal,croc:6+3.2*goal,cliff:11,run:7,stealth:14,echo:8+2.6*route.length,weight:8+5*route.length,fight:6+3.2*hpTotal,raft:13,swim:13,bounce:9})[type]}
 function win(){
+ $('gauge').hidden=true;$('meter').textContent=''
+ $('jumpNow').hidden=true;$('prompt').classList.remove('now')
  // The second star needs a pass with no failure on this stage since it was last cleared.
+ if(practice){mode='rescue';change('rescue');chord();voice(L);keys.clear();$('prompt').textContent='연습 성공';return}
  let n=1+!fails[L]+(clock<=par());fails[L]=0
  if(!best[L]||clock<best[L])best[L]=clock
  stars[L]=max(stars[L],n)
@@ -1288,11 +1698,20 @@ function success(dt){
    captive.rotation.y=dir*.58*sin(out*PI)
    if([2,10,11,20].includes(L))captive.position.y=out*(L===20?.64:1.24)
  }
- if(st>2){
+ if(L===4&&st>.69){
+   const u=ease((st-.69)/1.32)
+   captive.rotation.y=dir*(.4+u)
+   if(st-dt<.69)for(const delay of [0,.31,.62]){
+     noise(470,.31,.19,delay,2);note(318,108,.29,.15,delay)
+   }
+   $('prompt').textContent='똑, 똑, 똑. 새끼 코끼리가 Julia의 신호를 따라 합니다.'
+ }
+ if(st>(L===4?3:2)){
+ if(practice){drillResult(true);return}
  mode='won'
  if(L===29){farewell();return}
  if(L%5===4){
- modal('CHAPTER COMPLETE','챕터 '+num((L+1)/5)+' 완료','<p>'+['코끼리 우리 아래에서 강 하류로 이어지는 수송 지도를 찾았습니다.','늑대가 무리로 돌아가자 숨겨진 동굴이 드러납니다.','폭포 너머로 제인을 태운 승강기가 사라집니다.','밀렵꾼 우두머리가 달아나자 새끼 오랑우탄이 무리의 품으로 돌아갑니다.','수송 명부 끝에 제인의 이름과 감시탑의 번호가 적혀 있습니다.'][(L-4)/5]+'<br>이번 챕터　★ '+stars.slice(L-4,L+1).reduce((a,b)=>a+b,0)+' / 15</p>',[['다음 챕터 시작',()=>prepareStage(()=>enterStage(L+1))],['메인 화면',menu]])}
+ modal('CHAPTER COMPLETE','챕터 '+num((L+1)/5)+' 완료','<p>'+['코끼리 우리 아래에서 강 하류로 이어지는 수송 지도를 찾았습니다.','늑대가 무리로 돌아가자 숨겨진 동굴이 드러납니다.','폭포 너머로 Julia를 태운 승강기가 사라집니다.','밀렵꾼 우두머리가 달아나자 새끼 오랑우탄이 무리의 품으로 돌아갑니다.','수송 명부 끝에 Julia의 이름과 감시탑의 번호가 적혀 있습니다.'][(L-4)/5]+'<br>이번 챕터　★ '+stars.slice(L-4,L+1).reduce((a,b)=>a+b,0)+' / 15</p>',[['다음 챕터 시작',()=>prepareStage(()=>enterStage(L+1))],['메인 화면',menu]])}
  else prepareStage(()=>L===28?enterStage(29):start(L+1))
  }}
 function leap(X,Z,duration,height,done,Y=0){hop={X,Z,duration,height,done,Y,x,s,y};change('hop');noise(750,.18,.31);note(160,320,.065,.15)}
@@ -1310,10 +1729,10 @@ function vines(dt){
  if(s>=end)return
  let o=objects[0],near=s>=2.45&&abs(o.X-x)<1.95&&o.Z-s<2.15
  hint=s<2.45?'W　앞쪽 금빛 선까지 이동':near?'E　지금 덩굴 잡기!':'줄이 다가올 때 E · 놓치면 추락'
- if(near&&!combo){noise(1300,.24,.38);combo=1}if(!near)combo=0
- if(act()&&s>=2.4){
+ if(near&&!combo){noise(1300,.24,.38);note(588,784,.13,.23);combo=1}if(!near)combo=0
+ if(act()&&s>=2.45){
  if(near){change('swing');note(290,580);idx=0}
- else fail('덩굴을 잡지 못했습니다.','wet')
+ else fail(abs(o.X-x)>=1.95?'덩굴과 너무 멀어요. 금빛 선 가운데에 서세요.':'덩굴이 닿지 않았어요. 손잡이가 빛날 때 잡으세요.','wet')
  }}
  if(state==='swing'){
  let o=objects[idx],next=objects[idx+1]
@@ -1419,7 +1838,7 @@ function puzzles(dt){
  objects.forEach((p,i)=>p.material=show?(i===route[f]&&timer%.78<.61?glow:mat(0x87642c)):i===pad?glow:mat(0x996c27))
  hint=show?'빛과 소리의 순서를 기억하세요':'발판 위에서 E　·　Space 다시 듣기'
  mood=idx+' / '+route.length
- if(L===29)hint=show?'제인이 두드리는 신호를 기억하세요':'E　제인의 신호 순서대로 발판 누르기 · Space 다시 듣기'
+ if(L===29)hint=show?'Julia가 두드리는 신호를 기억하세요':'E　Julia의 신호 순서대로 발판 누르기 · Space 다시 듣기'
  if(hit('KeyR')||jump()){timer=idx=0;return}
  if(!show&&act()&&pad!==-1){
  if(route[idx]===pad){idx++;note(330+pad*110,330+pad*110);if(idx===route.length)chord()}
@@ -1449,16 +1868,61 @@ function cliff(dt){
  }
  if(s>=end||state==='hop')return
  if(L===11&&danger)hint='바람을 피하세요'
- hint=run<4?'S 로 뒤로 물러난 뒤 Shift + W 로 질주':s<2.85?'금빛 선에서 Space 로 도약':'Space　지금 뛰세요!'
+ hint=run<4?(s>-.65&&!run?'S　뒤로 물러나 도움닫기 거리 확보':'Shift + W　앞으로 질주'):abs(x)>=1.72?'A / D　중앙으로 이동':s<2.82?'금빛 선에서 Space 로 도약':'Space　지금 뛰세요!'
  mood='도움닫기　'+min(100,Math.floor(run/4*100))+'%'
  if(danger&&abs(4.5*sin((t+.4)*1.8)-x)<=1.5)mood+='　경로 막힘!'
  if(jump()){
- let good=run>=4&&s>=2.82&&s<=4.16&&abs(x)<1.72&&(!danger||abs(4.5*sin((t+.4)*1.8)-x)>1.5)
+ const reason=run<4?'도움닫기가 짧았어요. 뒤로 물러나 4m 이상 질주하세요.':
+   s<2.82?'너무 일찍 뛰었어요. 금빛 구간까지 달리세요.':
+   s>4.16?'늦게 뛰었어요. 금빛 구간을 지나기 전에 도약하세요.':
+   abs(x)>=1.72?'손잡이와 어긋났어요. 중앙에서 도약하세요.':
+   danger&&abs(4.5*sin((t+.4)*1.8)-x)<=1.5?'장애물이 길을 막았어요. 지나간 뒤 뛰세요.':''
+ const good=!reason
  leap(x,good?end-.48:min(end-1,s+4.5),.85,2,()=>{
  if(good){change('hang');timer=L===3?2.3:1.65;note(270,120)}
- else fail('도움닫기 거리와 도약 위치를 확인하세요.')
+ else fail(reason)
  },good?-2.28:-1)
  }}
+function gauge(label,value,from,to,ready=false){
+ const el=$('gauge')
+ el.hidden=false;el.classList.toggle('ready',ready)
+ $('gaugeLabel').textContent=label
+ $('zone').style.left=(100*from)+'%'
+ $('zone').style.width=(100*(to-from))+'%'
+ $('pin').style.left=(100*clamp(value,0,1))+'%'
+}
+function guidance(){
+ $('gauge').hidden=true
+ if(L>4||s>=end||mode!=='play')return
+ if(L===0&&state==='walk'&&s>3.1){
+   const next=hurdles.find(z=>z>s)
+   if(travel){
+     const ahead=key('KeyW')?1:key('KeyS')?-1:0
+     const predicted=s+ahead*travel*(key('ShiftLeft')?7.4:4.18)/(key('KeyA')||key('KeyD')?Math.SQRT2:1)
+     const clear=!hurdles.some(z=>abs(z-predicted)<.38)&&abs(x)<=.63
+     gauge(clear?'착지 예상 지점 안전':'착지 위치 조정',1-travel/.8,0,1,clear)
+   }else if(next){
+     const distance=next-s,range=key('ShiftLeft')?4.2:2.48
+     gauge('가시덩굴까지 '+distance.toFixed(1)+' m',1-distance/4.5,1-range/4.5,.91,distance<=range&&distance>.38)
+   }else gauge('통나무 중심 잡기',.5+x/1.26,.32,.68,abs(x)<.22)
+ }else if(L===1&&state==='walk'&&s>=2.45){
+   const vine=objects[0],aligned=abs(vine.X-x)<1.95
+   gauge(!aligned?'덩굴과 가로 위치 맞추기':combo?'지금 손을 뻗으세요':'덩굴이 돌아올 때까지 대기',1-(vine.Z-s)/12,.821,1,!!combo)
+ }else if(L===2&&idx<route.length){
+   const total=on.reduce((n,v,i)=>n+(v?i+1:0),0)
+   const labels=on.map((v,i)=>(v?'● ':'○ ')+(i+1))
+   gauge(labels.join('　')+'　　'+total+' / '+route[idx],total/6,.62,.71,total===route[idx])
+ }else if(L===3&&state==='walk'){
+   if(run<4)gauge('도움닫기　'+min(4,run).toFixed(1)+' / 4 m',run/4,.88,1)
+   else gauge(abs(x)>=1.72?'중앙으로 이동':'금빛 구간에서 도약',(s+2)/6.16,4.82/6.16,1,s>=2.82&&abs(x)<1.72)
+ }else if(L===3&&state==='hang'){
+   gauge('남은 악력　'+max(0,timer).toFixed(1)+'초',timer/2.3,0,clamp(timer/2.3,0,1),timer>.8)
+ }else if(L===4&&timer&&s>4){
+   const i=floorIdx(s),remain=1.375+i*.47-timer
+   gauge('현재 발판　'+max(0,remain).toFixed(1)+'초',remain/1.375,0,.28,remain>.38)
+ }
+}
+
 function course(dt,dx,dz){
  if(type==='rope')vines(dt)
  if(type==='croc')crocs(dt,dx)
@@ -1485,8 +1949,16 @@ function course(dt,dx,dz){
  if(cyc<per-1.41&&cyc>=per-1.41-dt)note(330,660,.22,1)
  mood=loud?'멈추세요!':'이동 가능'
  if(loud&&cyc>per-1.03&&(dx||dz)&&a>=0&&a<7)fail('늑대에게 발각되었습니다.','hit')}
- else if(s>4||timer){timer+=dt;if(L===26){let f=min(end-1,timer*5.53-1.1);fire.position.z=-f;fire.scale.y=min(1,.25+timer*1.7);if(t%1<dt)noise(1100,.29,1.5);if(s<end&&s<f+.8){fail('불길에 따라잡혔습니다.','hit');return}}plats.forEach((p,i)=>p.position.y=-max(0,timer-1.3-i*(L===26?.43:.47))*6)}
- if(!travel&&a>=0&&a<7&&s<end){let p=plats[a];if(abs(x-p.position.x)>1.4||p.position.y<-.45)fail('잔교에서 떨어졌습니다.','wet')}
+ else if(s>4||timer){timer+=dt;if(L===26){let f=min(end-1,timer*5.53-1.1);fire.position.z=-f;fire.scale.y=min(1,.25+timer*1.7);if(t%1<dt)noise(1100,.29,1.5);if(s<end&&s<f+.8){fail('불길에 따라잡혔습니다.','hit');return}}plats.forEach((p,i)=>{
+   const after=timer-1.3-i*(L===26?.43:.47)
+   p.position.y=-max(0,after)*6
+   if(L!==4)return
+   if(after>=-.43&&after-dt<-.43)deckShake()
+   const rattle=after>-.43&&!calm?.037*sin(t*46+i):0
+   p.rotation.z=rattle+min(1,max(0,after))*1.73*(i%2?1:-1)
+   p.rotation.x=max(0,after)*1.84
+ })}
+ if(!travel&&a>=0&&a<7&&s<end){let p=plats[a];if(abs(x-p.position.x)>1.4)fail('발판 옆으로 떨어졌어요. 다음 발판 쪽으로 이동하세요.','wet');else if(p.position.y<-.45)fail('잔교가 무너졌어요. 질주해서 건너세요.','wet')}
  }
  if(type==='raft'){
  hint='E　뗏목에 올라타세요'
@@ -1566,10 +2038,11 @@ function step(dt){
  }
  let shown=say(hint);if($('prompt').textContent!==shown)$('prompt').textContent=shown
  // Timing cues ("지금 …!") flash and, on phones, buzz once.
- let now=/지금|!$/.test(hint);if(now&&!urgent&&touch)navigator.vibrate?.(25)
+ let now=/지금|!$/.test(hint);if(now&&!urgent)rumblePad()
  urgent=now;$('prompt').classList.toggle('now',now)
  if(type==='log')$('jumpNow').classList.toggle('ready',now)
- $('prompt').hidden=!hint;$('meter').textContent=mood
+ $('prompt').hidden=!hint;guidance()
+ $('meter').textContent=$('gauge').hidden?mood:''
  hero.moving=moving
 }
 // Angles are local to the parent joint. Feet point toward -Z.
@@ -1618,7 +2091,7 @@ function animateExplorer(dt,time){
    let reach=-k*(sprint?1.02:.77)-.13,flex=.22+h.speed*(sprint?1.07:.55),spread=.135
    let thigh=k*(sprint?1.04:.71)+.12+landing*2.15+crouch*.9
    let bend=.23+max(0,-a*cos(anim))*h.speed*(sprint?1.51:.92)+landing*4.3+crouch*1.6
-   const [shoulder,elbowAngle,hip,kneeAngle]=motion.slice(j*4,j*4+4)
+   const shoulder=motion[i*2],elbowAngle=motion[i*2+1],hip=motion[i*2+2],kneeAngle=motion[i*2+3]
    if(walking){
      reach+=(shoulder-reach)*walkWeight
      flex+=(elbowAngle-flex)*walkWeight
@@ -1665,6 +2138,7 @@ function rideVine(){
 function render(dt){
  pos(hero,x,y,s)
  animateExplorer(dt,t)
+ hero.cloth(t);moveDetails()
  if(type==='rope'){
    for(let i=0;i<objects.length;i++)objects[i].shape(dt,state==='swing'&&i===idx)
    if(state==='swing')rideVine()
@@ -1673,6 +2147,11 @@ function render(dt){
  if(mode==='rescue'){
    hero.position.x=x+(x>0?.58:-.58)*ease(st/.65)
    hero.rotation.y=(x>0?1:-1)*ease(st/1.6)*1.38
+   if(L===4){
+     const u=ease((st-.6)/.8)
+     hero.spine.rotation.x-=.31*u;hero.neck.rotation.x-=.19*u
+     hero.limbs[0].rotation.x+=u*(.46+.11*sin(st*9))
+   }
  }
  shadow.material.uniforms.lift.value=max(0,y);pos(shadow,x,.115,s);shadow.visible=state==='walk'&&(s<4||s>end||type==='fight'||type==='log')
  for(const animal of fauna){
@@ -1686,10 +2165,10 @@ function render(dt){
  let top=type==='croc'||type==='raft'||type==='bounce',over=type==='echo'||type==='weight'
  let side=type==='rope'?4.15:type==='cliff'?3:L===0?1.52*min(1,max(0,(end-s)/3)):0
  let cy=top?7.2:over?5.45:L===0?4.2+1.5*min(1,max(0,s/3))*min(1,max(0,(end-s)/3)):4.1,cz=top?5.75:6.2
- let h=state==='fall'?y*.84:type==='log'?0:clamp(y,-.65,3)*.57
+ let h=state==='fall'?y*.84:type==='log'?0:clamp(y,-.65,3)*(calm?.16:.57)
  let targetPos=frameEye.set(x*.73+side,cy+h,-s+cz)
  cam.position.lerp(targetPos,1-Math.exp(-dt*10));cam.lookAt(x*.55,.94+h+(top?-1:type==='rope'&&s<end?1.14:0),-s-(top?2.8:3.42))
- if(mode==='rescue'&&cinema){
+ if(mode==='rescue'&&cinema&&!calm){
    const z=-end-4.4,dir=x>0?-1:1
    const q=ease(st/.65),rise=ease(st/2)
    const eye=frameEye.set(dir*(2.4+rise*.61),1.88+rise*.53,z+4.26+rise*2.36)
@@ -1712,12 +2191,32 @@ function adjustBudget(dt){
  samples=elapsed=0
 }
 function loop(now){
+ pollPad()
  adjustBudget((now-last)/1000)
  let dt=min(.08,(now-last)/1000);last=now
  if(mode==='gallery'){displayAnimal(dt);requestAnimationFrame(loop);return}
  if(mode==='intro'||mode==='epilogue'){if(!document.hidden)direct(dt);requestAnimationFrame(loop);return}
  if(mode==='menu')fireflies(now*.001)
- if(['play','rescue','death'].includes(mode)){let d=dt*(easy?.8:1);step(d);if(!['intro','epilogue','won'].includes(mode))render(d);edge.clear()}
+ if(['play','rescue','death'].includes(mode)){
+   const d=dt*(easy?.8:1),count=max(1,Math.ceil(d*120-1e-6))
+   // Consume a press exactly once while integrating slow frames in small steps.
+   for(let i=0;i<count;i++){
+     const before=mode
+     step(d/count);edge.clear()
+     if(before!==mode)break
+   }
+   if(['play','rescue','death'].includes(mode))render(d)
+ }
  requestAnimationFrame(loop)
 }
-menu();requestAnimationFrame(loop)
+function boot(){
+ initBook()
+ menu();requestAnimationFrame(loop)
+}
+if(window.tomDesk){
+ window.tomDesk.ready.then(([now,prev])=>{
+   // The file pair takes precedence over the browser cache on this PC.
+   if(now||prev)store={jungleV7:now,junglePrevious:prev}
+   boot()
+ },()=>{saveWarning('PC 기록을 열지 못해 브라우저 저장소를 사용합니다.');boot()})
+}else boot()

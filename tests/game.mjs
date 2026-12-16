@@ -1,3 +1,4 @@
+import {actions,names,validKey,readProfile,journal,controllerState} from '../camp.js'
 import {makeVine} from '../vine.js'
 import {sampleMotion} from '../motion.js'
 // Run with node tests/game.mjs (Node.js 22+). Use the shipped Three.js scene
@@ -18,7 +19,7 @@ const document={getElementById:id=>nodes[id]??=element(),createElement:element,
 let rng=493
 const gameMath=Object.create(Math)
 gameMath.random=()=>((rng=rng*16807%2147483647)/2147483647)
-const context={makeVine,sampleMotion,story,fieldNotes,createForest,Math:gameMath,T,assert,document,console,window:{},localStorage:{},matchMedia:()=>({matches:false}),
+const context={actions,names,validKey,readProfile,journal,controllerState,makeVine,sampleMotion,story,fieldNotes,createForest,Math:gameMath,T,assert,document,console,window:{},localStorage:{},matchMedia:()=>({matches:false}),
   navigator:{},requestAnimationFrame:noop,addEventListener:(k,f)=>listeners[k]=f,listeners,pad}
 const source=fs.readFileSync(new URL('../game.js',import.meta.url),'utf8')
 vm.runInNewContext(source.replace(/^import .*$/gm, '')+'\n;('+verify.toString()+')()',context)
@@ -36,6 +37,7 @@ function verify(){
   ac={createGain:node,createStereoPanner:node,createBiquadFilter:node,createOscillator:node,createBufferSource:node,currentTime:0}
   master=node()
   soundscape()
+  mode="play";soundtrack();assert(pulseIndex>0);mode="menu"
   mixScene()
   gallery(1);assert.equal(mode,'menu','locked animals stay hidden')
   stars[26]=2;best[26]=9.1
@@ -201,6 +203,55 @@ function verify(){
   start(26);s=6;timer=1.3;edge.add('Space');step(1/60)
   assert.equal(mode,'death');assert.match(resetMsg,/불길/)
   console.log('PASS: deck jumps, apex, missed landings, wolves and fire')
+  const checkpoint=JSON.stringify(localStorage)
+  practice=true
+  for(const n of [0,1,2,3,4]){
+    start(n);assert($('level').innerHTML.includes('연습'))
+    fail('practice');step(2.2);assert.equal(mode,'retry')
+    start(n);win();step(3.2);assert.equal(mode,'retry')
+    assert.equal(JSON.stringify(localStorage),checkpoint)
+  }
+  menu();assert(!practice)
+  console.log('PASS: training success and failure leave the main profile untouched')
+  start(0)
+  pending=5;bindKey(input('KeyQ','q'))
+  tap('KeyQ','q');assert.equal(travel,.8)
+  assert(say('Space 점프').includes('Q'))
+  bindings=actions.slice()
+  const joy={mapping:'standard',connected:true,axes:[0,0],buttons:Array.from({length:16},()=>({pressed:false}))}
+  navigator.getGamepads=()=>[joy]
+  start(0);joy.buttons[0].pressed=true;frame();assert(travel>0)
+  assert(padActive&&say('Space 점프').includes('[A]'))
+  joy.buttons[0].pressed=false;frame()
+  joy.buttons[9].pressed=true;frame();assert.equal(mode,'pause')
+  joy.buttons[9].pressed=false;frame();resume()
+  navigator.getGamepads=()=>[];frame();assert.equal(mode,'pause');assert(!padActive)
+  console.log('PASS: remap, controller jump, pause and unplug')
+  for(const hz of [30,60,120]){
+    for(let l=0;l<5;l++){
+      start(l)
+      let backed=false
+      for(let tick=0;tick<20*hz&&mode==='play';tick++){
+        keys.clear()
+        const go=k=>keys.add('Key'+k),aim=a=>{if(abs(x-a)>.089)go(x>a?'A':'D')}
+        if(s>=end&&state==='walk'){aim(0);go('W');if(nearCage()&&abs(x)<1.6)edge.add('KeyE')}
+        else if(!l){go('W');if(hint.includes('지금'))tap('Space',' ')}
+        else if(l===1){go('W');if(combo&&state==='walk')edge.add('KeyE')}
+        else if(l===2){
+          if(idx){aim(0);if(abs(x)<.4)go('W')}
+          else{const a=on[0]?3:-3;aim(a);if(s<1.85)go('W');if(abs(x-a)<.1)edge.add('KeyE')}
+        }else if(l===3){
+          if(s<-2)backed=true
+          if(state==='hang')edge.add('KeyE')
+          else if(backed){keys.add('ShiftLeft');go('W');if(s>=3&&s<4)edge.add('Space')}
+          else go('S')
+        }else{const i=floorIdx(s+.85);go('W');aim(plats[i]?.position.x||0);keys.add('ShiftLeft')}
+        loop(last+1000/hz)
+      }
+      assert.equal(mode,'rescue','input replay at '+hz+'Hz in '+(l+1)+' '+hint+' '+s+' '+x+' '+resetMsg)
+    }
+  }
+  console.log('PASS: full chapter one via input loop at simulated 30/60/120 Hz')
   // Solve each challenge with deterministic input, including all four finale sections.
 
   for(let l=0;l<30;l++){
