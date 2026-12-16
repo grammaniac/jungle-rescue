@@ -10,6 +10,11 @@ export function createForest(T, scene, level, end, low, garbage, type) {
  const palette=['.22,.61,.61','.22,.53,.48','.54,.72,.78','.84,.54,.29','.12,.29,.43','.74,.63,.4'][ch]
  const tintRGB=['1.,1.,1.','.84,.98,.92','.91,.97,1.','1.11,.85,.63','.41,.62,.88','1.08,1.,.84'][ch]
  const clock={value:0}
+ const rain=[6,8,9,11,20,21,22,23,24,27].includes(level)
+ const storm=[9,21,22,24,27].includes(level)
+ const foggy=[1,5,6,8,10,13,20,21,23].includes(level)
+ const flash={value:0}
+ const rainRate=storm?1:rain?.54:0
  let seed=9281+level*731
  const random=()=>((seed=seed*16807%2147483647)/2147483647)
  const {sin,cos,PI,max,min,pow}=Math
@@ -24,6 +29,9 @@ export function createForest(T, scene, level, end, low, garbage, type) {
  const common=`
  uniform float time;
  uniform sampler2D field;
+ uniform float lightning;
+ const float wetness=${rainRate.toFixed(2)};
+ vec3 litSky(vec3 rgb){return rgb+lightning*(.29+rgb*.55)*vec3(.62,.81,1.);}
  varying vec3 worldPos;
  float fieldNoise(vec2 p){return texture2D(field,p/256.).r;}
  float leaves(vec3 p){
@@ -33,13 +41,13 @@ export function createForest(T, scene, level, end, low, garbage, type) {
  }
  vec3 haze(vec3 rgb,vec3 p){
    float d=length(cameraPosition-p);
-   float mist=1.-exp(-.00157*max(0.,d-5.)*max(0.,d-5.));
+   float mist=1.-exp(-${foggy?".00236":".00157"}*max(0.,d-5.)*max(0.,d-5.));
    float lobe=pow(max(0.,dot(normalize(p-cameraPosition),normalize(vec3(-.36,.29,-1.)))),6.);
    vec3 fog=mix(vec3(${palette}),vec3(${night?'.31,.53,.81':'1.,.93,.71'}),lobe*.68);
-   return mix(rgb,fog,mist);
+   return mix(rgb,mix(fog,vec3(.29,.48,.59),wetness*.46),mist);
  }`
  function shader(vs,fs,options={}){
-   const m=new T.ShaderMaterial({side:T.DoubleSide,uniforms:{time:clock,field:{value:noise}},
+   const m=new T.ShaderMaterial({side:T.DoubleSide,uniforms:{time:clock,lightning:flash,field:{value:noise}},
      vertexShader:`uniform float time; varying vec3 worldPos; `+vs,
      fragmentShader:common+fs,...options})
    garbage.push(m)
@@ -84,15 +92,68 @@ export function createForest(T, scene, level, end, low, garbage, type) {
    rgb=mix(rgb,vec3(.88,1.,.97),cascades*min(1.,foam*(ripple+.36)+rim*.34*(1.-smoothstep(1.,3.,d))));
    rgb+=.16*smoothstep(.9,1.2,ripple);
    if(cascades>.5)rgb=haze(rgb,p);
-   gl_FragColor=vec4(rgb*ambient,1.);
+   if(wetness>0.){
+     vec2 cell=p.xz*1.3;
+     float phase=fract(fieldNoise(floor(cell))*6.+time*1.84);
+     float ring=length(fract(cell)-.5);
+     rgb+=wetness*(1.-smoothstep(.0,.038,abs(ring-phase*.47)))*(1.-phase)*.38;
+   }
+   gl_FragColor=vec4(litSky(rgb*ambient),1.);
  }`)
  const water=add(new T.PlaneGeometry(90,100),river)
  water.rotation.x=-PI*.5
  water.position.set(0,cliff?-11:-.91,-end*.5)
- const update={water,clock}
+ const update={water,clock,flash,falls,storm,rainRate}
+ // Rain streaks drift through a volume in world space, independent of the frame rate.
+ // A single indexed mesh keeps the number of draws constant on tablets.
+ if(rain){
+   const pts=[],corners=[],order=[]
+   const count=Math.round((low?630:1900)*rainRate*(end+20)/36)
+   for(let j=0;j<count;j++){
+     const x=random()*23-11.5,y=random()*14,z=7-random()*(end+19)
+     for(let k=0;k<4;k++)pts.push(x,y,z)
+     corners.push(-1,0,1,0,1,1,-1,1)
+     const i=j*4;order.push(i,i+1,i+2,i,i+2,i+3)
+   }
+   const mesh=new T.BufferGeometry()
+   mesh.setAttribute('position',new T.Float32BufferAttribute(pts,3))
+   mesh.setAttribute('uv',new T.Float32BufferAttribute(corners,2))
+   mesh.setIndex(order)
+   const drops=shader(`
+     varying float opacity;
+     void main(){
+       float speed=11.+fract(position.z*41.1)*5.;
+       vec3 p=position;
+       p.y=mod(p.y-speed*time,14.)-1.+uv.y*${storm?'.54':'.33'};
+       p.x+=uv.x*.012-p.y*.14+.36*sin(time+p.z*.2);
+       float d=length(cameraPosition-p);
+       opacity=(.09+.18*uv.y)*smoothstep(1.8,4.,d)*(1.-smoothstep(11.,23.,d));
+       worldPos=p;
+       gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
+     }`,`
+     varying float opacity;
+     void main(){gl_FragColor=vec4(.69,.89,1.,opacity);}`,{transparent:true,depthWrite:false})
+   add(mesh,drops).frustumCulled=false
+ }
+ if(foggy||storm){
+   const veil=shader(planeVS,`
+     varying vec2 tex;
+     void main(){
+       vec2 p=tex*2.-1.;
+       float f=fieldNoise(p*vec2(4.,1.7)-time*vec2(.36,.043)+worldPos.z);
+       float r=max(0.,1.-dot(p,p));
+       float a=r*r*f*.36*smoothstep(2.,7.,length(worldPos-cameraPosition));
+       gl_FragColor=vec4(litSky(vec3(${night?'.39,.62,.8':'.74,.87,.83'})),a);
+     }`,{transparent:true,depthWrite:false})
+   for(let i=0;i<(low?3:7);i++){
+     const sheet=add(new T.PlaneGeometry(24,3.7),veil)
+     sheet.position.set(i%2?4:-4,.44+i%3*.35,-end*(i+1)/(low?3:7))
+     sheet.rotation.y=(i%2?1:-1)*.24
+   }
+ }
  // Animated beams share a single shader. Narrow bright filaments sit inside
  // broader shafts. Their opacity falls to zero near the camera.
- if(!night){
+ if(!night&&!storm){
    const beam=shader(planeVS,`
     varying vec2 tex;
     void main(){
@@ -391,7 +452,7 @@ export function createForest(T, scene, level, end, low, garbage, type) {
      kind=surface.y;
      vec3 p=position;
      float gust=sin(time*1.4+p.z*.66)+.33*sin(time*2.4+p.x);
-     p.x+=surface.x*.064*gust;
+     p.x+=surface.x*${storm?".214":".064"}*gust;
      p.y+=surface.x*.044*sin(2.*time+p.z+p.x);
      worldPos=p;
      gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
@@ -428,7 +489,9 @@ export function createForest(T, scene, level, end, low, garbage, type) {
      rgb*=mix(1.,.76+.24*smoothstep(.1,1.75,abs(p.z+${(end+4.4).toFixed(2)})),ground);
      // Keep lateral cameras clear of foreground leaves.
      if(abs(p.x)>3.65&&distance(cameraPosition,p)<3.75)discard;
-     gl_FragColor=vec4(haze(rgb*vec3(${tintRGB}),p),1.);
+     rgb*=mix(vec3(1.),vec3(.65,.82,.92),wetness);
+     rgb+=wetness*.14*max(norm.y,0.)*max(0.,detail+.24);
+     gl_FragColor=vec4(litSky(haze(rgb*vec3(${tintRGB}),p)),1.);
    }`)
  add(g,grove)
  return update

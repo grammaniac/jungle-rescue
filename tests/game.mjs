@@ -2,6 +2,7 @@
 // and projection math with a stub renderer. No GPU or browser required.
 import * as T from '../three.js'
 import {createForest} from '../forest.js'
+import {story,fieldNotes} from '../story.js'
 import vm from 'node:vm'
 import fs from 'node:fs'
 import assert from 'node:assert/strict'
@@ -15,7 +16,7 @@ const document={getElementById:id=>nodes[id]??=element(),createElement:element,
 let rng=493
 const gameMath=Object.create(Math)
 gameMath.random=()=>((rng=rng*16807%2147483647)/2147483647)
-const context={createForest,Math:gameMath,T,assert,document,console,window:{},localStorage:{},matchMedia:()=>({matches:false}),
+const context={story,fieldNotes,createForest,Math:gameMath,T,assert,document,console,window:{},localStorage:{},matchMedia:()=>({matches:false}),
   navigator:{},requestAnimationFrame:noop,addEventListener:(k,f)=>listeners[k]=f,listeners,pad}
 const source=fs.readFileSync(new URL('../game.js',import.meta.url),'utf8')
 vm.runInNewContext(source.replace(/^import .*$/gm, '')+'\n;('+verify.toString()+')()',context)
@@ -26,6 +27,61 @@ function verify(){
   const tap=(...args)=>{let ev=input(...args);listeners.keydown(ev);listeners.keyup(ev)}
   const frame=()=>loop(last+1000/60)
   const screenY=()=>hero.position.clone().project(cam).y
+  // A returning player can open the gallery before the first game has started.
+  const finite=v=>assert(Number.isFinite(v),'non-finite audio parameter '+v)
+  const param=()=>({setTargetAtTime:finite,setValueAtTime:finite,linearRampToValueAtTime:finite,exponentialRampToValueAtTime:finite})
+  const node=()=>({gain:param(),frequency:param(),Q:param(),pan:param(),connect(v){return v},start:finite,stop:finite})
+  ac={createGain:node,createStereoPanner:node,createBiquadFilter:node,createOscillator:node,createBufferSource:node,currentTime:0}
+  master=node()
+  soundscape()
+  mixScene()
+  gallery(1);assert.equal(mode,'menu','locked animals stay hidden')
+  stars[26]=2;best[26]=9.1
+  const before=JSON.stringify(localStorage)
+  album();$('animal26').onclick();displayAnimal(.04);mixScene()
+  assert.equal(mode,'gallery')
+  assert.equal($('specimen').textContent,'붉은판다')
+  $('spin').onpointerdown({clientX:14})
+  $('spin').onpointermove({clientX:84})
+  assert(angle>.9)
+  $('spin').onpointerup()
+  $('back').onclick()
+  assert.equal(JSON.stringify(localStorage),before)
+  stars[26]=best[26]=0
+  ac=master=null;ambiences=[]
+  console.log('PASS: cold gallery, locked entries, drag rotation, stereo parameters and save isolation')
+  for(const n of [0,5,10,15,20,25,29]){
+    enterStage(n)
+    assert.equal(mode,'intro')
+    const startView=baseView.clone()
+    direct(2);direct(2)
+    assert.equal(t,0);assert.equal(clock,0)
+    assert.equal($('caption').textContent,story[reel][1])
+    if(n===0)tap('Space',' ')
+    else if(n===5)$('skip').onclick()
+    else direct(3.2)
+    assert.equal(mode,'play')
+    assert.equal(travel,0)
+    assert(cam.position.distanceTo(startView)<.005)
+    assert(marker.visible)
+  }
+  settings()
+  $('cinema').onchange({target:{checked:false}})
+  enterStage(0);assert.equal(mode,'play')
+  assert.equal(localStorage.jungleCinema,false)
+  cinema=true
+  start(22);weather(1.66);weather(1.77)
+  assert(forest.storm&&forest.flash.value>.1)
+  assert(rumble>1.77)
+  settings()
+  $('lightning').onchange({target:{checked:false}})
+  weather(1.84);assert.equal(forest.flash.value,0)
+  weather(4);assert.equal(rumble,-1)
+  assert.equal(localStorage.jungleFlash,false)
+  lightning=true
+  console.log('PASS: chapter and finale camera, skip, timing, thunder and lightning control')
+  // Reset the simulated profile for the first chapter unlock test.
+  unlocked=current=0;save()
   for(const trigger of [()=>tap('Space',' '),()=>tap('KeyE','e'),()=>tap('KeyE','ㄷ'),
     ()=>$('jumpNow').onclick(),()=>{pad.onpointerdown(input());pad.onpointerup()}]){
     start(0);frame()
@@ -139,7 +195,32 @@ function verify(){
   }
 
   step(2.1)
+  assert.equal(mode,'epilogue')
+  assert.equal(localStorage.jungleEnd,true)
+  for(let j=0;j<140;j++)loop(last+80)
   if(mode!=='won'||!complete)throw Error('ending')
+  const result=JSON.stringify(localStorage)
+  assert.equal(fieldNotes.length,29)
+  gallery(0)
+  for(let i=0;i<29;i++){
+    assert.equal(selected,i)
+    const pose=[]
+    displayAnimal(.4)
+    exhibit.traverse(o=>{if(o.isMesh)pose.push(o.matrixWorld.clone())})
+    displayAnimal(.57)
+    let moved=false
+    exhibit.traverse(o=>{
+      if(!o.isMesh)return
+      assert(o.matrixWorld.elements.every(Number.isFinite))
+      if(!pose.shift().equals(o.matrixWorld))moved=true
+    })
+    assert(moved&&fieldNotes[i])
+    browse(1)
+  }
+  assert.equal(selected,0)
+  closeGallery()
+  assert.equal(JSON.stringify(localStorage),result)
+  console.log('PASS: all 29 animated gallery entries, wraparound and record retention')
   let retry
   modal=(label,title,info,actions)=>retry=actions[0][1]
   for(let n of [3,8,13,19,24,29]){

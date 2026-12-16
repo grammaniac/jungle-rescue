@@ -1,5 +1,6 @@
 import * as T from './three.js'
-import {createForest} from './forest.js?v=2.0'
+import {createForest} from './forest.js?v=3.0'
+import {story,fieldNotes} from './story.js?v=3.0'
 const $=id=>document.getElementById(id), {sin,cos,PI,sqrt,abs,min,max,random}=Math
 const clamp=(x,l,h)=>max(l,min(x,h)),num=n=>String(n).padStart(2,'0')
 const icons={
@@ -40,7 +41,7 @@ $('full').title='전체 화면';$('pause').title='일시 정지'
 button('pause','pause','',pause)
 function menu(){
  mode='menu';$('menu').hidden=false;$('modal').hidden=true;$('hud').hidden=$('pause').hidden=true
- button('play','play',complete&&current===29?'최종 미션 다시 하기':current?'이어하기 · STAGE '+num(current+1):'게임 시작',()=>start(current))
+ button('play','play',complete&&current===29?'최종 미션 다시 하기':current?'이어하기 · STAGE '+num(current+1):'게임 시작',()=>enterStage(current))
 }
 function modal(label,title,info,actions,close){
  $('modal').hidden=false
@@ -50,10 +51,180 @@ function modal(label,title,info,actions,close){
  actions.forEach(([label,fn,c],i)=>{let b=add(c||'action'+(!i?' primary':''),label,fn);b.disabled=!fn})
 }
 function dismiss(){$('modal').hidden=true}
-function chapterList(){modal('CHAPTERS','챕터 선택','<p>실패하면 해당 챕터의 첫 단계로 돌아갑니다.</p>',chapters.map((t,i)=>['<b>'+num(i+1)+'</b> '+t+'<small>'+(i<=unlocked?num(i*5+1)+' – '+num(i*5+5)+'　★ '+stars.slice(i*5,i*5+5).reduce((a,b)=>a+b,0)+'/15':'잠김')+'</small>',i<=unlocked?()=>start(i*5):null,'chapter']),dismiss)}
+function chapterList(){modal('CHAPTERS','챕터 선택','<p>실패하면 해당 챕터의 첫 단계로 돌아갑니다.</p>',chapters.map((t,i)=>['<b>'+num(i+1)+'</b> '+t+'<small>'+(i<=unlocked?num(i*5+1)+' – '+num(i*5+5)+'　★ '+stars.slice(i*5,i*5+5).reduce((a,b)=>a+b,0)+'/15':'잠김')+'</small>',i<=unlocked?()=>enterStage(i*5):null,'chapter']),dismiss)}
 function album(){
  let saved=stars.filter(Boolean).length,sum=stars.reduce((a,b)=>a+b,0)
- modal('RESCUED','동물 도감','<p>구출 '+saved+' / 30　·　★ '+sum+' / 90<br><small>★ 구조 성공　★ 실패 없이　★ 목표 시간 안에</small></p><div class="album">'+levels.map(([,name],i)=>stars[i]?'<div><b>'+num(i+1)+'</b> '+name+'<small>'+rate(stars[i])+'<br>최단 '+best[i].toFixed(1)+'초</small></div>':'<div class="locked"><b>'+num(i+1)+'</b> ???<small>미구출</small></div>').join('')+'</div>',[['확인',dismiss]],dismiss)}
+ modal('RESCUED','동물 도감','<p>구출 '+saved+' / 30　·　★ '+sum+' / 90<br><small>구조한 동물을 눌러 3D로 만나 보세요.<br>★ 구조 성공　★ 실패 없이　★ 목표 시간 안에</small></p><div class="album">'+levels.map(([,name],i)=>stars[i]?'<button class="animal" id="animal'+i+'"><b>'+num(i+1)+'</b> '+name+'<small>'+rate(stars[i])+'<br>최단 '+best[i].toFixed(1)+'초</small></button>':'<div class="locked"><b>'+num(i+1)+'</b> ???<small>미구출</small></div>').join('')+'</div>',[['확인',dismiss]],dismiss)
+ for(let n=0;n<30;n++)if(stars[n]){
+   $('animal'+n).onclick=n<29?()=>gallery(n):()=>notice('제인의 신호는 세 번의 노크였습니다. 감시탑에서 마지막 우리를 열었습니다.')
+ }
+}
+// An independent, non-scoring inspection scene. No stage initialization or save.
+let exhibit,fieldAssets,fieldTime=0,angle=0,drag=null,selected=0
+function gallery(n){
+ if(!stars[n]||n>=29||!setupRenderer())return
+ const rebuild=mode!=='gallery'
+ if(rebuild)disposeScene()
+ else{
+   world.remove(exhibit)
+   garbage.splice(fieldAssets).forEach(g=>g.dispose())
+ }
+ selected=n;fieldTime=angle=0;drag=null
+ mode='gallery';dismiss();$('menu').hidden=$('hud').hidden=$('pause').hidden=true
+ $('gallery').hidden=false
+ if(rebuild){
+ world=new T.Scene();world.background=new T.Color(0xfcede0)
+ world.fog=new T.FogExp2(0x88d3c8,.028)
+ world.add(new T.HemisphereLight(0xfff5d5,0xaec499,1.9))
+ forest=createForest(T,world,0,15,lowDetail(),garbage,'log')
+ fieldAssets=garbage.length
+ }
+ fauna=[];exhibit=beast(world,0,0,n)
+ groundShadow(exhibit,0,0,sizes[n]*1.57,sizes[n]*1.87)
+ $('specimen').textContent=levels[n][1]
+ $('specimenNo').textContent='Nº '+num(n+1)+'    /    '+rate(stars[n])+'    ·    '+best[n].toFixed(1)+'초'
+ $('fieldNote').textContent=fieldNotes[n]
+ $('prev').hidden=$('next').hidden=stars.slice(0,29).filter(Boolean).length<2
+ $('back').focus?.({preventScroll:true})
+ displayAnimal(0)
+}
+function displayAnimal(dt){
+ fieldTime+=dt;forest.clock.value=fieldTime
+ exhibit.pose(fieldTime)
+ exhibit.rotation.y=angle+.39+(reduced?0:.19*sin(fieldTime*.73))
+ const height=selected===20?2.29:sizes[selected]*(selected===7?1.25:1.67)
+ const distance=Math.max(1.95,2.06*height)*(cam.aspect<.8?1.33:1)
+ cam.position.set(0,height*.85,distance)
+ cam.lookAt(0,height*.38,0)
+ renderer.render(world,cam)
+}
+function browse(delta){
+ for(let j=1;j<29;j++){
+   const n=(selected+delta*j+29)%29
+   if(stars[n]){gallery(n);break}
+ }
+}
+function closeGallery(){
+ drag=null;$('gallery').hidden=true;disposeScene();menu();album()
+}
+$('back').onclick=closeGallery
+$('prev').onclick=()=>browse(-1)
+$('next').onclick=()=>browse(1)
+$('call').onclick=()=>{audio();voice(selected)}
+$('spin').onpointerdown=e=>{
+ drag=e.clientX
+ $('spin').setPointerCapture?.(e.pointerId)
+}
+$('spin').onpointermove=e=>{
+ if(drag===null)return
+ angle+=(e.clientX-drag)*.014;drag=e.clientX
+}
+$('spin').onpointerup=$('spin').onpointercancel=$('spin').onlostpointercapture=()=>drag=null
+let reel=0,shot=0,line=-1,baseView,baseAim
+const ease=u=>{u=clamp(u,0,1);return u*u*(3-2*u)}
+function enterStage(n){
+ start(n)
+ if(mode!=='play'||!cinema||(n%5!==0&&n!==29))return
+ reel=n===29?6:n/5
+ baseView=cam.position.clone()
+ baseAim=cam.getWorldDirection(new T.Vector3()).multiplyScalar(8).add(baseView)
+ beginScene('intro',reel===6?'마지막 신호':chapters[reel])
+}
+function beginScene(kind,title){
+ mode=kind;line=-1;shot=0;marker.visible=false
+ keys.clear();edge.clear()
+ $('hud').hidden=$('pause').hidden=true
+ $('scene').hidden=false
+ $('sceneName').textContent=title
+ $('sceneNo').textContent=kind==='epilogue'?'EPILOGUE':reel===6?'FINALE':'CHAPTER  '+num(reel+1)
+ $('skip').focus?.({preventScroll:true})
+ direct(0)
+}
+function scoreLine(){
+ const notes=[[196,294,370],[147,220,261],[165,247,330],[130,195,233],[110,165,220],[196,294,392],[147,220,294],[196,247,294]][reel]
+ if(!line||reel===7){
+   notes.forEach((hz,i)=>note(hz,hz,.086,2.7,i*.25,'sine',i*.42-.42))
+ }else note(notes[2]*1.5,notes[2]*1.5,.074,2.6,0,'triangle')
+}
+function direct(dt){
+ const outro=mode==='epilogue'
+ const per=3.55
+ const old=shot
+ shot+=dt
+ if(shot>=story[reel].length*per){endScene();return}
+ const i=Math.floor(shot/per)
+ if(i!==line){
+   line=i;$('caption').textContent=story[reel][i];scoreLine()
+ }
+ for(const at of [.13,.46,.94])if(old<at&&shot>=at&&[0,2,6,7].includes(reel)){
+   noise(580,.66,.15,0,1.5,.25);note(270,132,.34,.16)
+ }
+ forest.clock.value=shot
+ $('filmProgress').style.width=100*shot/(story[reel].length*per)+'%'
+ const q=ease(shot/per-i),z=-end-4.4
+ for(const a of fauna)a.pose(shot+a.position.x*.35)
+ animateExplorer(dt,shot)
+ if(outro){
+   hero.rotation.y=PI-.23;hero.neck.rotation.y=-.1;hero.body.position.y=.05
+   captive.rotation.y=PI+.1;for(const limb of captive.limbs)limb.rotation.x=0
+   captive.limbs[0].rotation.x=2.57+.28*sin(shot*5)
+   captive.limbs[0].rotation.z=-.35
+   if(i===0){
+     cam.position.set(1.64-q,1.58,z+4.89+.75*q)
+     cam.lookAt(.21,1.41,z+2.1)
+   }else{
+     const u=ease((shot-per)/(2*per))
+     cam.position.set(-2.2+3.9*u,2.26+3.1*u,z+(cam.aspect<1?8.3:6.9)+4*u)
+     cam.lookAt(0,1.18,z+1.86)
+   }
+ }else{
+   const sign=reel%2?-1:1
+   if(!i){
+     // First reveal the captive or the final tower, then trace the path back.
+     cam.position.set(sign*(1.9-2.15*q),1.45+2*q,z+4.65+q*2.7)
+     cam.lookAt(0,1.22+.54*q,z)
+   }else{
+     const eye=new T.Vector3(-sign*2.15,5.85,-end*.56+1)
+     cam.position.copy(eye.lerp(baseView,q))
+     const aim=new T.Vector3(0,.92,-end*.79).lerp(baseAim,q)
+     cam.lookAt(aim)
+   }
+ }
+ renderer.render(world,cam)
+}
+function endScene(){
+ const outro=mode==='epilogue'
+ if(!outro&&mode!=='intro')return
+ $('scene').hidden=true
+ keys.clear();edge.clear()
+ if(outro){endingCard();return}
+ mode='play';marker.visible=true;$('hud').hidden=$('pause').hidden=false
+ cam.position.copy(baseView);focusGame();render(1)
+}
+$('skip').onclick=endScene
+function farewell(){
+ // Keep the completed save even if the tab closes during the final shot.
+ complete=true;save()
+ if(!cinema){endingCard();return}
+ cage.visible=false
+ world.add(captive)
+ pos(captive,.66,0,end+2.4)
+ pos(hero,-.69,0,end+2.4)
+ hero.turn=0;hero.speed=0
+ groundShadow(world,.66,end+2.4,1.31,.8)
+ shadow.visible=true;pos(shadow,-.69,.075,end+2.4)
+ for(const [n,X,Z,scale] of [[4,-2.6,3.4,.91],[9,2.42,3.15,1],[19,1.41,1.48,.91],[0,-1.67,1.42,1.05],[26,.09,1.15,.79]]){
+   const friend=beast(world,X,end+Z,n)
+   groundShadow(world,X,end+Z,1.72*scale,1.51*scale)
+   friend.rotation.y=-X*.11;friend.scale.setScalar(scale)
+ }
+ reel=7;beginScene('epilogue','세 번째 노크')
+}
+function endingCard(){
+ mode='won'
+ modal('THE END','밀림에 돌아온 평화','<p>야생동물 29마리와 제인을 모두 구했습니다.　★ '+stars.reduce((a,b)=>a+b,0)+' / 90<br>두 사람은 수송선을 멈추고 숲으로 돌아갑니다.</p>',[['챕터 다시 보기',()=>{menu();chapterList()}],['동물 도감',()=>{menu();album()}],['메인 화면',menu]])
+}
+
 function instructions(){
  const back=mode==='pause'?pause:dismiss
  modal('CONTROLS','조작법',(touch?[['▲ ◀ ▼ ▶','이동'],['질주','누른 채로 달리기'],['점프','점프 · 회피 · 악어 도약'],['잡기','구조 · 덩굴 잡기 · 오르기'],['반격','육박전 반격'],['Ⅱ','일시 정지 · 화면 오른쪽 위']]:[['W A S D','이동 · 방향키도 사용 가능'],['Shift','누르고 달리기'],['Space','점프 · 회피 · 악어 도약'],['E','1단계 점프 · 구조 · 덩굴 잡기 · 오르기'],['J','육박전 반격'],['Esc','일시 정지']]).map(([a,b])=>'<div class="row"><span>'+a.split(' ').map(k=>'<kbd>'+k+'</kbd>').join('')+'</span>'+b+'</div>').join('')+'<p>황금빛 표식을 따라 우리까지 이동하세요.<br>사망하면 현재 챕터의 첫 단계에서 다시 시작합니다.</p>',[['확인',back]],back)}
@@ -63,11 +234,15 @@ function notice(msg){modal('NOTICE','안내','<p>'+msg+'</p>',[['확인',dismiss
 // Layered, locally synthesized jungle ambience.
 let ac,master,hiss,muted=false,beat=0,volume=1,easy=false,quality='auto'
 try{if(['high','low'].includes(localStorage.jungleQuality))quality=localStorage.jungleQuality;muted=localStorage.jungleMute==='true';easy=localStorage.jungleEasy==='true';if(localStorage.jungleVolume!==undefined)volume=clamp(+localStorage.jungleVolume||0,0,1)}catch{}
-function saveOpts(){try{localStorage.jungleQuality=quality;localStorage.jungleMute=muted;localStorage.jungleEasy=easy;localStorage.jungleVolume=volume}catch{}}
+function saveOpts(){try{localStorage.jungleFlash=lightning;localStorage.jungleCinema=cinema;localStorage.jungleQuality=quality;localStorage.jungleMute=muted;localStorage.jungleEasy=easy;localStorage.jungleVolume=volume}catch{}}
 const level=()=>muted?0:.53*volume
 function settings(){
  const back=mode==='pause'?pause:dismiss
- modal('SETTINGS','설정','<label class="row">그래픽 품질<select id="quality"><option value="auto">자동</option><option value="high">높음</option><option value="low">절전</option></select></label><label class="row">음량<input id="vol" type="range" min="0" max="100" value="'+Math.round(volume*100)+'"></label><label class="row"><span>쉬움 모드<small>게임 속도를 80%로 늦춥니다</small></span><input id="easy" type="checkbox"'+(easy?' checked':'')+'></label>',[['확인',back]],back)
+ modal('SETTINGS','설정','<label class="row">그래픽 품질<select id="quality"><option value="auto">자동</option><option value="high">높음</option><option value="low">절전</option></select></label><label class="row">챕터 영상<input id="cinema" type="checkbox"></label><label class="row">번개 빛 효과<input id="lightning" type="checkbox"></label><label class="row">음량<input id="vol" type="range" min="0" max="100" value="'+Math.round(volume*100)+'"></label><label class="row"><span>쉬움 모드<small>게임 속도를 80%로 늦춥니다</small></span><input id="easy" type="checkbox"'+(easy?' checked':'')+'></label>',[['확인',back]],back)
+ $('cinema').checked=cinema
+ $('cinema').onchange=e=>{cinema=e.target.checked;saveOpts()}
+ $('lightning').checked=lightning
+ $('lightning').onchange=e=>{lightning=e.target.checked;saveOpts()}
  $('quality').value=quality
  $('quality').onchange=e=>{quality=e.target.value;saveOpts();if(renderer?.setSize)resize()}
  $('vol').oninput=e=>{volume=e.target.value/100;master?.gain.setTargetAtTime(level(),ac.currentTime,.05);saveOpts()}
@@ -83,9 +258,58 @@ function env(src,v,len,d=0,pan=0){
 }
 function note(a,b,v=.15,len=.22,d=0,type='sine',pan=0){
  if(!ac)return;let o=ac.createOscillator(),s=env(o,v,len,d,pan);o.type=type;o.frequency.setValueAtTime(a,s);o.frequency.exponentialRampToValueAtTime(b,s+len*.82);o.start(s);o.stop(s+len)}
-function noise(freq,vol,dur,delay=0,q=1){
+function noise(freq,vol,dur,delay=0,q=1,pan=0){
  if(!ac)return;let n=ac.createBufferSource(),f=ac.createBiquadFilter();n.buffer=hiss;n.loop=true;f.type='bandpass';f.frequency.value=freq;f.Q.value=q;n.connect(f)
- let t=env(f,vol,dur,delay);n.start(t);n.stop(t+dur)}
+ let t=env(f,vol,dur,delay,pan);n.start(t);n.stop(t+dur)}
+let ambiences=[],nextStorm=0,bolt=-10,rumble=-1
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+let lightning=!reduced,cinema=!reduced
+try{
+ lightning=localStorage.jungleFlash===undefined?!reduced:localStorage.jungleFlash==='true'
+ cinema=localStorage.jungleCinema===undefined?!reduced:localStorage.jungleCinema==='true'
+}catch{}
+function soundscape(){
+ for(const [freq,q] of [[410,.5],[1250,.69],[4800,.68],[3100,.74],[177,1.5]]){
+   const src=ac.createBufferSource(),filter=ac.createBiquadFilter(),gain=ac.createGain(),pan=ac.createStereoPanner()
+   src.buffer=hiss;src.loop=true;filter.type='bandpass';filter.frequency.value=freq;filter.Q.value=q
+   gain.gain.value=0;src.connect(filter).connect(gain).connect(pan).connect(master)
+   src.start(0,ambiences.length*.61)
+   ambiences.push([gain.gain,pan.pan])
+ }
+}
+function mixScene(){
+ const live=forest&&['play','rescue','intro','epilogue','gallery'].includes(mode)
+ const rain=live?forest.rainRate:0
+ const time=live?forest.clock.value:0,bank=mode==='gallery'?15:end
+ for(let i=0;i<ambiences.length;i++){
+   const [gain,pan]=ambiences[i]
+   let side=i%2?-.71:.71,v=0
+   if(live&&i<2&&forest.falls){
+     const source=new T.Vector3(i?-5.75:5.87,.3,i?-bank-4:1-bank).applyMatrix4(cam.matrixWorldInverse)
+     side=clamp(source.x/max(1,source.length())*1.5,-1,1)
+     v=(i?.43:.92)/(1+.019*source.lengthSq())
+   }else if(i===2||i===3)v=rain*(.15+.036*sin(time+i*2))
+   else if(live&&i===4){
+     v=(mode!=='gallery'&&type==='cliff'?.36:.09)+rain*.39;side=.74*sin(time*.71)
+   }
+   gain.setTargetAtTime(v,ac.currentTime,.13)
+   pan.setTargetAtTime(side,ac.currentTime,.11)
+ }
+}
+function weather(time){
+ if(forest.storm&&mode==='play'&&time>=nextStorm){
+   bolt=time;rumble=time+.78+abs(sin(time))*.79;nextStorm=time+5.9+2*sin(time*.79)
+ }
+ const age=time-bolt
+ forest.flash.value=lightning&&forest.storm&&age>=0?.65*Math.exp(-age*4.1)*min(1,age*12):0
+ sun.intensity=(L>=20&&L<25?2:2.35)+forest.flash.value*3
+ if(rumble>=0&&time>=rumble){
+   rumble=-1
+   const pan=.74*sin(bolt)
+   noise(111,1.48,2.82,0,.46,pan);noise(290,.79,1.57,.12,.53,-pan)
+   note(84,38,.39,1.42,.02,'triangle',pan)
+ }
+}
 function audio(){
  if(ac){if(ac.state==='suspended')ac.resume();return}
  if(!window.AudioContext||!window.AudioContext.prototype.createStereoPanner)return
@@ -94,17 +318,19 @@ function audio(){
  for(let j=0;j<a.length;j++)a[j]=random()*2-1
  for(let [freq,v,q] of [[380,.24,.55],[5700,.037,3],[130,.38,2]]){
  let s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=hiss;s.loop=true;f.type='bandpass';f.frequency.value=freq;f.Q.value=q;g.gain.value=v;s.connect(f).connect(g).connect(master);s.start()}
+ soundscape()
  setInterval(()=>{
- if(muted||document.hidden)return
+ if(document.hidden)return
+ mixScene()
+ if(muted)return
  beat++;if(beat%12===1){let pan=random()*1.8-.9,h=1400+random()*1100;for(let i=0;i<3;i++)note(h+i*230,i===2?h*.72:h*1.35,.056,.24,i*.17,'sine',pan)}
  if(beat%5===2)for(let i=0;i<4;i++)note(4620,4740,.009,.065,i*.09,'sine',-.6)
  if(mode!=='play')return
  let tense=state==='hang'||type==='croc'||type==='fight'
  if(beat%(tense?2:4)===0){note(115,42,.33,.37);note(95,54,.15,.14,.16);noise(195,.27,.25)}
- if(L===0&&beat%4===0){
- const approach=1-min(1,abs(s-13)/12)
- noise(1250,.09+.28*approach,2.15,0,.47)
- noise(290,.15+.5*approach,1.92,0,.72)
+ if(beat%7===0&&type==='croc'){
+   const source=objects[idx*2]?.p
+   if(source)noise(385,.37,.71,0,1.6,clamp((source.position.x-x)*.44,-1,1))
  }
  if(beat%8===0)note([73,82,65,55][beat/8%4|0],55,.09,2.3,0,'triangle')
  },255)
@@ -186,17 +412,46 @@ function landscape(){
 function explorer(){
  const actor=group(world),body=group(actor),torso=group(body)
  const skin=0xc57345,hide=0x502d1d,brass=0xffb93e,hair=0x2d1b17
- actor.body=body;actor.limbs=[];actor.bends=[]
  const segment=(g,color,a,b,w,d)=>stick(g,color,0,a,0,0,b,0,w,d)
+ actor.body=body;actor.limbs=[];actor.bends=[];actor.feet=[]
+ // Separate spine, gaze and hair pivots keep the hips planted.
+ const spine=group(body,0,.91),neck=group(spine,0,.72),head=group(neck,0,-1.63)
+ spine.add(torso);torso.position.y=-.91
+ actor.spine=spine;actor.neck=neck;actor.speed=0;actor.turn=0;actor.land=0;actor.air=false
+ const hairTie=group(neck,0,.2,-.197)
+ actor.hair=hairTie
+ oval(hairTie,hair,0,-.167,-.04,.32,.46,.22)
+ segment(hairTie,brass,-.17,-.235,.225)
+ for(let i=-1;i<2;i++)oval(hairTie,i?hair:0x482317,i*.067,-.327,-.056,.135,.30,.14).rotation.z=i*.18
+ for(let a of [-1,1]){
+   oval(head,skin,a*.191,1.842,0,.079,.145,.12)
+   oval(head,brass,a*.198,1.78,.02,.052,.065,.05)
+   oval(head,0x301914,a*.083,1.876,.213,.054,.052,.035)
+   box(head,hair,a*.087,1.923,.216,.107,.022,.036).rotation.z=a*.2
+   stick(torso,brass,a*.2,1.574,.17,0,1.32,.268,.023)
+ }
+ oval(head,0xac5630,0,1.832,.22,.071,.081,.069)
+ box(head,0x763e2a,0,1.775,.201,.103,.014,.023)
+ mesh(torso,gem,0x10a598,0,1.32,.267,.138,.177,.064)
+ // Coiled climbing rope and utility pouch.
+ for(let k=0;k<3;k++){
+   const geo=new T.TorusGeometry(.148+k*.029,.021,5,15)
+   mesh(torso,geo,k===2?0xc28a42:0xdfaa58,.255,1.147,-.244).scale.y=1.18
+   geo.dispose()
+ }
+ box(torso,hide,.255,1.33,-.255,.075,.182,.094)
+ box(torso,0x78411c,-.247,1.003,-.213,.243,.21,.156)
+ box(torso,0xaa5822,-.247,1.05,-.298,.24,.091,.036)
+ oval(torso,brass,-.247,1.01,-.324,.049,.049,.029)
  oval(torso,skin,0,1.16,0,.54,.65,.42)
  mesh(torso,cone,skin,0,1.29,0,.8,.59,.51).rotation.z=PI
  oval(torso,skin,0,1.49,.01,.9,.33,.47)
  oval(torso,skin,0,1.64,.014,.29,.4,.29)
- oval(torso,skin,0,1.87,.033,.417,.495,.421)
- oval(torso,hair,0,1.956,-.005,.485,.45,.48)
+ oval(head,skin,0,1.87,.033,.417,.495,.421)
+ oval(head,hair,0,1.956,-.005,.485,.45,.48)
  for(let i=-3;i<=3;i++){
    const f=i/3
-   const lock=oval(torso,i%2?hair:0x40251a,.196*f,1.8,-.14+.082*f*f,.15,.58-.13*f*f,.215)
+   const lock=oval(head,i%2?hair:0x40251a,.196*f,1.8,-.14+.082*f*f,.15,.58-.13*f*f,.215)
    lock.rotation.z=.3*f;lock.rotation.x=-.25
  }
  oval(torso,hide,0,.91,0,.69,.42,.49)
@@ -204,7 +459,7 @@ function explorer(){
  mesh(torso,tube,0xf6631b,0,1.059,0,.655,.044,.49).rotation.z=.08
  for(let side of [-1,1]){
    oval(torso,skin,side*.18,1.42,-.082,.45,.425,.33)
-   const upper=group(body,side*.426,1.496,0),arm=group(upper),lower=group(upper,0,-.394,0)
+   const upper=group(spine,side*.426,.586,0),arm=group(upper),lower=group(upper,0,-.394,0)
    const thigh=group(body,side*.158,.909,0),trousers=group(thigh),calf=group(thigh,0,-.436,0)
    actor.limbs.push(upper,thigh);actor.bends.push(lower,calf)
    oval(arm,skin,0,-.045,0,.337,.32,.347)
@@ -220,7 +475,11 @@ function explorer(){
    oval(calf,skin,0,-.116,0,.223,.416,.24)
    segment(calf,hide,-.239,-.434,.192)
    segment(calf,0x995327,-.222,-.265,.22)
-   oval(calf,0x4e2e1b,0,-.41,.067,.253,.18,.394)
+   const ankle=group(calf,0,-.40)
+   actor.feet.push(ankle)
+   oval(ankle,0x4e2e1b,0,-.01,.067,.253,.18,.394)
+   box(ankle,0x281e1a,0,-.067,.061,.223,.052,.341)
+   batch(ankle)
    for(const chunk of [arm,lower,trousers,calf])batch(chunk)
  }
  const strap=box(torso,hide,0,1.34,-.244,.125,.967,.052)
@@ -232,7 +491,7 @@ function explorer(){
    let ribbon=box(actor.sash,i===0?0xe43210:0xb91b0e,-i*.12,-.27,-.08-i*.06,.135,.59-i*.09,.026)
    ribbon.rotation.z=-i*.5
  }
- batch(torso);batch(actor.sash)
+ batch(torso);batch(actor.sash);batch(head);batch(hairTie)
  return actor
 }
 function human(parent,x,s,look){
@@ -250,6 +509,12 @@ function human(parent,x,s,look){
  mesh(b,tube,foe?0x3a2c1c:0xd8320d,0,.99,0,.68,.16,.54)
  p.sash=box(b,foe?0x3a2c1c:0xf14b12,-.39,.9,-.24,.16,.68,.07);p.sash.rotation.z=-.68
  for(let a of [-1,1]){
+ if(jane){
+ oval(b,0x251d15,a*.103,1.8,.234,.061,.078,.043)
+ box(b,hair,a*.11,1.86,.219,.107,.023,.042)
+ oval(b,0xffcd69,a*.217,1.693,.028,.062,.123,.068)
+ stick(b,0x238474,a*.26,1.56,.179,0,1.33,.265,.093)
+ }
  let arm=group(b,a*.425,1.45,0),leg=group(b,a*.177,.84,0)
  p.limbs.push(arm,leg)
  oval(arm,top,0,-.12,0,.315,.42,.32);oval(arm,skin,0,-.4,.046,.235,.48,.24)
@@ -258,46 +523,136 @@ function human(parent,x,s,look){
  mesh(leg,cone,0x512f1c,0,-.16,0,.43,.48,.37).rotation.z=PI
  oval(leg,foe?0x4b5236:skin,0,-.52,0,.236,.62,.26);oval(leg,0x593318,0,-.76,.075,.27,.22,.44)
  }
+ if(jane){
+   oval(b,hair,0,1.81,-.28,.44,.46,.38)
+   mesh(b,gem,0xffcc56,0,1.334,.29,.141,.153,.07)
+   box(b,0x933a2a,0,1.679,.223,.117,.022,.036)
+   for(const part of p.limbs){b.remove(part);batch(part)}
+   b.remove(p.sash);batch(b);b.add(...p.limbs,p.sash)
+ }
  return p
 }
+let fauna=[]
 // Every rescued species gets its own silhouette on top of the shared body.
 const sizes=[.9,.85,.8,1,1.3,.95,.8,.85,1.05,1,.75,.95,1.05,.7,1.05,1.15,.6,1.1,.6,.8,.9,1.15,1,.9,1.3,1.38,.8,1.05,1.3]
-function beast(parent,x,s,n){
+function beast(parent,x,s,n,distant=false){
  let p=group(parent,x,0,s),c=[0xb56b2e,0x93694c,0xf0511d,0xc99a61,0x87919c,0x9e6648,0x875132,0x477e41,0xca8032,0x667078,0x624033,0x885831,0xe7a339,0x8a6443,0xbabcc1,0x402b21,0x996137,0x48454b,0xdd9e43,0xbd4816,0xff7c8a,0x878198,0xbf8838,0x438949,0x5a4532,0x74828a,0xdf4a19,0x30251e,0x423b36][n],g=group(p),is=(...l)=>l.includes(n)
  let bird=is(2,10,11,20),ele=is(4,25),cat=is(12,14,22,27),pale=0xf3ead2,ink=0x24170e
  g.scale.setScalar(sizes[n]);if(n===7)g.scale.y*=.72;if(n===20)g.position.y=.55
- oval(g,c,0,.58,0,.96,.9,1.14);oval(g,c,0,1,-.42,.91,.87,.78)
- oval(g,n===2?0xff9a1c:bird?0xffbc23:0xe8b27c,0,.89,-.73,n===21?.86:.53,n===21?.5:.31,bird?(n===2?.95:.63):n===21?.5:.29)
- for(let a of [-1,1]){
- oval(g,ink,a*.19,1.1,-.766,.113,.142,.105)
- if(is(9,10,26)||cat)mesh(g,cone,n===26?pale:c,a*.34,1.48,-.34,.3,.46,.2)
- else if(!bird&&!is(1,7,23))oval(g,n===18?pale:c,a*(n===18?.5:.4),1.2,-.36,ele?.79:is(16,18)?.38:n===21?.18:.26,ele?.95:is(16)?.45:.35,.24)
- if(bird)oval(g,c,a*.45,.68,0,.34,.63,1.2)
- if(is(3,8))stick(g,0xe0c99d,a*.25,1.21,-.34,a*.39,1.82,-.23,.105,true)
- if(n===8)for(let k of [.35,.7])stick(g,0xe0c99d,a*(.25+.14*k),1.21+.61*k,-.32,a*(.5+.2*k),1.5+.6*k,-.5,.07,true)
- if(n===24)stick(g,0x3b3129,a*.28,1.3,-.34,a*.95,1.62,-.3,.17,true)
- if(n===25)stick(g,pale,a*.2,.82,-.78,a*.3,.42,-1.1,.09,true)
- for(let z of [-.28,.28])oval(g,c,a*.26,.25,z,bird?.09:.29,.55,bird?.09:.29)
- if(is(0,5,19,28)){let r=n===28?.38:.25;stick(g,c,a*.46,1,-.12,a*.8,.1,-.34,r);oval(g,n===5?pale:ink,a*.8,.1,-.36,r*.9,.22,r*.9)}
- if(cat&&n!==27)for(let j=0;j<4;j++)oval(g,n===14?0x4d5157:0x2a1c12,a*(.45-.1*(j%2)),.62+.22*(j%2),-.3+j*.22,.14,.16,.16)
- if(n===16){oval(g,0xffd23a,a*.21,1.12,-.76,.3,.3,.12);oval(g,ink,a*.21,1.12,-.81,.13,.13,.06)}
- if(n===20)stick(g,0xff9aa5,a*.14,.3,0,a*.14,-.55/sizes[n],0,.07)
- if(n===23)oval(g,c,a*.66,.36,-.2,.7,.12,.42)
+ const primate=is(0,5,16,18,19,28),bones=[],legs=[],wings=[]
+ // Author the meshes in a shared coordinate system, then bake each rigid part around its joint.
+ function pivot(X,Y,Z){
+   const part=group(g,X,Y,Z),shape=group(part,-X,-Y,-Z)
+   bones.push(shape);shape.joint=part
+   return shape
  }
- if(ele)stick(g,c,0,.97,-.85,.08,.33,-1.02,.24)
+ const body=pivot(0,.4,0),face=pivot(0,.91,-.25),eyes=pivot(0,1.1,-.8),tail=pivot(0,.58,.439)
+ let snout
+ oval(body,c,0,.58,0,ele?1.15:.96,.9,cat||ele?1.38:1.14);if(n!==20)oval(face,c,0,1,-.42,.91,.87,.78)
+ if(n!==20&&!ele)oval(face,n===2?0xff9a1c:bird?0xffbc23:0xe8b27c,0,.89,-.73,n===21?.86:.53,n===21?.5:.31,bird?(n===2?.95:.63):n===21?.5:.29)
+ for(let a of [-1,1]){
+ if(n!==20){
+   if(primate||is(9,26,6,13,15))oval(face,n===5?0x482d1d:n===28?0x30261f:pale,a*.19,1.087,-.695,.34,.347,.209)
+   if(n!==16){
+     oval(eyes,ink,a*.19,1.1,-.798,.112,.139,.089)
+     oval(eyes,0xfff9df,a*.18,1.132,-.841,.036,.041,.031)
+   }
+   if(!bird&&!ele&&!is(17,7,23,1)){
+     oval(face,n===28?0x593f35:0xffdaae,a*.102,.905,-.813,.267,.216,.19)
+     if(cat||is(6,9,26))for(let m=0;m<3;m++)stick(face,pale,a*.164,.92,-.869,a*.49,.97-m*.073,-.884,.013)
+   }
+ }
+ if(is(9,10,26)||cat){
+   mesh(face,cone,n===26?pale:c,a*.298,1.398,-.36,.356,.34,.24).rotation.z=-a*.27
+   mesh(face,cone,n===26?0x652a1c:0x944c3c,a*.302,1.389,-.438,.21,.236,.132).rotation.z=-a*.27
+ }
+ else if(!bird&&!is(1,7,23))oval(face,n===18?pale:c,a*(n===18?.5:.4),1.2,-.36,ele?.79:is(16,18)?.38:n===21?.18:.26,ele?.95:is(16)?.45:.35,.24)
+ if(bird){
+   const wing=pivot(a*.35,.82,0)
+   wings.push(wing)
+   oval(wing,n===11?0x543221:n===10?0x3d1f16:c,a*.55,.68,0,.34,.63,1.15)
+   for(let j=0;j<6;j++)oval(wing,n===20?0x25201e:n===2?0x292325:0x46271b,a*(.53+.042*j),.57-j*.034,.52-j*.134,.16,.22,.88).rotation.x=.32
+ }
+ if(is(3,8))stick(face,0xe0c99d,a*.25,1.21,-.34,a*.39,1.82,-.23,.105,true)
+ if(n===8)for(let k of [.35,.7])stick(face,0xe0c99d,a*(.25+.14*k),1.21+.61*k,-.32,a*(.5+.2*k),1.5+.6*k,-.5,.07,true)
+ if(n===24)stick(face,0x3b3129,a*.28,1.3,-.34,a*.95,1.62,-.3,.17,true)
+ if(n===25)stick(face,pale,a*.2,.82,-.78,a*.3,.42,-1.1,.09,true)
+ for(const z of [-.28,.28]){
+   if((bird||primate)&&z<0||n===23)continue
+   const leg=pivot(a*(bird?.16:.26),.46,z)
+   legs.push([leg,a*(z<0?-1:1)])
+   const ankle=bird?a*.16:a*.26,coat=n===26?0x41271d:c
+   const toe=n===20?-.55/sizes[n]:0
+   stick(leg,bird?0xf59b55:coat,ankle,.47,z,ankle,toe+.09,z-.08,bird?.072:ele?.326:.21)
+   if(!bird)oval(leg,coat,ankle,.32,z,.31,.46,.32)
+   oval(leg,bird?0xe6853a:is(3,8,24)?ink:ele?0x74737b:coat,ankle,toe+.096,z-.134,bird?.13:.29,.174,.38)
+   if(!bird&&!is(3,8,24))for(let k=-1;k<=1;k++)oval(leg,ele?pale:0x583924,ankle+k*.069,toe+.071,z-.28,.064,.068,.075)
+ }
+ if(primate){
+   const arm=pivot(a*.378,.957,-.12)
+   legs.push([arm,-a])
+   const r=n===28?.39:is(16,18)?.15:.254
+   stick(arm,c,a*.38,.96,-.12,a*.63,.53,-.25,r)
+   oval(arm,c,a*.59,.62,-.21,r*1.27,.52,r*1.24)
+   stick(arm,c,a*.63,.54,-.25,a*.67,.14,-.39,r)
+   oval(arm,n===5?pale:ink,a*.67,.124,-.44,r,.20,r*1.22)
+ }
+ if(cat&&n!==27)for(let j=0;j<4;j++)oval(body,n===14?0x4d5157:0x2a1c12,a*(.45-.1*(j%2)),.62+.22*(j%2),-.3+j*.22,.14,.16,.16)
+ if(n===16){oval(face,0xffd23a,a*.21,1.12,-.76,.3,.3,.12);oval(eyes,ink,a*.21,1.12,-.836,.155,.155,.077);oval(eyes,pale,a*.19,1.161,-.88,.056,.056,.026)}
+
+ if(n===23){
+   const fin=pivot(a*.38,.38,-.22);wings.push(fin)
+   oval(fin,c,a*.66,.36,-.2,.7,.12,.42)
+   oval(body,c,a*.364,.19,.53,.39,.16,.52)
+ }
+ }
+ if(ele||n===17){
+   snout=pivot(0,.968,-.84)
+   for(let j=0;j<(ele?8:4);j++)oval(snout,c,0,.96-.09*j,-.87-.03*j-.018*(j-4)**2*.27,.302-j*.017,.25,.24)
+   if(ele)oval(snout,c,0,.316,-1.19,.175,.16,.206)
+ }
  // Tails: long for cats and small monkeys, bushy for wolf and red panda, thick for the swimmers and reptiles.
- if(cat||is(16,18))stick(g,c,0,.7,.5,.3,cat?1.25:.3,1.55,is(16,18)?.09:.17,true)
- if(is(9,14,26))for(let j=0;j<4;j++)oval(g,n===26&&j%2?0x5a2412:j===3?pale:c,0,.72+j*.06,.62+j*.24,.42-j*.04,.42-j*.04,.4)
- if(is(1,6,7))stick(g,c,0,.45,.4,0,.14,n===6?1.55:2,.85,true)
- if(n===1)for(let j=0;j<7;j++)mesh(g,gem,0x6b4a35,0,1.04-abs(j-2)*.05,-.42+j*.2,.62,.3,.3)
- if(n===2)oval(g,0xffd13d,0,1.14,-.78,.2,.24,.56)
- if(n===11)oval(g,pale,0,1.27,-.4,.72,.4,.66)
- if(n===15)oval(g,0xf2c46a,0,.72,-.52,.52,.2,.2)
- if(n===17){stick(g,c,0,.95,-.8,0,.58,-1.02,.22);oval(g,pale,0,.68,.2,1,.88,.8)}
- if(n===20){stick(g,c,0,1.1,-.45,0,1.6,-.62,.2);oval(g,c,0,1.66,-.66,.4,.38,.42);oval(g,ink,0,1.55,-.93,.16,.2,.32)}
- if(n===23)oval(g,0x2f6e3c,0,.78,.06,1.3,.6,1.42)
- if(n===28)oval(g,0xb9bcc0,0,.88,.28,.8,.5,.7)
- batch(p);return p
+ if(cat&&n!==14||is(16,18))stick(tail,c,0,.7,.5,.3,cat?1.25:.3,1.55,is(16,18)?.09:.17,true)
+ if(is(9,14,26))for(let j=0;j<4;j++)oval(tail,n===26&&j%2?0x5a2412:j===3?pale:c,0,.72+j*.06,.62+j*.24,.42-j*.04,.42-j*.04,.4)
+ if(is(1,6,7))stick(tail,c,0,.45,.4,0,.14,n===6?1.55:2,.85,true)
+ if(n===1)for(let j=0;j<6;j++)for(let k=-2;k<=2;k++){
+ const part=j>3?tail:body
+ mesh(part,gem,(j+k)%2?0xb48856:0x734937,k*.174,1.037-abs(j-1)*.089-k*k*.039,-.27+j*.208,.31,.233,.429)
+ }
+ if(n===2)oval(face,0xffd13d,0,1.14,-.78,.2,.24,.56)
+ if(n===11)oval(face,pale,0,1.27,-.4,.72,.4,.66)
+ if(n===15)oval(body,0xf2c46a,0,.72,-.52,.52,.2,.2)
+ if(n===17){oval(body,pale,0,.68,.2,1,.88,.8)}
+ if(n===20){stick(face,c,0,1.1,-.45,0,1.6,-.62,.2);oval(face,c,0,1.66,-.66,.4,.38,.42);for(const a of [-1,1])oval(face,ink,a*.128,1.71,-.79,.061,.064,.056);oval(face,ink,0,1.55,-.93,.16,.2,.32);oval(face,0xfb89a2,0,.8,-.36,.3,.39,.38)}
+ if(n===23)oval(body,0x2f6e3c,0,.78,.06,1.3,.6,1.42)
+ if(n===28)oval(body,0xb9bcc0,0,.88,.28,.8,.5,.7)
+
+ if(!bird&&!ele&&!is(17,23,7,1))oval(face,cat?0x573126:ink,0,.994,-.886,.176,.123,.096)
+ if(n===23)for(let j=0;j<6;j++)oval(body,0x846732,.359*cos(j*PI/3),1.005,.39*sin(j*PI/3),.35,.1,.366)
+ if(n===7)for(let i=0;i<9;i++)mesh(body,gem,0xb2bc47,0,1.063-i*.026,-.28+i*.122,.166,.19,.21)
+ if(n===6)oval(body,pale,0,.56,-.39,.65,.51,.373)
+ if(n===8||n===13)for(let j=0;j<7;j++)for(let a of [-1,1])oval(body,pale,a*.405,.79+.059*sin(j*2),-.26+j*.09,.078,.065,.08)
+ if(n===26)for(let a of [-1,1])oval(face,pale,a*.297,1.053,-.652,.227,.38,.18).rotation.z=a*.61
+ if(distant){batch(p);return p}
+ for(let part of bones)batch(part)
+ face.joint.attach(eyes.joint)
+ if(snout)face.joint.attach(snout.joint)
+ p.species=n
+ p.pose=(time,move=0)=>{
+   const u=time+n*.63,cycle=sin(time*(bird?12:ele?6:10))
+   const breath=sin(u*3.6),look=sin(u*1.6)*sin(u*.69)
+   g.position.y=(n===20?.55:0)+.015*(1+breath)+move*abs(cycle)*(bird?.092:.069)
+   body.joint.scale.y=1+breath*.027
+   face.joint.rotation.y=.36*look
+   face.joint.rotation.x=.064*breath+(n===9?.29*Math.max(0,sin(u*1.7))**6:.025)+move*.093*cycle
+   eyes.joint.scale.y=1-.94*Math.max(0,cos(u*2.1))**92
+   if(snout)snout.joint.rotation.x=.24*sin(u*2.8)+.42*move
+   tail.joint.rotation.y=(cat?.62:.33)*sin(u*3.2)
+   tail.joint.rotation.x=.123*sin(u*3.8)
+   for(const [leg,sign] of legs)leg.joint.rotation.x=sign*(move*.59*cycle+(primate?.16:.038)*breath)
+   wings.forEach((wing,j)=>wing.joint.rotation.z=(j?1:-1)*(.078+.072*breath+move*(.84+.72*cycle)))
+ }
+ fauna.push(p);p.pose(0);return p
 }
 // A short synthesized call for each rescued animal.
 function voice(n){
@@ -312,12 +667,34 @@ function voice(n){
  else if(is(3,8))for(let i=0;i<2;i++)note(520,430,.14,.34,d+i*.4,'square')
  else for(let i=0;i<3;i++)note(1100,1500,.13,.1,d+i*.12)
 }
+function groundShadow(parent,X,Z,w,d){
+ const mat=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,
+   vertexShader:'varying vec2 q; void main(){q=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+   fragmentShader:'varying vec2 q;void main(){gl_FragColor=vec4(.011,.034,.017,.68*(1.-smoothstep(.09,1.,dot(q,q))));}'})
+ const geo=new T.PlaneGeometry(w,d),o=new T.Mesh(geo,mat)
+ o.rotation.x=-PI/2;pos(o,X,.062,Z);parent.add(o)
+ garbage.push(geo,mat)
+ return o
+}
 function cageBuild(){
  cage=group(world,0,0,end+4.4);door=group(cage,0,0,-1.22)
  for(let a of [-1,1])for(let b of [-1,1])box(cage,0x522f1c,a*1.35,1.35,b*1.2,.21,2.7,.21)
  for(let h of [.12,2.5])box(cage,0x92512a,0,h,0,3,.22,2.8)
  for(let i=-3;i<=3;i++){box(door,0x3b3022,i*.36,1.3,0,.08,2.4,.09);for(let a of [-1,1])box(cage,0x3b3022,a*1.34,1.3,i*.34,.1,2.5,.1)}
- box(door,0xd69124,0,1.3,0,.45,.51,.17)
+ for(const a of [-1,1]){
+   for(const y of [.33,2.29]){
+     box(cage,0x594128,a*1.35,y,-1.21,.28,.17,.267)
+     oval(cage,0xf2b24d,a*1.35,y,-1.35,.079,.079,.048)
+   }
+   for(let j=-1;j<=1;j++)box(cage,0xb27136,a*.74,2.64,j*.92,1.43,.078,.877)
+   stick(door,0xdca445,.97+a*.124,1.46,-.034,.97+a*.124,1.69,-.034,.057)
+ }
+ box(door,0xffc055,.97,1.69,-.034,.304,.057,.057)
+ box(door,0xdc8623,.97,1.28,-.034,.43,.42,.17)
+ box(door,0xfbbb40,.97,1.28,-.13,.34,.33,.034)
+ oval(door,0x40251d,.97,1.32,-.174,.12,.131,.031)
+ box(door,0x40251d,.97,1.24,-.174,.054,.09,.036)
+ cage.remove(door);batch(cage);batch(door);cage.add(door)
  captive=L===29?human(cage,0,0,true):beast(cage,0,0,L)
  if(L===29)captive.rotation.y=PI
  marker=group(cage,0,3.6,0)
@@ -377,6 +754,22 @@ addEventListener('keydown',e=>{
  // Leave browser shortcuts (reload, dev tools, tab switching) alone.
  if(e.ctrlKey||e.metaKey||e.altKey)return
  let k=inputCode(e),playKey=gameKeys.has(k)
+ if(mode==='intro'||mode==='epilogue'){
+   if(playKey||k==='Enter'||k==='Escape'){
+     e.preventDefault()
+     if(!e.repeat){
+       const wasIntro=mode==='intro'
+       endScene()
+       if(wasIntro&&['KeyA','KeyD','KeyW','KeyS','ShiftLeft'].includes(k))down(k)
+     }
+   }
+   return
+ }
+ if(mode==='gallery'&&$('modal').hidden){
+   if(k==='Escape')closeGallery()
+   if(k==='KeyA'||k==='KeyD')angle+=k==='KeyA'?-.23:.23
+   return
+ }
  if(playKey&&!e.repeat)touch=false
  if(mode==='play'&&playKey)e.preventDefault()
  if(e.repeat&&keys.has(k))return
@@ -416,6 +809,9 @@ function croc(z,i){
  box(jaw,green,0,.09,-.37,1.24,.27,1.48)
  for(let a of [-1,1]){
  oval(jaw,0x719433,a*.42,.29,.1,.42,.37,.46);oval(jaw,0xffca14,a*.42,.33,-.069,.19,.18,.14)
+ oval(jaw,0x141c12,a*.42,.337,-.129,.068,.142,.057)
+ oval(jaw,0x213618,a*.268,.224,-.972,.122,.047,.137)
+ for(let j=0;j<4;j++)oval(jaw,0x799337,a*.594,.104,-.84+j*.27,.122,.143,.162)
  for(let j=0;j<5;j++)mesh(p,cone,0xfff6c1,a*.5,.24,.5-j*.26,.094,.29,.112)
  for(let j=0;j<6;j++)mesh(p,gem,green,a*.24,.15,.87+j*.32,.32,.32,.4)
  }
@@ -435,6 +831,14 @@ function ape(i){
  oval(arm,0xb85215,0,-.44,0,.73,1.56,.81);oval(arm,0x482416,0,-1.11,-.16,.52,.61,.7)
  oval(p,0x5c2c16,a*.41,.41,0,.54,.95,.72);oval(p,0xffcb4c,a*.2,2.12,-1.02,.11,.11,.1)
  }
+ for(let side of [-1,1]){
+   oval(p,0x321709,side*.196,2.123,-1.079,.062,.081,.058)
+   oval(p,0x341a12,side*.098,1.938,-1.16,.069,.048,.043)
+   oval(p,0x3a1f19,side*.198,2.227,-.998,.41,.118,.207).rotation.z=side*.17
+   for(let i=0;i<5;i++)oval(p,i%2?0xb94c14:0x983612,side*(.533+i*.049),2.129-i*.146,-.54,.243,.61,.332).rotation.z=side*.27
+ }
+ p.remove(...p.arms);batch(p)
+ for(const arm of p.arms){batch(arm);p.add(arm)}
  p.hp=2;hpTotal+=p.hp;objects.push(p)
 }
 // At stage 20 the poachers guard the captured orangutan.
@@ -476,7 +880,7 @@ function build(){
  if(L===11||L===27){objects.push(box(world,0xb54919,0,1.42,7,L===27?2.5:1.5,L===27?2.6:.4,.64))}
  }else if(type==='croc'){
  for(let i=0;i<goal;i++){let z=4+(i+1)*3;croc(z,0);croc(z,1)}
- for(let side of [-1,1])for(let j=0;j<4;j++){let z=5+j*(end-6)/4,p=beast(world,side*4.5,z,9);p.position.y=-.1;p.rotation.y=side*1.7
+ for(let side of [-1,1])for(let j=0;j<4;j++){let z=5+j*(end-6)/4,p=beast(world,side*4.5,z,9,true);p.position.y=-.1;p.rotation.y=side*1.7
  oval(land,0x485c36,side*4.7,-1.06,z,2.5,2.15,2.9);fern(side*5.3,-.12,z+.5,.71,5)
  }
  glowPad(0,3.5,7)
@@ -497,7 +901,10 @@ function build(){
  for(let i=-2;i<3;i++)stick(target,0xb57534,i*.65,-.18,-1.4,i*.65,-.18,1.4,.67)
  for(let i=0;i<5;i++){let a=(i%2?-1:1)*1.5;objects.push(oval(world,0x464139,a,-.39,8+i*4,3.35,2,2.35))}
  }else if(type==='swim'){
- for(let i=0;i<3;i++){let a=i%2?2:-2;let p=mesh(world,tube,gold,a,-.84,8+i*5,2.3,.1,2.3);objects.push(p)}
+ for(let i=0;i<3;i++){let a=i%2?2:-2;let g=new T.TorusGeometry(1.13,.067,6,32)
+   garbage.push(g)
+   const p=mesh(world,g,gold,a,-.84,8+i*5)
+   p.rotation.x=-PI/2;objects.push(p)}
  }else if(type==='bounce'){
  for(let i=0;i<4;i++){let a=i%2?1.4:-1.4;let p=box(world,0x97a53c,a,-.1,6+i*3.6,3,.28,2.2);objects.push(p)}
  }else{
@@ -518,19 +925,29 @@ function build(){
  if(L===29&&phase===1){let wolf=beast(world,-2.3,end+.8,9);wolf.rotation.y=1;objects[0].friend=wolf}
  if(L===28){let p=beast(world,-2.8,2,19);p.scale.setScalar(1.7);p.rotation.y=-1.75;objects[0].friend=p;stick(land,0xa06a27,-2.8,1.5,2,0,8.85,9,.12)}
 }
-function start(n,part=0){
+function setupRenderer(){
  if(!renderer){
  try{renderer=new T.WebGLRenderer({canvas:$('view'),antialias:true,alpha:false,powerPreference:'high-performance'});let gl=renderer.getContext(),ext=gl.getExtension('WEBGL_debug_renderer_info');software=ext&&/swiftshader|llvmpipe/i.test(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL));cam=new T.PerspectiveCamera(55,1,.08,115);resize()}
- catch{notice('3D 화면을 열 수 없습니다. WebGL 2가 활성화된 브라우저를 사용해 주세요.');return}
+ catch{renderer=null;notice('3D 화면을 열 수 없습니다. WebGL 2가 활성화된 브라우저를 사용해 주세요.');return}
  }
+ return true
+}
+function disposeScene(){
  garbage.forEach(g=>g.dispose());garbage=[]
+ forest=world=hero=shadow=exhibit=cage=captive=door=marker=water=mist=sun=land=fire=null
+ fauna=[];objects=[];plats=[];target=null;hop=null
+}
+function start(n,part=0){
+ if(!setupRenderer())return
+ disposeScene()
+ nextStorm=1.64;bolt=-10;rumble=-1
  urgent=false;if(!part)clock=0
  L=n;phase=part;current=L;unlocked=max(unlocked,L/5|0);save()
  type=L===29?['rope','croc','cliff','echo'][phase]:levels[L][2]
  goal=type==='rope'?([1,5,14,22,28,29].includes(L)?[1,2,2,3,3,2][[1,5,14,22,28,29].indexOf(L)]:1):type==='croc'?(L===7?3:L===24?8:6):type==='fight'?(L===15?1:L===17?2:3):0
  end=({rope:4+10*goal,croc:4+3*(goal+1),cliff:11.4,run:22.2,stealth:22.2,raft:27,swim:23,bounce:19,log:15})[type]||16
  state='walk';x=y=v=vy=t=st=anim=run=flash=0;life=3;timer=0;s=type==='cliff'?2.6:0;hint='';mood='';hop=null
- landscape();build();cageBuild();batch(land)
+ fauna=[];landscape();build();cageBuild();batch(land)
  hero=explorer()
  shadow=mesh(world,tube,new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{lift:{value:0}},
   vertexShader:'varying vec2 q; void main(){ q=position.xz*2.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
@@ -568,12 +985,23 @@ function win(){
  $('prompt').classList.remove('now');$('jumpNow').hidden=true;mode='rescue';change('rescue');chord();if(L<29)voice(L);keys.clear();$('prompt').textContent=levels[L][1]+' 구출 성공!　'+rate(n)+'　'+clock.toFixed(1)+'초'
 }
 function success(dt){
- door.position.y=min(2.6,st*3.5);marker.visible=false;captive.position.z=max(0,st-.65)*2.45;captive.position.x=sin(st*2)*.6
+ door.position.y=min(2.6,st*3.5);marker.visible=false
+ const out=ease((st-.47)/1.42),dir=x>0?-1:1
+ captive.position.z=out*3.12
+ captive.position.x=dir*1.22*ease((out-.29)/.71)
+ if(L===29){
+   captive.rotation.y=PI+.21*out
+   captive.limbs.forEach((leg,j)=>leg.rotation.x=sin(st*9)*.54*(j===1||j===2?1:-1))
+ }else{
+   captive.rotation.y=dir*.58*sin(out*PI)
+   if([2,10,11,20].includes(L))captive.position.y=out*(L===20?.64:1.24)
+ }
  if(st>2){
  mode='won'
- if(L===29){complete=true;save();modal('THE END','밀림에 돌아온 평화','<p>야생동물 29마리와 제인을 모두 구했습니다.　★ '+stars.reduce((a,b)=>a+b,0)+' / 90<br>두 사람은 수송선을 멈추고 숲으로 돌아갑니다.</p>',[['챕터 다시 보기',()=>{menu();chapterList()}],['동물 도감',()=>{menu();album()}],['메인 화면',menu]]);return}
+ if(L===29){farewell();return}
  if(L%5===4){
- modal('CHAPTER COMPLETE','챕터 '+num((L+1)/5)+' 완료','<p>'+['코끼리 우리 아래에서 강 하류로 이어지는 수송 지도를 찾았습니다.','늑대가 무리로 돌아가자 숨겨진 동굴이 드러납니다.','폭포 너머로 제인을 태운 승강기가 사라집니다.','밀렵꾼 우두머리가 달아나자 새끼 오랑우탄이 무리의 품으로 돌아갑니다.','수송 명부 끝에 제인의 이름과 감시탑의 번호가 적혀 있습니다.'][(L-4)/5]+'<br>이번 챕터　★ '+stars.slice(L-4,L+1).reduce((a,b)=>a+b,0)+' / 15</p>',[['다음 챕터 시작',()=>start(L+1)],['메인 화면',menu]])}
+ modal('CHAPTER COMPLETE','챕터 '+num((L+1)/5)+' 완료','<p>'+['코끼리 우리 아래에서 강 하류로 이어지는 수송 지도를 찾았습니다.','늑대가 무리로 돌아가자 숨겨진 동굴이 드러납니다.','폭포 너머로 제인을 태운 승강기가 사라집니다.','밀렵꾼 우두머리가 달아나자 새끼 오랑우탄이 무리의 품으로 돌아갑니다.','수송 명부 끝에 제인의 이름과 감시탑의 번호가 적혀 있습니다.'][(L-4)/5]+'<br>이번 챕터　★ '+stars.slice(L-4,L+1).reduce((a,b)=>a+b,0)+' / 15</p>',[['다음 챕터 시작',()=>enterStage(L+1)],['메인 화면',menu]])}
+ else if(L===28)enterStage(29)
  else start(L+1)
  }}
 function leap(X,Z,duration,height,done,Y=0){hop={X,Z,duration,height,done,Y,x,s,y};change('hop');noise(750,.18,.31);note(160,320,.065,.15)}
@@ -668,7 +1096,14 @@ function fight(dt){
  if(!enemy.hp){enemy.visible=false;idx++;if(!objects[idx])msg(L===19?'밀렵꾼들이 달아났습니다!':'오랑우탄이 길을 열어 줍니다!')}
  }
  if(timer>2.8){timer=0;guard=0}
- for(let a of enemy.arms)a.rotation.x=timer>1.78?.27:timer>.78?2.27:0
+ const lift=ease((timer-.63)/.45),recover=ease((timer-1.69)/.25)
+ for(const [i,arm] of enemy.arms.entries()){
+   const sign=i?1:-1
+   arm.rotation.x=.14+lift*2.19-recover*2.05+sign*.103*sin(t*4)
+   arm.rotation.z=sign*(.061+.34*lift*(1-recover))
+ }
+ enemy.rotation.x=(L===19?-1:1)*(.095*lift-.19*recover+.16*max(0,lock/.34))
+ enemy.position.y=.026*(1+sin(t*5))
  hint=timer<1.02?'팔을 들어 올리면 회피 준비':timer<1.78?'Space　지금 회피!':guard>-.95?'J　반격!':'다음 기회를 노리세요'
  }
  if(objects[idx])mood='♥ '.repeat(life)+'　상대 '+(idx+1)+' / '+goal+'　'+'◆'.repeat(objects[idx].hp)
@@ -764,7 +1199,13 @@ function course(dt,dx,dz){
  }
  if(type==='swim'&&s>4&&s<end){
  y=-1.96+.14*sin(t*4);timer+=dt;hint='황금 원 안에서 E 로 숨을 채우세요';mood='숨　'+max(0,4-timer).toFixed(1)
- if(act()&&objects.some(p=>Math.hypot(x-p.position.x,s+p.position.z)<1.35)){timer=0;splash();y=-1.1}
+ const air=objects.find(p=>Math.hypot(x-p.position.x,s+p.position.z)<1.35)
+ for(const ring of objects){
+   ring.position.y=-.81+.054*sin(t*4+ring.position.z)
+   ring.material=ring===air?glow:gold
+ }
+ if(air)hint='E　지금 숨 쉬기!'
+ if(act()&&air){timer=0;splash();y=-1.1}
  if(timer>=4)fail('숨이 다했습니다.','wet')
  }
  if(type==='bounce'&&state==='walk'&&s<end){
@@ -799,7 +1240,7 @@ function step(dt){
  if(type==='fight'&&objects[idx])s=min(s,6.9)
  }
  moving=!!(dz||dx);y=0
- if(moving&&!(type==='log'&&travel)){let old=anim;anim+=dt*speed*2.3;if(Math.floor(old/PI)!==Math.floor(anim/PI))noise(320,.22,.11)}
+ if(moving&&!(type==='log'&&travel)){let old=anim;anim+=dt*speed*2.3;if(Math.floor(old/PI)!==Math.floor(anim/PI))noise(type==="swim"?680:320,.23,.15,0,1,cos(anim)*.32)}
  if(type==='log'){
  // Keep forward and sideways control in flight. Only the landing tests balance.
  if(!travel && (jumpBuffer>0 || jump() || (act() && !nearCage())))takeOff()
@@ -827,40 +1268,93 @@ function step(dt){
  urgent=now;$('prompt').classList.toggle('now',now)
  if(type==='log')$('jumpNow').classList.toggle('ready',now)
  $('prompt').hidden=!hint;$('meter').textContent=mood
- hero.moving=moving;hero.rotation.y=dx&&state==='walk'?-dx*.52:0
+ hero.moving=moving
+}
+// Angles are local to the parent joint. Feet point toward -Z.
+function animateExplorer(dt,time){
+ const h=hero,b=h.body,sp=h.spine
+ const swing=state==='swing',hang=state==='hang',wet=type==='swim'&&s>4&&s<end
+ const jump=state==='hop'||!!vy||(type==='log'&&travel>0)
+ const balance=type==='log'&&s>4&&s<end&&!jump
+ const sprint=key('ShiftLeft'),fight=type==='fight'&&objects[idx]&&s<end
+ const aim=dx=>1-Math.exp(-dt*dx)
+ if(h.air&&!jump&&state==='walk')h.land=1
+ h.air=jump;h.land*=Math.exp(-dt*10)
+ h.speed+=((h.moving&&mode==='play'&&state==='walk'&&!jump?1:0)-h.speed)*aim(13)
+ const direction=key('KeyS')?-1:1
+ const stride=sin(anim)*h.speed*direction,breath=sin(time*2.7)
+ const crouch=guard>0?min(1,guard*8):0,hit=sin(clamp(lock/.34,0,1)*PI)
+ const drift=swing?sin(objects[idx].p.rotation.x)*.5:0
+ const landing=h.land*.21
+ const side=+key('KeyD')-key('KeyA')
+ const turn=mode==='rescue'?.8:state==='walk'?-side*.57:0
+ h.turn+=(turn-h.turn)*aim(11);h.rotation.y=h.turn
+ b.position.y=abs(stride)*.066+breath*.009-crouch*.45-landing-(hang?.29:0)+(wet?.52:0)
+ b.rotation.z=state==='hit'?min(st*2,1.45):crouch*.57+(balance?-x*.48:stride*.048)
+ b.rotation.x=state==='fall'?-.68:wet?-1.18:drift*.45
+ sp.rotation.x=wet?-.07:hang||swing?0:-.012+breath*.024-h.speed*(sprint?.34:.16)-landing*.82-crouch*.41-hit*.22
+ sp.rotation.y=.19*stride-.64*hit
+ h.neck.rotation.y=-sp.rotation.y*.79-.5*h.turn+(1-h.speed)*.16*sin(time*1.78)
+ h.neck.rotation.x=-sp.rotation.x*.53+(wet?.82:hang?.4:-.05)+.042*sin(time*3.3)
+ h.hair.rotation.x=-.18-.23*h.speed+.096*sin(time*7)+drift
+ h.sash.rotation.z=-.7+.17*sin(time*7)+stride*.21
+ h.sash.rotation.x=-.37-h.speed*.68+sin(time*6)*.09+drift
+ for(let j=0;j<2;j++){
+   const i=j*2,a=j?1:-1,k=-a*stride,beat=time*6+j*PI
+   const arm=h.limbs[i],leg=h.limbs[i+1],elbow=h.bends[i],knee=h.bends[i+1]
+   let reach=-k*(sprint?1.02:.77)-.13,flex=.22+h.speed*(sprint?1.07:.55),spread=.135
+   let thigh=k*(sprint?1.04:.71)+.12+landing*2.15+crouch*.9
+   let bend=.23+max(0,-a*cos(anim))*h.speed*(sprint?1.51:.92)+landing*4.3+crouch*1.6
+   if(balance){reach=-.14-k*.23;spread=1.32+.24*a*sin(time*3);flex=.29}
+   if(fight){reach=.25+hit*(j?1.45:-.77);flex=1.8-hit*(j?1.75:.12);spread=.23}
+   if(jump){reach=j?1.94:-.77;spread=.41;flex=.55;thigh=j?-.42:1.29;bend=j?1.19:.93}
+   if(swing||hang){
+     reach=hang?2.84:3.3+drift*.36;spread=swing?.51:.06;flex=hang?.24:-.29
+     thigh=.29+drift+sin(time*4+j*PI)*.24;bend=.61+drift*.4+.25*a
+   }
+   if(wet){reach=beat;flex=.74;spread=.31+.29*sin(beat);thigh=.37*sin(beat);bend=.52+.44*cos(beat)}
+   if(mode==='rescue'||mode==='epilogue'){reach=j?.56:1.05;flex=.71;spread=.3;thigh=.13;bend=.26}
+   arm.rotation.set(reach,0,spread*a,'ZXY');elbow.rotation.x=flex
+   leg.rotation.x=thigh;knee.rotation.x=-bend
+   h.feet[j].rotation.x=(jump||swing||wet?.51:.79)*(bend-thigh)
+ }
 }
 function render(dt){
  pos(hero,x,y,s)
- let hanging=['hang','swing'].includes(state),jumping=state==='hop'||vy>0||(type==='log'&&travel>0)
- let pace=hero.moving&&!jumping?sin(anim):0,b=hero.body
- b.position.y=abs(pace)*.1+sin(t*3)*.014-(guard>0?.55:0)
- b.rotation.z=state==='hit'?min(st*2,1.45):guard>0?.65:0
- b.rotation.x=state==='fall'?-.68:hero.moving?-.11:0
- hero.sash.rotation.z=-.7+.17*sin(t*7)
- hero.sash.rotation.x=-.27-(hero.moving?.68:.08)+sin(t*6)*.09
- const stride=abs(pace)
- hero.bends.forEach((joint,i)=>{
-   const foot=i%2===1,lead=i<2?pace:-pace
-   joint.rotation.x=foot?(hanging?.32:jumping?.81:.08+max(0,-lead)*.82)
-     :(hanging?-.04:jumping?-.36:-.15-stride*.5)
- })
- hero.limbs.forEach((o,i)=>{o.rotation.x=i%2===0?(hanging?3.12:jumping?1.85:lock>0?1.7:pace*(i===0?-.75:.75)):jumping?(i===1?1.1:-.43):pace*(i===1?.82:-.82);o.rotation.z=i%2?0:(i===0?-1:1)*(type==='log'&&!jumping&&s>4&&s<end?1.35:.12)})
+ animateExplorer(dt,t)
+ if(mode==='rescue'){
+   hero.position.x=x+(x>0?.58:-.58)*ease(st/.65)
+   hero.rotation.y=(x>0?1:-1)*ease(st/1.6)*1.38
+ }
  shadow.material.uniforms.lift.value=max(0,y);pos(shadow,x,.115,s);shadow.visible=state==='walk'&&(s<4||s>end||type==='fight'||type==='log')
+ for(const animal of fauna){
+   const free=animal===captive&&mode==='rescue'
+   animal.pose(t+animal.position.x*.23,free?clamp((st-.54)*3,0,1):type==='stealth'&&animal!==captive?.81:0)
+ }
  marker.rotation.y=t*2;marker.position.y=3.38+sin(t*3)*.22
- forest.clock.value=t;mist.position.y=sin(t)*.34;mist.position.x=sin(t*.6)
+ weather(t);forest.clock.value=t;mist.position.y=sin(t)*.34;mist.position.x=sin(t*.6)
  let top=type==='croc'||type==='raft'||type==='bounce',over=type==='echo'||type==='weight'
  let side=type==='rope'?4.15:type==='cliff'?3:L===0?1.52*min(1,max(0,(end-s)/3)):0
  let cy=top?7.2:over?5.45:L===0?4.2+1.5*min(1,max(0,s/3))*min(1,max(0,(end-s)/3)):4.1,cz=top?5.75:6.2
  let h=state==='fall'?y*.84:type==='log'?0:clamp(y,-.65,3)*.57
  let targetPos=new T.Vector3(x*.73+side,cy+h,-s+cz)
  cam.position.lerp(targetPos,1-Math.exp(-dt*10));cam.lookAt(x*.55,.94+h+(top?-1:type==='rope'&&s<end?1.14:0),-s-(top?2.8:3.42))
+ if(mode==='rescue'&&cinema){
+   const z=-end-4.4,dir=x>0?-1:1
+   const q=ease(st/.65),rise=ease(st/2)
+   const eye=new T.Vector3(dir*(2.4+rise*.61),1.88+rise*.53,z+4.26+rise*2.36)
+   cam.position.lerp(eye,q)
+   cam.lookAt(new T.Vector3(x*.55,.94,-s-3.42).lerp(new T.Vector3(captive.position.x*.78,.94+captive.position.y,z+captive.position.z),q))
+ }
  renderer.render(world,cam)
 }
 let last=0
 function loop(now){
  let dt=min(.08,(now-last)/1000);last=now
+ if(mode==='gallery'){displayAnimal(dt);requestAnimationFrame(loop);return}
+ if(mode==='intro'||mode==='epilogue'){if(!document.hidden)direct(dt);requestAnimationFrame(loop);return}
  if(mode==='menu')fireflies(now*.001)
- if(['play','rescue','death'].includes(mode)){let d=dt*(easy?.8:1);step(d);render(d);edge.clear()}
+ if(['play','rescue','death'].includes(mode)){let d=dt*(easy?.8:1);step(d);if(!['intro','epilogue','won'].includes(mode))render(d);edge.clear()}
  requestAnimationFrame(loop)
 }
 menu();requestAnimationFrame(loop)
