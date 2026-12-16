@@ -1,3 +1,4 @@
+import {makeVine} from './vine.js?v=5.1'
 import {sampleMotion} from './motion.js?v=5.0'
 import * as T from './three.js'
 import {createForest} from './forest.js?v=5.0'
@@ -493,7 +494,7 @@ function explorer(){
  const actor=group(world),body=group(actor),torso=group(body)
  const skin=0xb56842,hide=0x502d1d,brass=0xffb93e,hair=0x2d1b17
  const segment=(g,color,a,b,w,d)=>stick(g,color,0,a,0,0,b,0,w,d)
- actor.body=body;actor.limbs=[];actor.bends=[];actor.feet=[]
+ actor.body=body;actor.limbs=[];actor.bends=[];actor.feet=[];actor.gripOffset=new T.Vector3()
  // Separate spine, gaze and hair pivots keep the hips planted.
  const spine=group(body,0,.91),neck=group(spine,0,.72),head=group(neck,0,-1.63)
  spine.add(torso);torso.position.y=-.91
@@ -1019,6 +1020,12 @@ function poacher(i){
  for(let arm of p.arms)box(arm,0x4a2c17,0,-1.08,.1,.16,.85,.16)
  p.hp=boss?4:2;hpTotal+=p.hp;objects.push(p)
 }
+function curvedWood(points,radius,color){
+ const path=new T.CatmullRomCurve3(points.map(([x,y,s])=>new T.Vector3(x,y,-s)))
+ const g=new T.TubeGeometry(path,32,radius,8,false)
+ mesh(land,g,color,0,0,0)
+ // The geometry is merged into the static terrain during build.
+}
 function build(){
  objects=[];plats=[];route=[];hpTotal=0;idx=0;target=null;sub=0;lock=0;match=0;combo=0;travel=0;guard=0
  if(type==='log'){
@@ -1033,12 +1040,15 @@ function build(){
  }else if(type==='rope'){
  for(let i=0;i<goal;i++){
  let z=4+5+i*10
- stick(land,0x452f18,-8,8.85,z,8,8.85,z,.57)
- let p=group(world,0,8.85,z)
- stick(p,0x76511a,0,0,0,0,-7.38,0,.145)
- for(let j=0;j<7;j++)oval(p,0x67982a,j%2?.17:-.17,-j*.7,0,.51,.23,.32)
- for(let j=0;j<3;j++)mesh(p,tube,gold,0,-7.25+j*.14,0,.25,.084,.25)
- objects.push({p,z})
+ // The swing point sits on a crooked bough over the river.
+ const branch=[[-11,8.1,-.9],[-6.6,9.43,.15],[-3.3,9.1,-.4],[0,8.94,0],[3.4,9.64,.33],[9,9.2,-.48]]
+ curvedWood(branch.map(([x,y,d])=>[x,y,z+d]),.37,0x543d23)
+ curvedWood([[-3.3,9.1,z-.4],[-2.4,9.7,z-.93],[-1.9,10.43,z-2.45]],.123,0x6a4821)
+ for(let k=0;k<5;k++){
+   const dx=k*.22-.49
+   oval(land,k%2?0x496d23:0x749637,dx,8.74-.23*sin(k*2.13),z-.1,.32,.128,.66).rotation.z=k*.8
+ }
+ objects.push(makeVine(T,world,forest,garbage,z,i))
  }glowPad(0,3.45,6)
  }else if(type==='cliff'){
  glowPad(0,3.6,7)
@@ -1091,7 +1101,7 @@ function build(){
  }
  if(L===25){let baby=beast(world,3.84,2.2,4);baby.rotation.y=1.2;objects[0].friend=baby}
  if(L===29&&phase===1){let wolf=beast(world,-2.3,end+.8,9);wolf.rotation.y=1;objects[0].friend=wolf}
- if(L===28){let p=beast(world,-2.8,2,19);p.scale.setScalar(1.7);p.rotation.y=-1.75;objects[0].friend=p;stick(land,0xa06a27,-2.8,1.5,2,0,8.85,9,.12)}
+ if(L===28){let p=beast(world,-2.8,2,19);p.scale.setScalar(1.7);p.rotation.y=-1.75;objects[0].friend=p;curvedWood([[-2.8,1.5,2],[-2.27,2.42,3.38],[-1.04,4.6,6.35],[0,8.85,9]],.052,0x80632a)}
 }
 function setupRenderer(){
  if(!renderer){
@@ -1180,11 +1190,7 @@ function airborne(){
 function vines(dt){
  if(L===28){objects[0].friend.position.y=.13*sin(t*4);if(t<.1)msg('돌아온 오랑우탄이 첫 줄을 당겨 줍니다.')}
  let period=(L===28?3.55:3.22)-(goal-1)*.16
- objects.forEach(({p,z},i)=>{
- let a=.81*cos(2*PI*t/period+i*PI)
- p.rotation.x=a;p.rotation.z=.085*sin(t*2*PI/period)
- let o=objects[i];o.X=-sin(p.rotation.z)*-7.29;o.Z=z+sin(a)*7.29*cos(p.rotation.z);o.Y=8.85-cos(a)*7.29*cos(p.rotation.z)
- })
+ for(const vine of objects)vine.swing(t,period)
  // A swinging player can cross the bank before touching the ground.
  if(state==='hop'){hint='착지 중…';return}
  if(state==='walk'){
@@ -1452,7 +1458,7 @@ function animateExplorer(dt,time){
  const direction=key('KeyS')?-1:1
  const stride=sin(anim)*h.speed*direction,breath=sin(time*2.7)
  const crouch=guard>0?min(1,guard*8):0,hit=sin(clamp(lock/.34,0,1)*PI)
- const drift=swing?sin(objects[idx].p.rotation.x)*.5:0
+ const drift=swing?sin(objects[idx].angle)*.5:0
  const landing=h.land*.21
  // Retarget joint angles only. The controller retains the source of truth for
  // the root position, airtime, balance, collision and release from the vine.
@@ -1473,6 +1479,7 @@ function animateExplorer(dt,time){
  if(jump)sp.rotation.x=motion[8]*.66
  sp.rotation.y=.19*stride-.64*hit
  h.neck.rotation.y=-sp.rotation.y*.79-.5*h.turn+(1-h.speed)*.16*sin(time*1.78)
+ h.neck.rotation.z=0
  h.neck.rotation.x=-sp.rotation.x*.53+(wet?.82:hang?.4:-.05)+.042*sin(time*3.3)
  h.hair.rotation.x=-.18-.23*h.speed+.096*sin(time*7)+drift
  h.sash.rotation.z=-.7+.17*sin(time*7)+stride*.21
@@ -1494,19 +1501,46 @@ function animateExplorer(dt,time){
    if(fight){reach=.25+hit*(j?1.45:-.77);flex=1.8-hit*(j?1.75:.12);spread=.23}
    if(jump){reach=shoulder;spread=.35;flex=elbowAngle;thigh=hip;bend=kneeAngle}
    if(swing||hang){
-     reach=hang?2.84:3.3+drift*.36;spread=swing?.51:.06;flex=hang?.24:-.29
+     if(swing){
+       reach=j?-.23+drift:2.68-.15*drift
+       spread=j?.72+.28*drift:-.62
+       flex=j?.34:.51
+     }else{reach=2.84;spread=.06;flex=.24}
      thigh=hip*.84+drift+.08*a;bend=kneeAngle*.85+.04*a
    }
    if(wet){reach=beat;flex=.74;spread=.31+.29*sin(beat);thigh=.37*sin(beat);bend=.52+.44*cos(beat)}
    if(mode==='rescue'||mode==='epilogue'){reach=j?.56:1.05;flex=.71;spread=.3;thigh=.13;bend=.26}
    arm.rotation.set(reach,0,spread*a,'ZXY');elbow.rotation.x=flex
-   leg.rotation.x=thigh;knee.rotation.x=-bend
+   leg.rotation.set(thigh,0,0);knee.rotation.x=-bend
    h.feet[j].rotation.x=(jump||swing||wet?.51:.79)*(bend-thigh)
  }
+}
+// Keep the closing fingers on the grip while the free arm counterbalances.
+// Adjust only the rendered pose, never the physics root or landing distances.
+const palm=new T.Vector3()
+function rideVine(){
+ const vine=objects[idx]
+ hero.body.rotation.z=-.23+.09*sin(t*3.8)
+ hero.body.rotation.x=.27*sin(vine.angle)-.12
+ hero.spine.rotation.y=-.19
+ hero.neck.rotation.z=.17
+ hero.neck.rotation.y=-.19
+ hero.limbs[1].rotation.z=-.23
+ hero.limbs[3].rotation.z=.19
+ hero.limbs[1].rotation.x+=.38
+ hero.bends[1].rotation.x-=.33
+ hero.bends[0].localToWorld(palm.set(0,-.376,0))
+ hero.gripOffset.subVectors(vine.grip,palm)
+ hero.position.add(hero.gripOffset)
 }
 function render(dt){
  pos(hero,x,y,s)
  animateExplorer(dt,t)
+ if(type==='rope'){
+   for(let i=0;i<objects.length;i++)objects[i].shape(dt,state==='swing'&&i===idx)
+   if(state==='swing')rideVine()
+   else if(state==='hop'||state==='wet')hero.position.addScaledVector(hero.gripOffset,1-ease(st/.21))
+ }
  if(mode==='rescue'){
    hero.position.x=x+(x>0?.58:-.58)*ease(st/.65)
    hero.rotation.y=(x>0?1:-1)*ease(st/1.6)*1.38

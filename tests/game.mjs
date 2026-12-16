@@ -1,3 +1,4 @@
+import {makeVine} from '../vine.js'
 import {sampleMotion} from '../motion.js'
 // Run with node tests/game.mjs (Node.js 22+). Use the shipped Three.js scene
 // and projection math with a stub renderer. No GPU or browser required.
@@ -17,7 +18,7 @@ const document={getElementById:id=>nodes[id]??=element(),createElement:element,
 let rng=493
 const gameMath=Object.create(Math)
 gameMath.random=()=>((rng=rng*16807%2147483647)/2147483647)
-const context={sampleMotion,story,fieldNotes,createForest,Math:gameMath,T,assert,document,console,window:{},localStorage:{},matchMedia:()=>({matches:false}),
+const context={makeVine,sampleMotion,story,fieldNotes,createForest,Math:gameMath,T,assert,document,console,window:{},localStorage:{},matchMedia:()=>({matches:false}),
   navigator:{},requestAnimationFrame:noop,addEventListener:(k,f)=>listeners[k]=f,listeners,pad}
 const source=fs.readFileSync(new URL('../game.js',import.meta.url),'utf8')
 vm.runInNewContext(source.replace(/^import .*$/gm, '')+'\n;('+verify.toString()+')()',context)
@@ -126,16 +127,34 @@ function verify(){
   pad.dataset.k='KeyE'
   const pressGrab=()=>{pad.onpointerdown(input());pad.onpointerup()}
   for(const l of [1,5,14,22,28,29]){
+    quality=l===22||l===5?'low':'high'
     start(l)
     touch=true
     const hz=l===1?60:20
+    const contacts=new Set()
+    for(const v of objects){
+      const anchor=new T.Vector3(0,8.85,-v.z)
+      assert(Math.abs(anchor.distanceTo(v.grip)-7.29)<1e-6)
+      assert(v.mid.distanceTo(anchor.lerp(v.grip,.5))>.02)
+      const g=v.mesh.geometry
+      assert(g.attributes.position.array.every(Number.isFinite))
+      assert(g.attributes.normal.array.every(Number.isFinite))
+    }
     keys.add('KeyW')
     for(let i=0;i<hz*15;i++){
       if(state==='walk'&&s>=end)break
       if(state==='walk'&&hint.includes('지금')){keys.delete('KeyW');pressGrab()}
       if(state==='swing'&&hint.includes('갈아타기'))pressGrab()
       loop(last+1000/hz)
+      if(state==='swing'){
+        const v=objects[idx]
+        contacts.add(idx)
+        const hand=hero.bends[0].localToWorld(new T.Vector3(0,-.376,0))
+        assert(hand.distanceTo(v.grip)<1e-5,'hand missed the grip in stage '+(l+1))
+        assert(v.tip.y<v.grip.y-1.9,'vine tail too short')
+      }
     }
+    assert.equal(contacts.size,goal)
     assert.equal(mode,'play')
     assert.equal(state,'walk','Stage '+(l+1)+' stuck at '+s+' (bank '+end+')')
     assert(s>=end)
@@ -148,6 +167,7 @@ function verify(){
       assert.equal(mode,'rescue')
     }
   }
+  quality='auto'
   touch=false
   pad.dataset.k='Space'
   console.log('PASS: automatic landing on all six vine courses and touch rescue')
