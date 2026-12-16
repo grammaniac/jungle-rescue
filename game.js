@@ -1,11 +1,11 @@
-import {orangutan,contactCloud} from './canopy.js?v=9.0'
-import {swimPath,mouth,buoy} from './wild.js?v=9.0'
-import {actions,names,validKey,readProfile,journal,controllerState} from './camp.js?v=9.0'
-import {makeVine} from './vine.js?v=9.0'
-import {sampleMotion} from './motion.js?v=9.0'
-import * as T from './three.js?v=9.0'
-import {createForest} from './forest.js?v=9.0'
-import {story,fieldNotes} from './story.js?v=9.0'
+import {orangutan,contactCloud} from './canopy.js?v=9.0.1'
+import {swimPath,mouth,buoy} from './wild.js?v=9.0.1'
+import {actions,names,validKey,readProfile,journal,controllerState} from './camp.js?v=9.0.1'
+import {makeVine} from './vine.js?v=9.0.1'
+import {sampleMotion} from './motion.js?v=9.0.1'
+import * as T from './three.js?v=9.0.1'
+import {createForest} from './forest.js?v=9.0.1'
+import {story,fieldNotes} from './story.js?v=9.0.1'
 const $=id=>document.getElementById(id), {sin,cos,PI,sqrt,abs,min,max,random}=Math
 const clamp=(x,l,h)=>max(l,min(x,h)),num=n=>String(n).padStart(2,'0')
 const icons={
@@ -50,15 +50,19 @@ function menu(){
  mode='menu';$('menu').hidden=false;$('modal').hidden=true;$('hud').hidden=$('pause').hidden=true
  button('play','play',complete&&current===29?'최종 미션 다시 하기':current?'이어하기 · STAGE '+num(current+1):'게임 시작',()=>prepareStage(()=>enterStage(current)))
 }
+let resumeButton=null,awayPause=false
 function modal(label,title,info,actions,close){
+ resumeButton=null;awayPause=false
  pending=-1
  $('modal').hidden=false
  $('panel').innerHTML='<div class="rule"><i></i>'+label+'<i></i></div><h2>'+title+'</h2>'+info
  function add(cls,text,fn){let b=document.createElement('button');b.className=cls;b.innerHTML=text;b.onclick=fn;$('panel').append(b);return b}
  if(close){let b=add('',icon('close'),close);b.id='close';b.title='닫기'}
- actions.forEach(([label,fn,c],i)=>{let b=add(c||'action'+(!i?' primary':''),label,fn);b.disabled=!fn})
+ let first
+ actions.forEach(([label,fn,c],i)=>{let b=add(c||'action'+(!i?' primary':''),label,fn);b.disabled=!fn;if(!i)first=b})
+ return first
 }
-function dismiss(){pending=-1;$('modal').hidden=true}
+function dismiss(){resumeButton=null;awayPause=false;pending=-1;$('modal').hidden=true}
 function chapterList(){
  if(practice)menu()
  modal('CHAPTERS','챕터 선택','<p>실패하면 해당 챕터의 첫 단계로 돌아갑니다.</p>',[['구간 연습　·　숲 / 늪지대 / 절벽 / 붉은 숲',()=>practiceList(),'chapter'],...chapters.map((t,i)=>['<b>'+num(i+1)+'</b> '+t+'<small>'+(i<=unlocked?num(i*5+1)+' – '+num(i*5+5)+'　★ '+stars.slice(i*5,i*5+5).reduce((a,b)=>a+b,0)+'/15':'잠김')+'</small>',i<=unlocked?()=>prepareStage(()=>enterStage(i*5)):null,'chapter'])],dismiss)}
@@ -267,8 +271,25 @@ function endingCard(){
 function instructions(){
  const back=mode==='pause'?pause:dismiss
  modal('CONTROLS','조작법',(touch?[['▲ ◀ ▼ ▶','이동'],['질주','누른 채로 달리기'],['점프','점프 · 회피 · 악어 도약'],['잡기','구조 · 덩굴 · 7단계 숨쉬기'],['반격','육박전 반격'],['Ⅱ','일시 정지 · 화면 오른쪽 위']]:[['W A S D','이동 · 방향키도 사용 가능'],['Shift','누르고 달리기'],['Space','점프 · 회피 · 악어 도약'],['E','1단계 점프 · 구조 · 덩굴 · 숨쉬기'],['J','육박전 반격'],['Esc','일시 정지']]).map(([a,b])=>'<div class="row"><span>'+a.split(' ').map(k=>'<kbd>'+say(k)+'</kbd>').join('')+'</span>'+b+'</div>').join('')+'<p>패드　왼쪽 스틱 이동 · RT 질주 · A 점프<br>X 잡기 · B 반격 · Y 초기화 · Start 일시 정지<br>수영 중에는 숨쉬기 버튼을 누른 채 원을 지나세요.<br>전투에서는 회피에 성공한 뒤 반격하세요.<br>사망하면 현재 챕터의 첫 단계에서 다시 시작합니다.</p>',[['확인',back]],back)}
-function pause(){if(!['play','pause'].includes(mode))return;mode='pause';keys.clear();edge.clear();modal('PAUSED','일시 정지','<p>'+num(L+1)+' · '+levels[L][0]+'</p>',[['계속하기',resume],['조작법',instructions],['설정',settings],[practice?'다시 연습':'챕터 처음부터',()=>prepareStage(()=>start(practice?L:L-L%5))],['메인 화면',menu]],resume)}
-function resume(){dismiss();mode='play';focusGame()}
+function clearPlayInput(){
+ keys.clear();edge.clear();jumpBuffer=0
+ if(type==='swim')field.buffer=0
+ if(bout)bout.buffer=0
+}
+function pause(away=false){
+ if(!['play','pause'].includes(mode))return
+ mode='pause';clearPlayInput()
+ const info=away===true?'<p>조작 키를 누르면 바로 이어집니다.<br>Enter로 동작 없이 계속할 수 있습니다.</p>':''
+ resumeButton=modal('PAUSED','일시 정지','<p>'+num(L+1)+' · '+levels[L][0]+'</p>'+info,
+   [['계속하기',resume],['조작법',instructions],['설정',settings],[practice?'다시 연습':'챕터 처음부터',()=>prepareStage(()=>start(practice?L:L-L%5))],['메인 화면',menu]],resume)
+ awayPause=away===true
+ if(!awayPause)resumeButton.focus?.({preventScroll:true})
+}
+function resume(){
+ if(mode!=='pause'||document.hidden)return
+ clearPlayInput();dismiss();mode='play';focusGame()
+}
+
 function notice(msg){modal('NOTICE','안내','<p>'+msg+'</p>',[['확인',dismiss]],dismiss)}
 // Layered, locally synthesized jungle ambience.
 let buses,ac,master,hiss,muted=false,beat=0,volume=1,easy=false,quality='auto'
@@ -505,7 +526,7 @@ function deckShake(){
 }
 
 function audio(){
- if(ac){if(ac.state==='suspended')ac.resume();return}
+ if(ac){if(ac.state==='suspended'||ac.state==='interrupted')ac.resume()?.catch(()=>{});return}
  if(!window.AudioContext||!window.AudioContext.prototype.createStereoPanner)return
  ac=new AudioContext();master=ac.createGain();master.gain.value=level();master.connect(ac.destination)
  buses={music:ac.createGain(),ambient:ac.createGain(),fx:ac.createGain()}
@@ -1309,11 +1330,17 @@ function inputCode(e){
  if(e.code==='Space'||e.key===' '||e.key==='Spacebar'||e.keyCode===32)return 'Space'
  if(e.code==='KeyE'||e.key==='e'||e.key==='E'||e.key==='ㄷ'||e.keyCode===69)return 'KeyE'
  if(e.code && e.code!=='Unidentified')return press(e.code)
- return press(({' ':'Space',Spacebar:'Space',e:'KeyE',E:'KeyE','ㄷ':'KeyE'})[e.key]||e.key)
+ // Some external keyboards lose the physical code after an app switch.
+ const name=e.key||''
+ if(/^[a-z]$/i.test(name))return 'Key'+name.toUpperCase()
+ if(/^[0-9]$/.test(name))return 'Digit'+name
+ const hangul='ㅁㅠㅊㅇㄷㄹㅎㅗㅑㅓㅏㅣㅡㅜㅐㅔㅂㄱㄴㅅㅕㅍㅈㅌㅛㅋ'
+ if(name.length===1&&hangul.includes(name))return 'Key'+String.fromCharCode(65+hangul.indexOf(name))
+ return press(name==='Shift'?'ShiftLeft':name)
 }
 function mappedKey(e){
  const code=inputCode(e)
- if(e.code?.startsWith('Arrow'))return code
+ if((e.code||'').startsWith('Arrow')||e.key?.startsWith('Arrow'))return code
  return actions[bindings.indexOf(code)]||code.replace(/^(Key.|Space|ShiftLeft)$/,'')
 }
 function press(k){
@@ -1322,10 +1349,22 @@ function press(k){
 }
 addEventListener('keydown',e=>{
  // Leave browser shortcuts (reload, dev tools, tab switching) alone.
- if(e.ctrlKey||e.metaKey||e.altKey)return
+ if(document.hidden||e.ctrlKey||e.metaKey||e.altKey)return
  if(pending>=0){bindKey(e);return}
  padActive=false
  let k=mappedKey(e),playKey=gameKeys.has(k)
+ if(mode==='pause'&&resumeButton){
+   // Leave Tab navigation and activation of the selected menu item intact.
+   const selected=document.activeElement
+   const other=selected!==resumeButton&&$('panel').contains?.(selected)
+   if(k==='Escape'||(k==='Enter'&&!other)||(awayPause&&playKey&&!(other&&k==='Space'))){
+     e.preventDefault()
+     if(e.repeat)return
+     resume()
+     if(!playKey){audio();return}
+     // Fall through so the first movement, jump or grab is processed once.
+   }
+ }
  if(mode==='intro'||mode==='epilogue'){
    if(playKey||k==='Enter'||k==='Escape'){
      e.preventDefault()
@@ -1344,7 +1383,7 @@ addEventListener('keydown',e=>{
  }
  if(playKey&&!e.repeat)touch=false
  if(mode==='play'&&(playKey||e.code==='Space'))e.preventDefault()
- if(e.repeat&&keys.has(k))return
+ if(e.repeat&&(k==='Escape'||keys.has(k)))return
  if(k==='Escape'){if(!$('modal').hidden){if($('close'))$('close').click()}else pause();return}
  if(mode==='menu'&&$('modal').hidden&&k==='Enter'&&document.activeElement===document.body){$('play').click();return}
  if(mode==='play'&&playKey)down(k)
@@ -1357,8 +1396,28 @@ for(let b of document.querySelectorAll('[data-k]')){
  b.onclick=e=>{if(e.detail===0){down(b.dataset.k);keys.delete(b.dataset.k)}}
  b.onlostpointercapture=()=>keys.delete(b.dataset.k)
 }
-addEventListener('blur',()=>{keys.clear();edge.clear();if(mode==='play')pause()})
-document.addEventListener('visibilitychange',()=>{if(document.hidden){ac?.suspend();if(mode==='play')pause()}else ac?.resume()})
+function leaveGame(){
+ if(mode==='play')pause(true)
+ else clearPlayInput()
+}
+function restoreFocus(){
+ if(document.hidden)return
+ if(mode==='pause'&&awayPause)resumeButton?.focus?.({preventScroll:true})
+ else if(mode==='play')focusGame()
+}
+addEventListener('blur',leaveGame)
+addEventListener('focus',restoreFocus)
+addEventListener('pagehide',leaveGame)
+addEventListener('pageshow',restoreFocus)
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){
+   leaveGame()
+   ac?.suspend?.()?.catch(()=>{})
+ }else{
+   restoreFocus()
+   ac?.resume?.()?.catch(()=>{})
+ }
+})
 function lowDetail(){return quality==='low'||(quality==='auto'&&(software||matchMedia('(pointer:coarse)').matches))}
 function resize(){
  if(!renderer)return

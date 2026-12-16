@@ -16,7 +16,7 @@ const noop=()=>{}, nodes={}, listeners={}, pad={dataset:{k:'Space'}}
 const element=()=>({style:{},getContext:noop,append:noop,classList:{toggle:noop,remove:noop},
   setAttribute(k,v){this[k]=v},focus(){document.activeElement=this}})
 const document={getElementById:id=>nodes[id]??=element(),createElement:element,
-  addEventListener:noop,querySelectorAll:()=>[pad]}
+  addEventListener:(k,f)=>listeners[k]=f,querySelectorAll:()=>[pad]}
 // The game captures Math.random on module initialization.
 let rng=493
 const gameMath=Object.create(Math)
@@ -229,6 +229,56 @@ function verify(){
   joy.buttons[9].pressed=false;frame();resume()
   navigator.getGamepads=()=>[];frame();assert.equal(mode,'pause');assert(!padActive)
   console.log('PASS: remap, controller jump, pause and unplug')
+  // Restore input, but keep the clock paused until a fresh intentional key.
+  start(0)
+  listeners.keydown(input('KeyW','w'));frame()
+  const position=s,elapsedBefore=t
+  listeners.keydown(input('KeyJ','j'))
+  listeners.blur()
+  assert.equal(mode,'pause')
+  assert(!keys.size&&!edge.size)
+  const primary=resumeButton
+  document.hidden=true;listeners.visibilitychange();listeners.pagehide()
+  listeners.keydown(input('Space',' '))
+  frame();assert.equal(t,elapsedBefore)
+  assert.equal(resumeButton,primary)
+  document.hidden=false;listeners.visibilitychange();listeners.pageshow();listeners.focus()
+  assert.equal(document.activeElement,primary)
+  listeners.keydown({...input('KeyW','w'),repeat:true})
+  listeners.keydown({...input('KeyW','w'),metaKey:true})
+  frame();assert.equal(mode,'pause');assert.equal(s,position)
+  listeners.keydown(input('KeyW','w'));frame()
+  assert.equal(mode,'play');assert(s>position)
+  assert.equal(document.activeElement,$('view'))
+  listeners.keyup(input('KeyW','w'))
+  const stopped=s
+  frame();assert.equal(s,stopped)
+  listeners.blur();listeners.focus();tap('Space',' ')
+  assert.equal(travel,.8);assert.equal(jumpBuffer,0)
+  start(0)
+  document.hidden=true;listeners.visibilitychange()
+  document.hidden=false;listeners.visibilitychange()
+  tap('Enter','Enter');frame()
+  assert(mode==='play'&&s===0&&!travel)
+  listeners.pagehide();listeners.pageshow()
+  listeners.keydown(input('Unidentified','ㅈ'));frame()
+  assert(s>0&&key('KeyW'))
+  listeners.keyup(input(undefined,'w'));assert(!key('KeyW'))
+  listeners.blur();listeners.focus()
+  listeners.keydown(input('ArrowUp','ArrowUp'));frame()
+  assert(key('KeyW')&&mode==='play')
+  pause();listeners.blur();listeners.focus();tap('KeyW','w')
+  assert.equal(mode,'pause','manual pause must stay paused')
+  settings();listeners.blur();listeners.focus();tap('KeyE','e')
+  assert.equal(mode,'pause');assert(!$('modal').hidden&&!resumeButton)
+  pause();tap('Escape','Escape');assert.equal(mode,'play')
+  start(6);s=6.48;x=-2;timer=3.7
+  listeners.blur();listeners.focus();tap('KeyE','ㄷ');frame()
+  assert(timer<.02&&lock>.6&&mode==='play')
+  listeners.blur();listeners.focus();resumeButton.onclick()
+  assert.equal(mode,'play');assert.equal(document.activeElement,$('view'))
+  console.log('PASS: tab, app and page restoration, first action, held keys, manual pause and settings')
+
   for(const hz of [30,60,120]){
     for(let l=0;l<5;l++){
       start(l)
