@@ -1,5 +1,5 @@
-import {waterField,makeBursts} from './wild.js?v=8.0'
-import {makeOptics,lighting} from './optics.js?v=8.0'
+import {waterField,makeBursts} from './wild.js?v=9.0'
+import {makeOptics,lighting} from './optics.js?v=9.0'
 // Procedural scenery. World coordinates use negative Z down the course.
 // Materials share one repeatable noise field and the game clock.
 export function createForest(T, scene, level, end, low, garbage, type, preset='high', pipeline) {
@@ -413,7 +413,25 @@ export function createForest(T, scene, level, end, low, garbage, type, preset='h
    }
  }
  // Two irregular banks leave the full playable footprint unobstructed.
- if(arena)block(0,-1,-(end+4)*.5,11,1,end-4,0x947044,path)
+ if(arena){
+   block(0,-1,-(end+4)*.5,11,.976,end-4,0x49372b,stone)
+   for(let i=-4;i<=4;i++)for(let j=0;j<10;j++){
+     block(i*1.22,-.28,-4.6-j*1.2,1.216,.284,1.196,pick([0x725649,0x786051,0x60554a]),stone)
+   }
+   // Worn brass sun inlay between the rescue path and the arena.
+   for(let k=0;k<80;k++){
+     const a=k*PI/40,b=a+PI/40-.007
+     const at=(r,ang)=>[cos(ang)*r,.012,-8+sin(ang)*r]
+     for(const r of [2.98,3.08,3.59])quad(at(r,a),at(r,b),at(r+.048,b),at(r+.048,a),tint(0xdba262),stone)
+     tri(at(3.2,a),at(3.2,b),at(k%2?3.33:3.54,(a+b)/2),tint(0xd0964c),stone)
+   }
+   for(const sign of [-1,1])for(let j=0;j<12;j++){
+     const a=sign*(5.34+.28*random()),z=-4-j
+     rock(a,.3,z,.46,.83)
+     rosette(a,.21,z,1.19)
+     if(j%3===1)flowers(a,.25,z,1.06)
+   }
+ }
  for(let [a,b] of [[-8,4],[end,end+10]]){
    block(0,-depth,-(a+b)/2,10.25,depth-.04,b-a,0x4c6735)
    for(let i=a;i<b;i+=.89){

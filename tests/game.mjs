@@ -1,3 +1,4 @@
+import {orangutan,contactCloud} from '../canopy.js'
 import {swimPath,mouth,buoy} from '../wild.js'
 import {actions,names,validKey,readProfile,journal,controllerState} from '../camp.js'
 import {makeVine} from '../vine.js'
@@ -20,7 +21,7 @@ const document={getElementById:id=>nodes[id]??=element(),createElement:element,
 let rng=493
 const gameMath=Object.create(Math)
 gameMath.random=()=>((rng=rng*16807%2147483647)/2147483647)
-const context={swimPath,mouth,buoy,actions,names,validKey,readProfile,journal,controllerState,makeVine,sampleMotion,story,fieldNotes,createForest,Math:gameMath,T,assert,document,console,window:{},localStorage:{},matchMedia:()=>({matches:false}),
+const context={orangutan,contactCloud,swimPath,mouth,buoy,actions,names,validKey,readProfile,journal,controllerState,makeVine,sampleMotion,story,fieldNotes,createForest,Math:gameMath,T,assert,document,console,window:{},localStorage:{},matchMedia:()=>({matches:false}),
   navigator:{},requestAnimationFrame:noop,addEventListener:(k,f)=>listeners[k]=f,listeners,pad}
 const source=fs.readFileSync(new URL('../game.js',import.meta.url),'utf8')
 vm.runInNewContext(source.replace(/^import .*$/gm, '')+'\n;('+verify.toString()+')()',context)
@@ -309,6 +310,71 @@ function verify(){
   assert.equal(JSON.stringify(localStorage),profileV8)
   menu()
   console.log('PASS: moving head, wet failure, intercepted jump, grip alignment and climb')
+
+  practice=true
+  const profileV9=JSON.stringify(localStorage)
+  // Contact at the head previously looked valid while the root was too far away.
+  start(6)
+  for(const [i,ring] of objects.entries()){
+    x=ring.position.x;s=-ring.position.z-1.52;timer=3.98
+    assert(airPocket(x,s)===ring)
+    if(i===1){
+      pad.dataset.k='KeyE'
+      pad.onpointerdown({preventDefault(){}});pad.onpointerup()
+      pad.dataset.k='Space'
+    }else tap('KeyE','e')
+    frame()
+    assert(mode==='play'&&timer<.02&&lock>.6,'breath failed at ring '+i)
+    assert.equal(ring.material,matAir)
+    assert($('gaugeLabel').textContent.includes('충전'))
+  }
+  x=-2;s=4.5;timer=1;lock=0
+  frame();tap('KeyE','e');frame()
+  assert(timer>1,'must not refill outside a ring')
+  s=4.73;keys.add('KeyW');tap('KeyE','e')
+  for(let i=0;i<9;i++)frame()
+  assert(timer<.1&&lock>.5,'buffer a slightly early press')
+  listeners.keydown(input('KeyE','e'))
+  for(let i=0;i<85;i++)frame()
+  assert.equal(timer,0)
+  listeners.keyup(input('KeyE','e'));keys.clear()
+  frame();assert(timer>0)
+  x=4;s=12;timer=3.99
+  frame();assert.equal(mode,'death')
+  for(const hz of [30,60,120]){
+    start(6)
+    keys.add('KeyW');keys.add('KeyE')
+    for(let i=0;i<hz*12&&mode==='play'&&s<end;i++){
+      const desired=objects.find(o=>-o.position.z>s-.3)?.position.x||0
+      keys.delete('KeyA');keys.delete('KeyD')
+      if(abs(desired-x)>.1)keys.add(desired>x?'KeyD':'KeyA')
+      loop(last+1000/hz)
+    }
+    assert(s>=end&&mode==='play','hold to breathe at '+hz+' Hz')
+  }
+  console.log('PASS: swimming head contact, early press, touch, held E, missed ring and 30/60/120 Hz swim')
+  start(15);s=6
+  const until=(predicate,n=320)=>{
+    for(let i=0;!predicate()&&i<n;i++)frame()
+    assert(predicate(),[s,t,timer,mode,hint].join(' '))
+  }
+  until(()=>timer>=1.55);tap('Space',' ');frame()
+  assert(bout.perfect&&bout.dodged)
+  until(()=>timer>=1.69);tap('KeyJ','j');frame()
+  assert.equal(objects[0].hp,2)
+  until(()=>objects[0].hp===1)
+  assert(bout.chain===1&&life===3)
+  const atHit=t
+  frame()
+  if(!calm)assert.equal(t,atHit)
+  until(()=>timer>1.86);tap('KeyJ','j')
+  for(let i=0;i<28;i++)frame()
+  assert(life===2&&objects[0].hp===1&&bout.chain===0)
+  until(()=>mode==='death',450)
+  assert.equal(state,'hit')
+  assert.equal(JSON.stringify(localStorage),profileV9)
+  menu()
+  console.log('PASS: late dodge, buffered counter, contact pause, failed dodge, defeat and training isolation')
 
   // Solve each challenge with deterministic input, including all four finale sections.
 

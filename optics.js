@@ -77,7 +77,13 @@ const actorFS=lighting+`
    float shine=0.;
    vec3 c=pigment;
    vec2 q=local.xy+local.z*vec2(.53,.61);
-   if(fabric>4.5){
+   if(fabric>5.5){
+     // Copper guard hairs catch the rim while the undercoat remains dark.
+     float stroke=grain(floor(vec2(q.x*261.+3.*sin(q.y*21.),q.y*21.)));
+     c*=.81+.32*stroke;
+     c+=vec3(.42,.19,.048)*edge;
+     shine=.075;
+   }else if(fabric>4.5){
      // Staggered rows of wet scutes with dark seams and bright raised crowns.
      vec2 tile=vec2(local.x+local.y*.57,local.z)*vec2(14.,15.);
      tile.x+=mod(floor(tile.y),2.)*.5;

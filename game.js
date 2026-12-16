@@ -1,10 +1,11 @@
-import {swimPath,mouth,buoy} from './wild.js?v=8.0'
-import {actions,names,validKey,readProfile,journal,controllerState} from './camp.js?v=8.0'
-import {makeVine} from './vine.js?v=8.0'
-import {sampleMotion} from './motion.js?v=8.0'
-import * as T from './three.js?v=8.0'
-import {createForest} from './forest.js?v=8.0'
-import {story,fieldNotes} from './story.js?v=8.0'
+import {orangutan,contactCloud} from './canopy.js?v=9.0'
+import {swimPath,mouth,buoy} from './wild.js?v=9.0'
+import {actions,names,validKey,readProfile,journal,controllerState} from './camp.js?v=9.0'
+import {makeVine} from './vine.js?v=9.0'
+import {sampleMotion} from './motion.js?v=9.0'
+import * as T from './three.js?v=9.0'
+import {createForest} from './forest.js?v=9.0'
+import {story,fieldNotes} from './story.js?v=9.0'
 const $=id=>document.getElementById(id), {sin,cos,PI,sqrt,abs,min,max,random}=Math
 const clamp=(x,l,h)=>max(l,min(x,h)),num=n=>String(n).padStart(2,'0')
 const icons={
@@ -60,7 +61,7 @@ function modal(label,title,info,actions,close){
 function dismiss(){pending=-1;$('modal').hidden=true}
 function chapterList(){
  if(practice)menu()
- modal('CHAPTERS','챕터 선택','<p>실패하면 해당 챕터의 첫 단계로 돌아갑니다.</p>',[['구간 연습　·　숲 / 늪지대 / 절벽',()=>practiceList(),'chapter'],...chapters.map((t,i)=>['<b>'+num(i+1)+'</b> '+t+'<small>'+(i<=unlocked?num(i*5+1)+' – '+num(i*5+5)+'　★ '+stars.slice(i*5,i*5+5).reduce((a,b)=>a+b,0)+'/15':'잠김')+'</small>',i<=unlocked?()=>prepareStage(()=>enterStage(i*5)):null,'chapter'])],dismiss)}
+ modal('CHAPTERS','챕터 선택','<p>실패하면 해당 챕터의 첫 단계로 돌아갑니다.</p>',[['구간 연습　·　숲 / 늪지대 / 절벽 / 붉은 숲',()=>practiceList(),'chapter'],...chapters.map((t,i)=>['<b>'+num(i+1)+'</b> '+t+'<small>'+(i<=unlocked?num(i*5+1)+' – '+num(i*5+5)+'　★ '+stars.slice(i*5,i*5+5).reduce((a,b)=>a+b,0)+'/15':'잠김')+'</small>',i<=unlocked?()=>prepareStage(()=>enterStage(i*5)):null,'chapter'])],dismiss)}
 function album(){
  let saved=stars.filter(Boolean).length,sum=stars.reduce((a,b)=>a+b,0)
  modal('RESCUED','동물 도감','<p>구출 '+saved+' / 30　·　★ '+sum+' / 90<br><small>구조한 동물을 눌러 3D로 만나 보세요.<br>★ 구조 성공　★ 실패 없이　★ 목표 시간 안에</small></p><div class="album">'+levels.map(([,name],i)=>stars[i]?'<button class="animal" id="animal'+i+'"><b>'+num(i+1)+'</b> '+name+'<small>'+rate(stars[i])+'<br>최단 '+best[i].toFixed(1)+'초</small></button>':'<div class="locked"><b>'+num(i+1)+'</b> ???<small>미구출</small></div>').join('')+'</div>',[['확인',dismiss]],dismiss)
@@ -214,6 +215,16 @@ function direct(dt){
      cam.lookAt(aim)
    }
  }
+ if(!outro&&reel===3){
+   // Pose on the cinematic clock only. Gameplay always starts at phase zero.
+   const ape=objects[0],phase=2.8*ease((shot-.45)/3.25)
+   ape.pose(shot,phase,0,1,0,0)
+   if(old<1.59&&shot>=1.59)roar(1)
+   const retreat=ease((shot-per)/per)
+   const eye=frameEye.set(-.77-1.29*ease(shot/per),1.54+.42*retreat,-5.45+1.25*ease(shot/per))
+   cam.position.copy(eye.lerp(baseView,retreat))
+   cam.lookAt(frameAim.set(-1.55,1.78,-8.82).lerp(baseAim,retreat))
+ }
  if(calm){
    if(outro){cam.position.set(0,2.4,z+7.1);cam.lookAt(0,1.2,z+1.86)}
    else{cam.position.copy(baseView);cam.lookAt(baseAim)}
@@ -255,7 +266,7 @@ function endingCard(){
 
 function instructions(){
  const back=mode==='pause'?pause:dismiss
- modal('CONTROLS','조작법',(touch?[['▲ ◀ ▼ ▶','이동'],['질주','누른 채로 달리기'],['점프','점프 · 회피 · 악어 도약'],['잡기','구조 · 덩굴 잡기 · 오르기'],['반격','육박전 반격'],['Ⅱ','일시 정지 · 화면 오른쪽 위']]:[['W A S D','이동 · 방향키도 사용 가능'],['Shift','누르고 달리기'],['Space','점프 · 회피 · 악어 도약'],['E','1단계 점프 · 구조 · 덩굴 잡기 · 오르기'],['J','육박전 반격'],['Esc','일시 정지']]).map(([a,b])=>'<div class="row"><span>'+a.split(' ').map(k=>'<kbd>'+say(k)+'</kbd>').join('')+'</span>'+b+'</div>').join('')+'<p>패드　왼쪽 스틱 이동 · RT 질주 · A 점프<br>X 잡기 · B 반격 · Y 초기화 · Start 일시 정지<br>황금빛 표식을 따라 우리까지 이동하세요.<br>사망하면 현재 챕터의 첫 단계에서 다시 시작합니다.</p>',[['확인',back]],back)}
+ modal('CONTROLS','조작법',(touch?[['▲ ◀ ▼ ▶','이동'],['질주','누른 채로 달리기'],['점프','점프 · 회피 · 악어 도약'],['잡기','구조 · 덩굴 · 7단계 숨쉬기'],['반격','육박전 반격'],['Ⅱ','일시 정지 · 화면 오른쪽 위']]:[['W A S D','이동 · 방향키도 사용 가능'],['Shift','누르고 달리기'],['Space','점프 · 회피 · 악어 도약'],['E','1단계 점프 · 구조 · 덩굴 · 숨쉬기'],['J','육박전 반격'],['Esc','일시 정지']]).map(([a,b])=>'<div class="row"><span>'+a.split(' ').map(k=>'<kbd>'+say(k)+'</kbd>').join('')+'</span>'+b+'</div>').join('')+'<p>패드　왼쪽 스틱 이동 · RT 질주 · A 점프<br>X 잡기 · B 반격 · Y 초기화 · Start 일시 정지<br>수영 중에는 숨쉬기 버튼을 누른 채 원을 지나세요.<br>전투에서는 회피에 성공한 뒤 반격하세요.<br>사망하면 현재 챕터의 첫 단계에서 다시 시작합니다.</p>',[['확인',back]],back)}
 function pause(){if(!['play','pause'].includes(mode))return;mode='pause';keys.clear();edge.clear();modal('PAUSED','일시 정지','<p>'+num(L+1)+' · '+levels[L][0]+'</p>',[['계속하기',resume],['조작법',instructions],['설정',settings],[practice?'다시 연습':'챕터 처음부터',()=>prepareStage(()=>start(practice?L:L-L%5))],['메인 화면',menu]],resume)}
 function resume(){dismiss();mode='play';focusGame()}
 function notice(msg){modal('NOTICE','안내','<p>'+msg+'</p>',[['확인',dismiss]],dismiss)}
@@ -341,7 +352,7 @@ $('import').onchange=async e=>{
    if(file.size>16384)throw Error()
    const data=readProfile(JSON.parse(await file.text()))
    if(mode==='menu')confirmProfile(data)
- }catch{notice('유효한 V7·V8 기록 파일이 아닙니다. 기존 기록은 유지됩니다.')}
+ }catch{notice('유효한 V7~V9 기록 파일이 아닙니다. 기존 기록은 유지됩니다.')}
 }
 function options(){
  const back=settings
@@ -370,9 +381,9 @@ function bindKey(e){
 function keyLabel(code){return code.replace(/^Key|^Digit/,'').replace('ShiftLeft','Shift')}
 function practiceList(chapter=0){
  const first=chapter*5
- modal('FIELD TRAINING','구간 연습','<p>본편 진행과 별점은 바뀌지 않습니다.</p><div id="ranges">'+['숲','늪지대','절벽'].map((label,i)=>'<button id="range'+i+'" aria-pressed="'+(i===chapter)+'">'+label+'</button>').join('')+'</div>',
+ modal('FIELD TRAINING','구간 연습','<p>본편 진행과 별점은 바뀌지 않습니다.</p><div id="ranges">'+['숲','늪지대','절벽','붉은 숲'].map((label,i)=>'<button id="range'+i+'" aria-pressed="'+(i===chapter)+'">'+label+'</button>').join('')+'</div>',
  levels.slice(first,first+5).map(([title],i)=>[num(first+i+1)+'　'+title,()=>prepareStage(()=>{practice=true;start(first+i)})]),chapterList)
- for(let i=0;i<3;i++)$('range'+i).onclick=()=>{practiceList(i);$('range'+i).focus()}
+ for(let i=0;i<4;i++)$('range'+i).onclick=()=>{practiceList(i);$('range'+i).focus()}
 }
 function drillResult(cleared){
  mode='retry'
@@ -571,10 +582,12 @@ function batch(root){
    else if(k&&c.r>.58&&c.g>.29&&c.b>.16&&c.g<c.r*.79)k=2
    if(root.userData.scales&&c.b<c.g&&c.g>c.r)k=5
    if((c.r>.91&&c.g>.59)||(creature&&c.r<.17&&c.g<.11))k=4
+   k=o.userData.surface??k
    for(let j=0;j<a.count;j++){
      v.fromBufferAttribute(a,j).applyMatrix4(m);vertices.push(v.x,v.y,v.z)
      v.fromBufferAttribute(n,j).applyNormalMatrix(nm);normals.push(v.x,v.y,v.z)
-     colors.push(c.r,c.g,c.b);finish.push(k)
+     const tone=g.attributes.shade?.getX(j)??1
+     colors.push(c.r*tone,c.g*tone,c.b*tone);finish.push(k)
    }
    for(let j=0;j<(b||a).count;j++)indices.push(start+(b?b.getX(j):j))
    // Short tapered tufts follow the ellipsoid normal and lean down in gravity.
@@ -1265,7 +1278,7 @@ const gameKeys=new Set(['KeyW','KeyA','KeyS','KeyD','KeyE','KeyJ','KeyR','Space'
 const key=k=>keys.has(k),hit=k=>edge.has(k),act=()=>hit('KeyE'),jump=()=>hit('Space')
 function focusGame(){$('view').focus?.({preventScroll:true})}
 function jumpStatus(flying){
- const label=flying?'점프 중':'점프'
+ const label=type==='fight'?'회피':flying?'점프 중':'점프'
  $('jumpLabel').textContent=label
  $('touchJump').textContent=label
  for(const id of ['jumpNow','touchJump'])$(id).setAttribute?.('data-flying',flying?'1':'0')
@@ -1424,23 +1437,9 @@ function croc(z,i){
    rate:1+random(),open:false,warn:false,pose:{},bob:0,speed:0})
 }
 function ape(i){
- let p=group(world,(i%3-1)*2.45,0,10+i*.5)
- oval(p,0x983912,0,1.05,0,1.63,1.95,1.34)
- oval(p,0x7f2d0e,0,2,-.42,1.3,1.22,1.14);oval(p,0x4c291d,0,2,-.77,.96,.9,.6);oval(p,0xb47044,0,1.81,-1.02,.66,.35,.25)
- p.arms=[]
- for(let a of [-1,1]){
- let arm=group(p,a*.8,1.43,-.12);p.arms.push(arm)
- oval(arm,0xb85215,0,-.44,0,.73,1.56,.81);oval(arm,0x482416,0,-1.11,-.16,.52,.61,.7)
- oval(p,0x5c2c16,a*.41,.41,0,.54,.95,.72);oval(p,0xffcb4c,a*.2,2.12,-1.02,.11,.11,.1)
- }
- for(let side of [-1,1]){
-   oval(p,0x321709,side*.196,2.123,-1.079,.062,.081,.058)
-   oval(p,0x341a12,side*.098,1.938,-1.16,.069,.048,.043)
-   oval(p,0x3a1f19,side*.198,2.227,-.998,.41,.118,.207).rotation.z=side*.17
-   for(let i=0;i<5;i++)oval(p,i%2?0xb94c14:0x983612,side*(.533+i*.049),2.129-i*.146,-.54,.243,.61,.332).rotation.z=side*.27
- }
- p.remove(...p.arms);batch(p)
- for(const arm of p.arms){batch(arm);p.add(arm)}
+ const p=orangutan({T,world,group,oval,batch,mesh},L===15?0:i+1)
+ pos(p,i?2.64:-1.6,0,9.2+i*3.2)
+ groundShadow(p,0,0,2.91,1.86)
  p.hp=2;hpTotal+=p.hp;objects.push(p)
 }
 // At stage 20 the poachers guard the captured orangutan.
@@ -1600,6 +1599,8 @@ function build(){
  }
  glowPad(0,3.5,7)
  }else if(type==='fight'){
+ beginBout()
+ bout.fx=contactCloud(T,world,garbage,forest.clock)
  for(let i=0;i<goal;i++)(L===19?poacher:ape)(i)
  }else if(['weight','echo'].includes(type)){
  for(let i=0;i<3;i++){
@@ -1703,7 +1704,7 @@ function setupRenderer(){
  return true
 }
 function disposeScene(){
- field={}
+ field={};bout=null
  garbage.forEach(g=>g.dispose());garbage=[]
  forest=world=hero=shadow=exhibit=cage=captive=door=marker=water=mist=sun=land=fire=null
  fauna=[];objects=[];plats=[];target=null;hop=null
@@ -1727,6 +1728,9 @@ function start(n,part=0){
  $('hud').hidden=$('pause').hidden=false;$('menu').hidden=true;dismiss()
  $('level').innerHTML='<b>'+(practice?'연습　/　':'')+'CH. '+num(1+Math.floor(L/5))+'　 /　 STAGE '+num(L+1)+'</b><div id="bars">'+Array.from({length:5},(_,i)=>'<i class="'+(i<=L%5?'lit':'')+'"></i>').join('')+'</div><strong>'+levels[L][0]+'</strong><small>◇　'+levels[L][1]+' 구출'+(L===29?'　'+(phase+1)+' / 4':'')+'</small>'
  keys.clear();edge.clear();mode='play';$('toast').hidden=true
+ pads.E=type==='swim'?'숨쉬기':'잡기';pads.Space=type==='fight'?'회피':'점프'
+ $('hud').setAttribute('data-course',type)
+ $('touchAct').textContent=pads.E
  jumpBuffer=0;$('jumpNow').hidden=type!=='log';jumpStatus(false);focusGame()
  if(practice)msg('연습　·　진행 상황과 별점이 바뀌지 않습니다')
  else if(!part&&L%5===0)msg('사망 시 '+num(L+1)+'단계부터 다시 시작합니다',2.1)
@@ -1911,40 +1915,137 @@ function crocs(dt,dx){
    },spot.y+.5)
  }
 }
-function fight(dt){
- let enemy=objects[idx];if(!enemy)return
- let dist=enemy.position.z+s
- if(dist<-3.1){enemy.position.z+=dt*2.5;enemy.position.x+=(x-enemy.position.x)*dt*2;hint=L===19?'다가오는 밀렵꾼을 기다리세요':'다가오는 오랑우탄을 기다리세요'}
- else{
- enemy.position.x+=(x-enemy.position.x)*dt*3;enemy.position.z+=(-s-2.08-enemy.position.z)*dt*5
- let before=timer;timer+=dt*(L===15?1:L===17?1.12:1.25)
- if(before<.75&&timer>=.75){noise(270,.94,.68);note(162,73,.21,.67,0,'sawtooth')}
- if(jump()&&timer>1.02&&timer<1.78){guard=.78;noise(420,.38,.24)}
- if(before<1.78&&timer>=1.78){if(guard<=0){life--;crash();if(!life){fail(L===19?'밀렵꾼에게 붙잡혔습니다.':'오랑우탄의 공격에 쓰러졌습니다.','hit');return}}else note(210,460)}
- if(timer>1.78&&timer<2.73&&hit('KeyJ')&&guard>-.95&&!lock){
- lock=.34;enemy.hp--;noise(180,1.4,.23);note(130,40,.33,.31);timer=0;guard=0
- if(!enemy.hp){enemy.visible=false;idx++;if(!objects[idx])msg(L===19?'밀렵꾼들이 달아났습니다!':'오랑우탄이 길을 열어 줍니다!')}
- }
- if(timer>2.8){timer=0;guard=0}
- const lift=ease((timer-.63)/.45),recover=ease((timer-1.69)/.25)
- for(const [i,arm] of enemy.arms.entries()){
-   const sign=i?1:-1
-   arm.rotation.x=.14+lift*2.19-recover*2.05+sign*.103*sin(t*4)
-   arm.rotation.z=sign*(.061+.34*lift*(1-recover))
- }
- enemy.rotation.x=(L===19?-1:1)*(.095*lift-.19*recover+.16*max(0,lock/.34))
- enemy.position.y=.026*(1+sin(t*5))
- hint=timer<1.02?'팔을 들어 올리면 회피 준비':timer<1.78?'Space　지금 회피!':guard>-.95?'J　반격!':'다음 기회를 노리세요'
- }
- if(objects[idx])mood='♥ '.repeat(life)+'　상대 '+(idx+1)+' / '+goal+'　'+'◆'.repeat(objects[idx].hp)
- guard-=dt;lock=max(0,lock-dt)
+// The contact beat is shared by both actors, the camera and the sound mix.
+// Stage 20 uses the same timing but the poachers have a different rig.
+let bout
+function beginBout(){
+ bout={side:L===17?-1:1,dodged:false,perfect:false,buffer:0,
+   pending:0,stop:0,impact:-3,damage:-3,miss:-3,chain:0,near:0}
 }
+function fightSound(power,hurt=false){
+ const pan=hurt?0:bout.side*.23
+ noise(1840,.58*power,.067,0,.83,pan)
+ noise(346,.96*power,.143,.007,.81,pan)
+ note(hurt?137:212,51,.44*power,.17,0,'triangle',pan)
+ note(106,39,.27*power,.26,.013,'sine',pan)
+ noise(910,.26,.33,.066,.49,-pan)
+ if(!buzz)return
+ if(padActive)padDevice?.vibrationActuator?.playEffect?.('dual-rumble',{duration:145,weakMagnitude:.62,strongMagnitude:min(.95,power*.68)})?.catch?.(()=>{})
+ else if(touch)navigator.vibrate?.([38,23,52])
+}
+function roar(side){
+ note(87,168,.22,.22,0,'triangle')
+ note(173,62,.22,.51,.14,'triangle')
+ noise(582,.74,.39,.12,3.8,side*.37)
+}
+function fight(dt){
+ const q=bout,enemy=objects[idx]
+ for(const o of objects){
+   if(o.fled!==undefined){
+     const u=(t-o.fled)/1.16
+     o.position.x=o.exitX+o.exitSide*ease(u)*5.4
+     o.position.z=o.exitZ-ease(u)*3.4
+     o.rotation.y=(L===19?PI:0)+o.exitSide*2.39*ease((u-.14)/.44)
+     o.visible=u<1
+     o.pose?.(t,0,1,q.side,1-ease(u/.36),1)
+   }else if(o!==enemy)o.pose?.(t,0,0,1,0,0)
+ }
+ if(!enemy){lock=max(0,lock-dt);hint='길이 열렸습니다　·　우리로 이동하세요';return}
+ const rate=L===15?1:L===17?1.12:1.25
+ const dist=-enemy.position.z-s,reach=L===19?1.63:2.08
+ const approach=dist>3.1&&timer===0
+ enemy.position.x+=(x-enemy.position.x)*(1-Math.exp(-dt*(approach?2:8)))
+ q.near+=((approach?ease((6-dist)/3):1)-q.near)*(1-Math.exp(-dt*5))
+ lock=max(0,lock-dt);guard=max(0,guard-dt)
+ if(approach){
+   enemy.position.z+=dt*2.94
+   hint=L===19?'다가오는 밀렵꾼을 기다리세요':'어깨가 올라가는 쪽을 살피세요'
+ }else if(q.pending>0){
+   q.pending=max(0,q.pending-dt)
+   hint='반격 중'
+   if(!q.pending){
+     hint='반격 성공'
+     enemy.hp--;q.chain++;q.impact=t
+     const out=enemy.hp<=0,power=out?1.24:q.perfect?1.16:1
+     fightSound(power)
+     q.stop=calm?0:out?.094:.062
+     enemy.kicked=t;enemy.lastSide=q.side
+     q.anchor=true
+     q.fx.emit(t,x+.16*q.side,1.51,s+.98,q.side,power,false)
+     timer=guard=q.buffer=0;q.dodged=false
+     q.side*=-1
+     if(out){
+       enemy.fled=t;enemy.exitX=enemy.position.x;enemy.exitZ=enemy.position.z
+       enemy.exitSide=x>0?-1:1
+       idx++
+       if(!objects[idx])msg(L===19?'밀렵꾼들이 달아났습니다!':'오랑우탄이 길을 열어 줍니다!')
+     }
+   }
+ }else{
+   enemy.position.z+=(-s-reach-enemy.position.z)*(1-Math.exp(-dt*7))
+   const before=timer
+   timer+=dt*rate
+   if(before<.68&&timer>=.68){
+     noise(310,.67,.53,0,1,q.side*.32)
+     note(157,70,.17,.63,0,'sawtooth')
+     if(L!==19)roar(q.side)
+   }
+   if(before<1.47&&timer>=1.47)noise(891,.49,.28,0,.51,q.side*.64)
+   if(jump()&&timer>=1.02&&before<1.78&&!q.dodged){
+     q.dodged=true;q.perfect=timer>=1.51
+     guard=(1.78-timer)/rate+.19
+     noise(544,.44,.23,0,1,-q.side*.54)
+   }
+   if(before<1.78&&timer>=1.78){
+     if(!q.dodged){
+       life--;q.chain=0;q.damage=t;q.stop=calm?0:.049
+       q.fx.emit(t,x,1.51,s+.12,-q.side,.78,true)
+       fightSound(.86,true)
+       if(!life){fail(L===19?'밀렵꾼에게 붙잡혔습니다.':'오랑우탄의 공격에 쓰러졌습니다.','hit');return}
+     }else{
+       q.miss=t
+       note(220,q.perfect?872:475,.13,.16)
+     }
+   }
+   q.buffer=max(0,q.buffer-dt)
+   if(hit('KeyJ')&&q.dodged&&timer>=1.63&&before<2.73)q.buffer=.17
+   if(timer>=1.78&&q.buffer>0&&q.dodged){
+     lock=.37;q.pending=.105;q.buffer=guard=0
+     noise(1103,.47,.111,0,.59,q.side*.29)
+   }
+   if(timer>2.8){timer=guard=q.buffer=0;q.dodged=q.perfect=false;q.chain=0;q.side*=-1}
+   hint=timer<1.02?'팔이 올라오면 회피 준비':timer<1.78?(q.dodged?'회피 중':'Space　지금 회피!'):
+     !q.dodged?'다음 공격에 대비하세요':timer<2.73?(q.perfect?'J　완벽 회피 · 반격!':'J　지금 반격!'):'다음 공격에 대비하세요'
+ }
+ const since=t-(enemy.kicked??-2),kick=1-ease(since/.39)
+ if(enemy.hp>0){
+   if(kick)enemy.position.z-=dt*4.2*kick
+   if(enemy.pose)enemy.pose(t,timer,approach?1:0,kick?enemy.lastSide:q.side,kick,0)
+   else{
+     const lift=ease((timer-.63)/.45),recover=ease((timer-1.59)/.24)
+     for(const [i,arm] of enemy.arms.entries()){
+       arm.rotation.x=.14+lift*2.19-recover*1.12+.103*sin(t*4)
+       arm.rotation.z=(i?1:-1)*(.061+.34*lift*(1-recover))
+     }
+     enemy.rotation.x=-.095*lift+.19*recover-.3*kick
+     enemy.position.y=.026*(1+sin(t*5))
+   }
+ }
+}
+
 const weights=()=>L===2?[1,2,3]:L===12?[2,3,4]:[3,5,7]
 function puzzles(dt){
  if(idx>=route.length){target.position.y=min(0,target.position.y+dt*5);hint='다리를 건너 우리로 이동하세요';return}
  let echo=type==='echo',f=Math.floor(timer/.78),show=echo&&f<route.length
  if(L===25){objects[0].friend.position.y=show?.32*abs(sin(timer*4)):0;if(t<.1)msg('새끼 코끼리가 알려 주는 순서를 기억하세요.')}
- if(show&&timer%.78<dt)note([330,440,553][route[f]],[330,440,553][route[f]],.35,.69)
+ if(show&&timer%.78<dt){
+   const beat=route[f],pitch=[330,440,553][beat]
+   note(pitch,pitch,.35,.69)
+   if(L===16){
+     note(pitch*.71,pitch*.33,.29,.34,0,'sine',.53*(beat-1))
+     noise(386,.5,.13,0,.61,.53*(beat-1))
+   }
+ }
  if(show&&timer%.78<dt&&L===29)noise(265,.82,.27)
  timer+=dt
  let pad=objects.findIndex(p=>abs(x-p.position.x)<1.03&&abs(s-2)<1.2)
@@ -2128,6 +2229,24 @@ function gauge(label,value,from,to,ready=false){
 }
 function guidance(){
  $('gauge').hidden=true
+ if(bout&&mode==='play'&&objects[idx]){
+   const q=bout,counter=timer>=1.78&&q.dodged
+   const meter='♥ '.repeat(life)+'  '+(idx+1)+' / '+goal+'  '+'◆'.repeat(objects[idx].hp)
+   const result=t-q.damage<.51?'피격':t-q.impact<.62?(q.chain>1?q.chain+'연속 반격':'명중'):q.dodged?(q.perfect?'완벽 회피':'회피'):''
+   const open=counter?1.78:1.02,close=counter?2.73:1.78
+   gauge(meter+'　'+result,timer/2.8,open/2.8,close/2.8,timer>=open&&timer<close)
+   return
+ }
+ if(type==='bounce'&&state==='walk'&&idx>0&&s<end&&mode==='play'){
+   const left=max(0,1.43-timer)
+   gauge('가지가 부러지기까지　'+left.toFixed(1)+'초',left/1.43,0,left/1.43,left>.46)
+   return
+ }
+ if(type==='swim'&&mode==='play'&&s>4&&s<end){
+   const oxygen=clamp(1-timer/4,0,1)
+   gauge((lock?'충전 완료  ':'남은 숨  ')+(oxygen*4).toFixed(1)+'초',oxygen,0,oxygen,oxygen>.3)
+   return
+ }
  if((L>4&&type!=='cliff')||s>=end||mode!=='play')return
  if(L===0&&state==='walk'&&s>3.1){
    const next=hurdles.find(z=>z>s)
@@ -2160,6 +2279,45 @@ function guidance(){
    gauge('현재 발판　'+max(0,remain).toFixed(1)+'초',remain/1.375,0,.28,remain>.38)
  }
 }
+
+// The swimming rig lies horizontally. Treat contact as a capsule extending
+// from the hips to the head, accounting for the same yaw used by the pose.
+function airPocket(px,forward){
+ const dx=-1.65*sin(hero.turn),ds=1.65*cos(hero.turn)
+ return objects.find(ring=>{
+   const a=ring.position.x-px,b=-ring.position.z-forward
+   const u=clamp((a*dx+b*ds)/(1.65*1.65),0,1)
+   return Math.hypot(a-u*dx,b-u*ds)<=1.4
+ })
+}
+function breathe(dt){
+ const air=airPocket(x,s)
+ // Preserve the last displayed contact if the input arrives on the exit tick.
+ const contact=air||(act()&&field.air)
+ field.air=air
+ field.buffer=act()?.24:max(0,(field.buffer||0)-dt)
+ lock=max(0,lock-dt)
+ timer+=dt
+ if(contact&&(field.buffer>0||key('KeyE'))){
+   if(lock<=0||field.lastAir!==contact){
+     impact(contact.position.x,-contact.position.z,.57)
+     noise(1750,.37,.37,0,.39);note(486,802,.14,.22)
+   }
+   field.lastAir=contact
+   lock=.65;timer=field.buffer=0
+ }
+ y=-1.96+.14*sin(t*4)+.58*ease(lock/.65)+forest.flow.at(x,s)*.42
+ for(const ring of objects){
+   ring.position.y=-.766+.046*sin(t*4+ring.position.z)
+   const ready=ring===air
+   ring.material=ready?matAir:gold
+   ring.scale.setScalar(ready?1.055+.026*sin(t*8):1)
+ }
+ hint=lock>0?'숨 충전 완료　·　앞으로 이동':air?'E　지금 숨 쉬기!':'황금 원을 향해 E 를 누른 채 이동'
+ if(timer>=4)fail('숨이 다했습니다. 황금 원에 다가갈 때부터 E를 누르고 계세요.','wet')
+}
+const matAir=new T.MeshBasicMaterial({color:0x50ffcf})
+
 
 function course(dt,dx,dz){
  if(type==='rope')vines(dt)
@@ -2204,21 +2362,26 @@ function course(dt,dx,dz){
  if(sub===1){hint='A / D　바위를 피해 조종하세요';s+=dt*3.12;x=clamp(x+dx*dt*4.9,-3.4,3.4);pos(target,x,-.17,s);if(objects.some(o=>abs(s+o.position.z)<.99&&abs(x-o.position.x)<2.08))fail('뗏목이 바위와 충돌했습니다.','wet')
  if(s>end-.7){sub=2;s=end+.25}}
  }
- if(type==='swim'&&s>4&&s<end){
- lock=max(0,lock-dt)
- y=-1.96+.14*sin(t*4)+.76*ease(lock/.6)+forest.flow.at(x,s)*.42;timer+=dt;hint='황금 원 안에서 E 로 숨을 채우세요';mood='숨　'+max(0,4-timer).toFixed(1)
- const air=objects.find(p=>Math.hypot(x-p.position.x,s+p.position.z)<1.35)
- for(const ring of objects){
-   ring.position.y=-.81+.054*sin(t*4+ring.position.z)
-   ring.material=ring===air?glow:gold
+ if(type==='swim'){
+   if(s>4&&s<end)breathe(dt)
+   else if(s<=4){
+     timer=lock=field.buffer=0;field.air=null
+     hint='W　물에 들어가서 E 를 누른 채 원을 통과하세요'
+   }else lock=0
  }
- if(air)hint='E　지금 숨 쉬기!'
- if(act()&&air&&lock<=0){timer=0;impact(x,s,.61);y=-1.1;lock=.6}
- if(timer>=4)fail('숨이 다했습니다.','wet')
+ if(type==='bounce'&&idx>0){
+   const b=objects[idx-1]
+   if(b){
+     const u=state==='walk'?timer:0
+     b.position.y=-.18*sin(u*19)*Math.exp(-6*u)-.08*ease(u)
+     b.rotation.z=.035*sin(t*36)*ease((u-.86)/.57)
+     if(state==='walk')y=b.position.y
+     if(u<.88&&u+dt>=.88)deckShake()
+   }
  }
  if(type==='bounce'&&state==='walk'&&s<end){
  hint=s<2.45?'첫 번째 가지 앞으로 이동':'Space　가지에서 튕겨 오르기'
- if(s>=2.45&&jump()){let p=objects[idx];leap(p?p.position.x:0,p?-p.position.z:end+.8,.64,1.8,()=>{idx++;timer=0})}
+ if(s>=2.45&&jump()){let p=objects[idx];leap(p?p.position.x:0,p?-p.position.z:end+.8,.64,1.8,()=>{idx++;timer=0;note(228,85,.22,.17);noise(654,.22,.12)})}
  if(idx>0){timer+=dt;mood='가지가 부러지기 전　'+max(0,1.43-timer).toFixed(1);if(timer>1.43)fail('나뭇가지가 부러졌습니다.')}
  }
 }
@@ -2256,6 +2419,11 @@ function impact(x,s,strength=1){
  splash()
 }
 function step(dt){
+ if(bout?.stop>0&&mode==='play'){
+   const skip=min(bout.stop,dt)
+   bout.stop-=skip;dt-=skip
+   if(dt<=0)return
+ }
  surfaceTick(dt)
  t+=dt;st+=dt;flash-=dt;if(flash<0)$('toast').hidden=true
  if(mode==='death'){dying(dt);return}
@@ -2304,6 +2472,7 @@ function step(dt){
  course(dt,dx,dz)
  if(mode!=='play')return
  if(s>=end&&state==='walk'){
+ if(type==='swim')$('touchAct').textContent=pads.E='구조'
  mood='';let near=nearCage()&&!travel
  hint=near?'E　'+(L===29&&phase<3?'다음 관문으로':levels[L][1]+' 구출'):'황금 표식의 우리로 이동하세요'
  if(near&&act()){if(L===29&&phase<3){start(L,phase+1);return}win();return}
@@ -2330,7 +2499,9 @@ function animateExplorer(dt,time){
  h.speed+=((h.moving&&mode==='play'&&state==='walk'&&!jump?1:0)-h.speed)*aim(13)
  const direction=key('KeyS')?-1:1
  const stride=sin(anim)*h.speed*direction,breath=sin(time*2.7)
- const crouch=guard>0?min(1,guard*8):0,hit=sin(clamp(lock/.34,0,1)*PI)
+ const crouch=guard>0?min(1,guard*8):0
+ const hit=bout?ease((.37-lock)/.105)*ease(lock/.265):0
+ const hurt=bout?1-ease((t-bout.damage)/.43):0
  const drift=swing?sin(objects[idx].angle)*.5:0
  const landing=h.land*.21+(state==='head'?.104:0)
  // Retarget joint angles only. The controller retains the source of truth for
@@ -2351,6 +2522,15 @@ function animateExplorer(dt,time){
  sp.rotation.x+=walkWeight*(motion[8]+(sprint?.34:.13))*.74
  if(jump)sp.rotation.x=motion[8]*.66
  sp.rotation.y=.19*stride-.64*hit
+ if(bout&&(fight||hit)&&mode==='play'){
+   const hand=bout.pending?bout.side:-bout.side
+   h.rotation.y=0
+   h.position.z+=hurt*.48-hit*.37
+   b.position.y-=.09+.1*hit
+   b.rotation.z=bout.side*crouch*.28+hurt*.17
+   sp.rotation.y=-.22*hand+.67*hand*hit
+   sp.rotation.x+=.49*hurt-.23*crouch
+ }
  h.neck.rotation.y=-sp.rotation.y*.79-.5*h.turn+(1-h.speed)*.16*sin(time*1.78)
  h.neck.rotation.z=0
  h.neck.rotation.x=-sp.rotation.x*.53+(wet?.82:hang?.4:-.05)+.042*sin(time*3.3)
@@ -2371,7 +2551,12 @@ function animateExplorer(dt,time){
      bend+=(kneeAngle-bend)*walkWeight*.91
    }
    if(balance){reach=-.14-k*.23;spread=1.32+.24*a*sin(time*3);flex=.29}
-   if(fight){reach=.25+hit*(j?1.45:-.77);flex=1.8-hit*(j?1.75:.12);spread=.23}
+   if((fight||hit)&&mode==='play'){
+     const active=a===(bout.pending?bout.side:-bout.side)
+     reach=.36+hit*(active?1.21:-.54)+hurt*.24
+     flex=1.91-hit*(active?1.86:.22)-hurt*.84;spread=.21+hurt*.37
+     thigh+=.27+j*.26+hit*.27;bend+=.43+j*.23
+   }
    if(state==='head'){spread=1.03+.13*sin(time*4);reach=-.22;flex=.43;thigh+=.22;bend+=.36}
    if(jump){reach=shoulder;spread=.35;flex=elbowAngle;thigh=hip;bend=kneeAngle}
    if(swing||hang){
@@ -2409,10 +2594,23 @@ function rideVine(){
  hero.position.add(hero.gripOffset)
 }
 function render(dt){
+ bout?.fx.update(t)
  forest.bursts?.update(t)
  forest.flow?.upload()
  pos(hero,x,y,s)
  animateExplorer(dt,t)
+ if(bout&&mode==='play'){
+   if(objects[idx]||lock){
+     // Plant the lower foot, including during the weight transfer of a dodge.
+     const ground=min(...hero.feet.map(foot=>foot.localToWorld(palm.set(0,-.092,-.06)).y))
+     hero.body.position.y+=.035-ground
+   }
+   if(bout.anchor){
+     const fist=hero.bends[bout.side<0?2:0]
+     bout.fx.anchor(fist.localToWorld(palm.set(0,-.414,0)))
+     bout.anchor=false
+   }
+ }
  if(type==='cliff'&&(state==='hang'||state==='hop'&&hop?.mantle))brace()
  hero.cloth(t);moveDetails()
  if(type==='rope'){
@@ -2429,7 +2627,7 @@ function render(dt){
      hero.limbs[0].rotation.x+=u*(.46+.11*sin(st*9))
    }
  }
- shadow.material.uniforms.lift.value=max(0,y);pos(shadow,x,.115,s);shadow.visible=state==='walk'&&(s<4||s>end||type==='fight'||type==='log')
+ shadow.material.uniforms.lift.value=max(0,y);pos(shadow,x,bout?.046:.115,-hero.position.z);shadow.visible=state==='walk'&&(s<4||s>end||type==='fight'||type==='log')
  for(const animal of fauna){
    const free=animal===captive&&mode==='rescue'
    animal.pose(t+animal.position.x*.23,free?clamp((st-.54)*3,0,1):type==='stealth'&&animal!==captive?.81:0)
@@ -2457,8 +2655,26 @@ function render(dt){
    if(state==='hop'&&hop.mantle)lookY+=.77*close*ease(st/.5)
  }
  if(state==='fall'&&forest.gorge){cy=3.1;side=2.5;cz=3.31;lookY=y+.81;lookS=s+.21}
+ if(type==='swim'&&state==='walk'){
+   const u=ease((s-1)/3)*(1-ease((s-end+1.5)/2.5))
+   cy+=u*2.6;cz-=u*.9;lookS-=u*.84;lookY-=u*1.23
+ }
+ if(bout&&mode==='play'){
+   const q=bout,u=objects[idx]?q.near:1-ease((t-q.impact)/.84)
+   const shake=calm?0:1-ease((t-max(q.impact,q.damage))/.25)
+   const punch=calm?0:1-ease((t-q.impact)/.4)
+   const dir=-clamp((x-1.7)/1.55,-1,1)
+   side=u*dir*(3.52-.44*punch)+shake*.24*cos(t*96)
+   cy-=u*1.94;cz-=u*(3.72+.58*punch)
+   lookS-=u*2.38
+   lookY+=u*(L===19?.5:.42)+shake*.077*sin(t*141)
+ }
  let targetPos=frameEye.set(x*.73+side,cy+h,-s+cz)
- cam.position.lerp(targetPos,1-Math.exp(-dt*10));cam.lookAt(x*.55,lookY,-lookS)
+ if(bout){
+   targetPos.x+=.27*x
+   targetPos.z+=max(0,1.2-cam.aspect)*3.65
+ }
+ cam.position.lerp(targetPos,1-Math.exp(-dt*10));cam.lookAt(x*(bout?1:.55),lookY,-lookS)
  if(mode==='rescue'&&cinema&&!calm){
    const z=-end-4.4,dir=x>0?-1:1
    const q=ease(st/.65),rise=ease(st/2)
@@ -2466,7 +2682,7 @@ function render(dt){
    cam.position.lerp(eye,q)
    cam.lookAt(frameAim.set(x*.55,.94,-s-3.42).lerp(frameSubject.set(captive.position.x*.78,.94+captive.position.y,z+captive.position.z),q))
  }
- forest.optics.draw(renderer,cam,forest.water,mode==='rescue'?4.7:0,s/end)
+ forest.optics.draw(renderer,cam,forest.water,mode==='rescue'?4.7:bout&&objects[idx]?5.8:0,s/end)
 }
 // Adapt only the automatic preset. Step down quickly on slower devices
 // and restore slowly so an isolated scene change never causes oscillation.

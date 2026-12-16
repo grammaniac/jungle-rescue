@@ -140,7 +140,7 @@ func launch() error {
 	}
 	d := &desk{host: ln.Addr().String(), dir: dir}
 	url := "http://" + d.host + "/"
-	fmt.Println("Heart of the Jungle | Tom & Julia | V8.0\nKeep this window open while playing. Close it after the game.\n", url, "\nSaves:", dir)
+	fmt.Println("Heart of the Jungle | Tom & Julia | V9.0\nKeep this window open while playing. Close it after the game.\n", url, "\nSaves:", dir)
 	for _, root := range []string{os.Getenv("ProgramFiles(x86)"), os.Getenv("ProgramFiles"), os.Getenv("LOCALAPPDATA")} {
 		if !filepath.IsAbs(root) {
 			continue
