@@ -1,6 +1,7 @@
 // Run with node tests/game.mjs (Node.js 22+). Use the shipped Three.js scene
 // and projection math with a stub renderer. No GPU or browser required.
 import * as T from '../three.js'
+import {createForest} from '../forest.js'
 import vm from 'node:vm'
 import fs from 'node:fs'
 import assert from 'node:assert/strict'
@@ -14,10 +15,10 @@ const document={getElementById:id=>nodes[id]??=element(),createElement:element,
 let rng=493
 const gameMath=Object.create(Math)
 gameMath.random=()=>((rng=rng*16807%2147483647)/2147483647)
-const context={Math:gameMath,T,assert,document,console,window:{},localStorage:{},matchMedia:()=>({matches:false}),
+const context={createForest,Math:gameMath,T,assert,document,console,window:{},localStorage:{},matchMedia:()=>({matches:false}),
   navigator:{},requestAnimationFrame:noop,addEventListener:(k,f)=>listeners[k]=f,listeners,pad}
 const source=fs.readFileSync(new URL('../game.js',import.meta.url),'utf8')
-vm.runInNewContext(source.replace(/^import .*three.js'\s*/, '')+'\n;('+verify.toString()+')()',context)
+vm.runInNewContext(source.replace(/^import .*$/gm, '')+'\n;('+verify.toString()+')()',context)
 function verify(){
   renderer={render:(scene,camera)=>{scene.updateMatrixWorld();camera.updateMatrixWorld()}}
   cam=new T.PerspectiveCamera(55,16/9,.08,115)
@@ -150,4 +151,31 @@ function verify(){
     assert.equal(+localStorage.jungleStage,n-n%5)
   }
   console.log('PASS: 30 stages, ending and 6 chapter resets')
+  const changeQuality=value=>{
+    settings()
+    const {jungleStage,jungleStars}=localStorage
+    $('quality').onchange({target:{value}})
+    assert.equal(localStorage.jungleQuality,value)
+    assert.equal(localStorage.jungleStage,jungleStage)
+    assert.equal(localStorage.jungleStars,jungleStars)
+  }
+  function groveSize(){
+    start(0)
+    const grove=world.children.find(o=>o.geometry?.attributes.albedo)
+    const coords=grove.geometry.attributes.position
+    assert(coords.array.every(Number.isFinite))
+    return coords.count
+  }
+  changeQuality('high')
+  const dense=groveSize()
+  let disposed=false
+  water.material.uniforms.field.value.addEventListener('dispose',()=>disposed=true)
+  changeQuality('low')
+  assert(groveSize()<dense)
+  assert(disposed)
+  changeQuality('auto')
+  assert.equal(lowDetail(),false)
+  software=true
+  assert.equal(lowDetail(),true)
+  console.log('PASS: graphics options, progress retention, foliage density and texture cleanup')
 }

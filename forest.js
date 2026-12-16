@@ -1,0 +1,435 @@
+// Procedural scenery. World coordinates use negative Z down the course.
+// Materials share one repeatable noise field and the game clock.
+export function createForest(T, scene, level, end, low, garbage, type) {
+ const night=level>=20 && level<25
+ const cliff=type==='cliff'
+ const arena=type==='fight'
+ const ch=Math.floor(level/5)
+ const falls=level===0 || [11,14,18,25,28].includes(level)
+ const depth=cliff?12:2.1
+ const palette=['.22,.61,.61','.22,.53,.48','.54,.72,.78','.84,.54,.29','.12,.29,.43','.74,.63,.4'][ch]
+ const tintRGB=['1.,1.,1.','.84,.98,.92','.91,.97,1.','1.11,.85,.63','.41,.62,.88','1.08,1.,.84'][ch]
+ const clock={value:0}
+ let seed=9281+level*731
+ const random=()=>((seed=seed*16807%2147483647)/2147483647)
+ const {sin,cos,PI,max,min,pow}=Math
+ const pick=a=>a[Math.floor(random()*a.length)]
+ const noise=new T.DataTexture(Uint8Array.from({length:65536},()=>random()*256),256,256,T.RedFormat)
+ noise.wrapS=noise.wrapT=T.RepeatWrapping
+ noise.magFilter=T.LinearFilter
+ noise.minFilter=T.LinearMipmapLinearFilter
+ noise.generateMipmaps=true
+ noise.needsUpdate=true
+ garbage.push(noise)
+ const common=`
+ uniform float time;
+ uniform sampler2D field;
+ varying vec3 worldPos;
+ float fieldNoise(vec2 p){return texture2D(field,p/256.).r;}
+ float leaves(vec3 p){
+   vec2 q=p.xz+vec2(-.62,.32)*p.y;
+   float n=fieldNoise(q*.63+time*.012)+.46*fieldNoise(q*2.+time*.03)+.21*fieldNoise(q*5.);
+   return smoothstep(.68,.98,n);
+ }
+ vec3 haze(vec3 rgb,vec3 p){
+   float d=length(cameraPosition-p);
+   float mist=1.-exp(-.00157*max(0.,d-5.)*max(0.,d-5.));
+   float lobe=pow(max(0.,dot(normalize(p-cameraPosition),normalize(vec3(-.36,.29,-1.)))),6.);
+   vec3 fog=mix(vec3(${palette}),vec3(${night?'.31,.53,.81':'1.,.93,.71'}),lobe*.68);
+   return mix(rgb,fog,mist);
+ }`
+ function shader(vs,fs,options={}){
+   const m=new T.ShaderMaterial({side:T.DoubleSide,uniforms:{time:clock,field:{value:noise}},
+     vertexShader:`uniform float time; varying vec3 worldPos; `+vs,
+     fragmentShader:common+fs,...options})
+   garbage.push(m)
+   return m
+ }
+ function add(g,mat){
+   const o=new T.Mesh(g,mat)
+   scene.add(o);garbage.push(g)
+   return o
+ }
+ const planeVS=`
+ varying vec2 tex;
+ void main(){
+   tex=uv;
+   vec4 p=modelMatrix*vec4(position,1.);
+   worldPos=p.xyz;
+   gl_Position=projectionMatrix*viewMatrix*p;
+ }`
+ // Use normal perturbation and a procedural canopy reflection instead of
+ // a second full-scene reflection render. White water follows both cascades.
+ const river=shader(planeVS,`
+ const float ambient=${night?'0.51':'1.0'};
+ const float cascades=${falls&&!cliff?'1.0':'0.0'};
+ void main(){
+   vec3 p=worldPos;
+   vec2 q=p.xz*vec2(2.65,10.);
+   float sw=fieldNoise(q*.18+vec2(.35,-.85)*time);
+   float ripple=fieldNoise(q+vec2(.4,-3.1)*time+sw*2.8)
+               +.48*fieldNoise(q*2.3-vec2(.75,5.3)*time);
+   vec3 eye=normalize(cameraPosition-p);
+   vec3 n=normalize(vec3(.16*(sw-.5),1.,.25*(ripple-.72)));
+   float f=pow(1.-clamp(dot(n,eye),0.,1.),3.);
+   float gap=fieldNoise(vec2(p.x*.37+sw*.49,p.z*.14+ripple*.24)+time*.016);
+   float light=leaves(p+vec3(0.,0.,sw));
+   vec3 rgb=mix(vec3(.01,.15,.17),vec3(.03,.68,.60),.24*sw+.6*light+.08*ripple);
+   rgb=mix(rgb,mix(vec3(.02,.22,.19),vec3(.68,.93,.79),smoothstep(.36,.7,gap)),f*.85);
+   float flash=smoothstep(1.04,1.36,ripple);
+   rgb+=flash*(.14+.7*light)*vec3(1.,.97,.68);
+   float d=min(length((p.xz-vec2(5.87,-${(end-1).toFixed(2)}))*vec2(.62,1.)),length((p.xz-vec2(-5.75,-${(end+4).toFixed(2)}))*vec2(.7,1.)));
+   float foam=1.-smoothstep(.45,2.1,d+sw*.52);
+   float rim=1.-smoothstep(.0,.075,abs(fract(d*.68-time*.52+sw*.16)-.45));
+   rgb=mix(rgb,vec3(.88,1.,.97),cascades*min(1.,foam*(ripple+.36)+rim*.34*(1.-smoothstep(1.,3.,d))));
+   rgb+=.16*smoothstep(.9,1.2,ripple);
+   if(cascades>.5)rgb=haze(rgb,p);
+   gl_FragColor=vec4(rgb*ambient,1.);
+ }`)
+ const water=add(new T.PlaneGeometry(90,100),river)
+ water.rotation.x=-PI*.5
+ water.position.set(0,cliff?-11:-.91,-end*.5)
+ const update={water,clock}
+ // Animated beams share a single shader. Narrow bright filaments sit inside
+ // broader shafts. Their opacity falls to zero near the camera.
+ if(!night){
+   const beam=shader(planeVS,`
+    varying vec2 tex;
+    void main(){
+     vec2 p=tex;
+     float edge=sin(p.x*3.14159);
+     float r=pow(max(edge,0.),2.)*sin(p.y*3.14159);
+     float line=fieldNoise(vec2(p.x*12.,time*.09));
+     float a=smoothstep(2.,6.,length(cameraPosition-worldPos));
+     gl_FragColor=vec4(1.,.83,.46,r*(.056+line*line*.2)*a);
+    }`,{transparent:true,depthWrite:false,blending:T.AdditiveBlending})
+   for(const [x,z,size] of [[-2,-6,2.8],[-.7,-6,.28],[.9,-9,1.3],[3,-13,.51],[-3,-17,4],[1,-23,3]]){
+     let o=add(new T.PlaneGeometry(size,21),beam)
+     o.position.set(x,5,z);o.rotation.z=.56
+   }
+ }
+
+ // Batch the whole grove into one vertex buffer, including foliage. Surface
+ // information packs albedo, wind weight and the texture class per vertex.
+ const vertices=[],paint=[],info=[],indices=[]
+ const stone=1,bark=2,leaf=3,path=4,petal=5
+ const tint=(hex,k=1)=>[((hex>>16)&255)*k/255,((hex>>8)&255)*k/255,(hex&255)*k/255]
+ const point=(x,y,z,w=0,b=1)=>[x,y,z,w,b]
+ function vertex(v,rgb,kind){
+   const k=v[4]??1
+   vertices.push(v[0],v[1],v[2])
+   paint.push(rgb[0]*k,rgb[1]*k,rgb[2]*k)
+   info.push(v[3]||0,kind)
+ }
+ function tri(a,b,c,rgb,kind){
+   const n=vertices.length/3
+   vertex(a,rgb,kind);vertex(b,rgb,kind);vertex(c,rgb,kind)
+   indices.push(n,n+1,n+2)
+ }
+ function quad(a,b,c,d,rgb,kind){
+   const n=vertices.length/3
+   vertex(a,rgb,kind);vertex(b,rgb,kind);vertex(c,rgb,kind);vertex(d,rgb,kind)
+   indices.push(n,n+1,n+2,n,n+2,n+3)
+ }
+ // Rings for bent trunks, chipped flagstones and moss-covered boulders.
+ function rings(x,z,levels,colors,n=8,kind=stone,rough=.13,angle=0){
+   let prev
+   const offsets=Array.from({length:n},()=>1+rough*(random()-.5))
+   for(let j=0;j<levels.length;j++){
+     const [y,w,d,shift=0,tilt=0,shade=1]=levels[j],row=[]
+     for(let i=0;i<n;i++){
+       const a=angle+i*2*PI/n,r=offsets[i]
+       row.push(point(x+shift+cos(a)*w*r,y+rough*random(),z+tilt+sin(a)*d*r,0,shade))
+     }
+     if(prev)for(let i=0;i<n;i++){
+       let k=(i+1)%n
+       quad(prev[i],prev[k],row[k],row[i],tint(colors[j-1],.91+random()*.16),kind)
+     }
+     prev=row
+   }
+   for(let i=1;i<n-1;i++)tri(prev[0],prev[i],prev[i+1],tint(colors.at(-1)),kind)
+ }
+ function rock(x,y,z,w,h,d=w*.82){
+   const top=pick([0x789638,0x6a8b2f,0x4c812e,0x548236])
+   const dx=w*(random()-.5)*.24
+   rings(x,z,[[y-h,w*.72,d*.88,0,0,.41],[y-h*.58,w,d,dx,0,.79],
+     [y-h*.13,w*.84,d*.82,dx],[y,w*.65,d*.69,dx]],
+     [0x384642,0x596057,0x425943,top],7,stone,min(.29,h*.13),random())
+ }
+ function block(x,y,z,w,h,d,hex,kind=stone){
+   let r=min(.09,w*.12,h*.16,d*.12)
+   const outline=[[-1,-1,0,r],[-1,-1,r,0],[1,-1,-r,0],[1,-1,0,r],[1,1,0,-r],[1,1,-r,0],[-1,1,r,0],[-1,1,0,-r]]
+   let last
+   for(const [a,b,bright] of [[0,0,.5],[h-r,0,.95],[h,r*.52,1.13]]){
+     const row=outline.map(([u,v,dx,dz])=>point(x+u*(w*.5-b)+dx,y+a,z+v*(d*.5-b)+dz,0,bright))
+     if(last)for(let i=0;i<8;i++)quad(last[i],last[(i+1)%8],row[(i+1)%8],row[i],tint(hex),kind)
+     last=row
+   }
+   for(let i=1;i<7;i++)tri(last[0],last[i],last[i+1],tint(hex),kind)
+ }
+ function twig(a,b,r,hex,kind=bark){
+   const c=tint(hex)
+   for(let i=0;i<2;i++){
+     let u=i?r:0,v=i?0:r
+     quad([a[0]-u,a[1],a[2]-v],[a[0]+u,a[1],a[2]+v],[b[0]+u*.63,b[1],b[2]+v*.63],[b[0]-u*.63,b[1],b[2]-v*.63],c,kind)
+   }
+ }
+ const greens=ch===3?[0x8d5a27,0xb9661e,0x678323,0x8a952f,0x2e8036,0x907e18]:[0x136944,0x379642,0x78b636,0x2d8c32,0x287e45,0x59aa41,0x9bbd35]
+ function blade(x,y,z,a,len,width,lift,drop,color,kind=leaf,segments=5){
+   const u=cos(a),v=sin(a)
+   const shade=tint(color),pale=tint(color,1.15)
+   let last
+   for(let j=0;j<=segments;j++){
+     const f=j/segments,b=sin(f*PI),w=width*pow(max(0,b),.73)
+     const side=(i)=>point(x+u*len*f+i*v*w,y+lift*f-drop*f*f+(i?-.33*w:0),z+v*len*f-i*u*w,f*min(1,len),.41+f*.63+.19*b)
+     let row=[side(-1),side(0),side(1)]
+     if(last){
+       quad(last[0],last[1],row[1],row[0],pale,kind)
+       quad(last[1],last[2],row[2],row[1],shade,kind)
+     }
+     last=row
+   }
+ }
+ function rosette(x,y,z,size,count=8){
+   let offset=random()*6
+   for(let j=0;j<count;j++){
+     let a=j*2.4+offset,k=j/count,r=size*(.72+random()*.37)
+     blade(x,y,z,a,r*(.95-k*.58),r*(.09+random()*.115),r*(.85+k*.72),r*(.79-k*.43),pick(greens),leaf,low?3:5)
+   }
+ }
+ function palm(x,y,z,a,len){
+   const u=cos(a),v=sin(a),n=low?8:13
+   const hue=pick([0x4ea63b,0x86b82e,0x31983c])
+   let prev
+   for(let j=0;j<=n;j++){
+     let f=j/n,k=len*f,base=[x+u*k,y+len*f*(1.7-f*1.41),z+v*k]
+     if(prev)twig(prev,base,.022,0x86aa43)
+     prev=base
+     let r=len*(.06+.29*pow(sin(PI*f),.55))
+     for(let side of [-1,1]){
+       let px=u*.42+v*side,pz=v*.42-u*side
+       const tip=point(base[0]+px*r,base[1]-r*(.14+f*.55),base[2]+pz*r,.72,1.13)
+       tri([base[0]-u*.05,base[1],base[2]-v*.05],[base[0]+u*len/n,base[1],base[2]+v*len/n],tip,tint(hue,.8+.3*random()),leaf)
+     }
+   }
+ }
+ function flowers(x,y,z,r){
+   twig([x,y,z],[x,y+r,z+.06],.017*r,0x759438)
+   for(let i=0;i<7;i++){
+     let w=r*(1.15-i*.09)
+     blade(x,y+r*(.48+i*.079),z,i*3.14+.27,w*.22,w*.084,w*.13,-w*.13,i<4?0xff3619:i<6?0xff7a08:0xffcf17,petal,3)
+   }
+ }
+ function liana(x,y,z,h,w){
+   let prev=[x,y,z],phase=random()*6
+   for(let j=1;j<=Math.ceil(h*3);j++){
+     let f=j/Math.ceil(h*3),a=f*5+phase
+     const p=[x+w*sin(a),y-f*h,z+w*cos(a)]
+     twig(prev,p,.033,0x596334)
+     if(random()<.61)blade(...p,j*2.6,.29,.115,.1,.32,pick(greens),leaf,3)
+     prev=p
+   }
+ }
+ function kapok(x,z,h,r){
+   let k=(random()-.5)*1.9
+   rings(x,z,[[-1.35,r*2,r*1.9,0,0,.32],[1.2,r*1.3,r*1.35,0,0,.68],[3.7,r,r,k*.4],
+     [h*.75,r*.84,r*.8,k],[h,r*.54,r*.61,k*1.9]],
+     [0x44321e,0x62442a,0x583b25,0x422c1d,0x33231a],10,bark,.16)
+   for(let i=0;i<7;i++){
+     let a=i*PI*2/7,dx=cos(a),dz=sin(a)
+     let tip=[x+dx*r*2.55,-.84,z+dz*r*2.55],up=[x+dx*r*.81,4+random(),z+dz*r*.81]
+     for(let j of [-1,1])tri(up,[x+dx*r-dz*j*r,-.9,z+dz*r+dx*j*r],tip,tint(j===1?0x563c21:0x40291a),bark)
+     const X=x+dx*3.2+k,Z=z+dz*3
+     twig([x+k,h*.58,z],[X,h*.85,Z],r*.45,0x48301d)
+     if(i%2===0)liana(X,h*.85,Z,2+random()*h*.6,.14)
+     rings(X,Z,[[h*.75,1.7,2,0,0,.48],[h*.83,3.6,3.1],[h*.97,2.2,2.3]],
+       [0x124a30,0x266e36,0x3f8537],7,stone,.62)
+     if(i%2 && !low)rosette(x+dx*r,2+random()*3,z+dz*r,1.25,5)
+   }
+ }
+ // Two irregular banks leave the full playable footprint unobstructed.
+ if(arena)block(0,-1,-(end+4)*.5,11,1,end-4,0x947044,path)
+ for(let [a,b] of [[-8,4],[end,end+10]]){
+   block(0,-depth,-(a+b)/2,10.25,depth-.04,b-a,0x4c6735)
+   for(let i=a;i<b;i+=.89){
+     let split=random()*.72-.36
+     for(let j of [-1,1]){
+       let radius=1.12+random()*.36
+       block(split+j*radius*.5,-.26,-i-.42,radius-.014,.28+random()*.018,.87,pick([0xac895c,0xc39b60,0xab8856,0xb59666]),path)
+     }
+   }
+   for(let i=0;i<(low?43:65);i++){
+     let x=(i%2?1:-1)*(1.6+random()*3.5),z=-a-random()*(b-a)
+     if(level!==0&&Math.abs(x)<(a<0?3.85:2.5))continue
+     if(i%3===0)rock(x,.1+random()*.22,z,.58+random()*.42,1)
+     rosette(x,0,z,.28+random()*.87,low?4:7)
+     if(i%9===0)flowers(x,.02,z,.72+random()*.78)
+     if(i%8===0)palm(x,.05,z,random()*PI*2,1.3)
+   }
+   for(let side of [-1,1]){
+     let s=a<0?b:a
+     if(level!==0)continue
+     for(let i=0;i<5;i++){
+       rock(side*(1+i*.92),.03+random()*.17,-s,.86,1.6)
+       rosette(side*(1.2+i*.92),.1,-s,1.06)
+     }
+     for(let j=0;j<3;j++){
+       let x=side*(2.4+random()*.95),z=-s+(a<0?1:-1)*j*1.5
+       rosette(x,0,z,2.02);flowers(x,.32,z,1.4)
+       palm(x,0,z,-side*1.65,2)
+     }
+   }
+ }
+ // The bridge has a worn walking surface and moss along its two edges.
+ if(level===0)for(let i=0;i<26;i++){
+   const z=-4-i*.423
+   for(let side of [-1,1]){
+     let x=side*(.43+random()*.081)
+     if(random()<.62)rosette(x,-.19,z,.24,5)
+     if(i%6===1)flowers(x,-.22,z,.37)
+   }
+ }
+ for(let side of [-1,1]){
+   for(let j=0;j<(end+19)/2.5;j++){
+     let z=4-j*2.5,x=side*(5.5+random()*2.8)
+     let wide=level!==0
+     if(wide)x+=side*(type==='rope'||arena?2.9:1.66)
+     const fallGap=falls&&(side>0&&Math.abs(z+end-1)<3||side<0&&Math.abs(z+end+4)<3)
+     if(!fallGap){
+       rock(x,.4+random()*1.1,z,2.64,3)
+       if(j%2===0)kapok(side*(wide?9.5:j===6||j===8?9.25:6.9),z,10+random()*5,1+random()*.52)
+       for(let i=0;i<(low?2:3);i++){
+         const X=x-side*(1+random()),Z=z+random()*2
+         rosette(X,.3,Z,1.42+random())
+         palm(X,.22,Z,random()*6,1.4+random()*1.2)
+         if(i===0)flowers(X,.57,Z,1.12+random()*.72)
+       }
+     }
+     rock(side*13,6+random()*7,z,5.25,16)
+     if(!low&&j%3===1)kapok(side*11,z-4,15,.94)
+     if(cliff){
+       rock(side*10,random()*6-1,z,4.3,20)
+       continue
+     }
+     let d=side*((wide?5.79:3.3)+random()*.98)
+     rock(d,-.5+random()*.32,z,1.03,1.38)
+     rosette(d,-.45,z,1)
+     if(j%2)liana(d,9,z,5+random()*2,.27)
+   }
+   for(let i=0;i<11;i++){
+     const x=side*(3+random()*21)
+     rock(x,8+random()*19,-end-19-random()*20,5,27)
+   }
+   // The ruins frame the rescue site without obscuring the cage.
+   const x=side*3.25
+   for(let j=0;j<8;j++){
+     let w=j===0||j===7?2.25:1.56
+     block(x,j*.665,-end-7,w,.65,w,0x9a8156)
+     if(j%2)block(x,j*.665+.05,-end-6.18,.43,.43,.14,0xe2ac49)
+   }
+   for(let j=0;j<9;j++)liana(x+random()*2-1,6.6,-end-5.9,random()*3.6+.66,.12)
+ }
+ block(0,5.32,-end-7,9,.86,2.28,0xb08b53)
+ block(0,6.18,-end-7,9.75,.36,2.58,0x746b37)
+ for(let i=-7;i<=7;i++){
+   block(i*.54,5.61,-end-5.8,.34,.33,.2,0x4c5034)
+   rosette(i*.55,6.47,-end-6.54,1+random())
+ }
+ // Deep layers of canopy and ferns along the skyline.
+ for(let j=0;j<(low?6:10);j++){
+   let x=random()*25-12.5,z=-end-12-random()*6
+   rock(x,3+random()*4,z,3,9)
+   kapok(x,z,13+random()*6,.7)
+ }
+ // Glassy, moving sheets of water. UV noise controls stream separation and spray.
+ if(falls){
+ const cascade=shader(planeVS,`
+ varying vec2 tex;
+ void main(){
+   float y=tex.y;
+   float x=tex.x+.025*(fieldNoise(vec2(y*5.-time,3.))-.5)*(1.-y);
+   float streak=fieldNoise(vec2(x*49.,y*3.+time*3.5));
+   float hair=fieldNoise(vec2(x*154.,y*13.+time*8.));
+   float wide=fieldNoise(vec2(x*11.,0.));
+   float fade=smoothstep(0.,.1,x)*smoothstep(0.,.1,1.-x);
+   if(fade*wide<.11+hair*.07)discard;
+   vec3 color=mix(vec3(.12,.57,.61),vec3(.94,1.,.93),.4*wide+.42*streak+.24*hair);
+   color+=.22*(1.-smoothstep(.02,.25,y));
+   gl_FragColor=vec4(haze(color,worldPos),1.);
+ }`)
+ const spray=shader(planeVS,`
+ varying vec2 tex;
+ void main(){
+   vec2 q=tex*2.-1.;
+   float a=max(0.,1.-dot(q,q));
+   float f=fieldNoise(tex*vec2(8.,3.)-time*vec2(.3,1.4));
+   gl_FragColor=vec4(.68,.98,1.,a*a*(.19+.61*f));
+ }`,{transparent:true,depthWrite:false})
+ for(let [x,z,h,w] of [[5.87,1-end,10,4.6],[-5.75,-end-4,7,3.3],[-4.2,-end-14,15,5]]){
+   const face=x>0?-1:1
+   rock(x-face*3.4,h-.83,z-3.9,w,18,w*.64)
+   const o=add(new T.PlaneGeometry(w,h+.45),cascade)
+   o.position.set(x,h*.5-1,z);o.rotation.y=face*.69
+   for(let j=0;j<5;j++){
+     let p=add(new T.PlaneGeometry(w*1.2,1.9+j*.41),spray)
+     p.position.set(x+face*(.32+j*.34),-.55+random()*.44,z+.41+j*.26)
+   }
+ }
+ }
+ const g=new T.BufferGeometry()
+ g.setIndex(indices)
+ for(const [name,arr,size] of [['position',vertices,3],['albedo',paint,3],['surface',info,2]]){
+   g.setAttribute(name,new T.Float32BufferAttribute(arr,size))
+ }
+ const grove=shader(`
+   attribute vec3 albedo;
+   attribute vec2 surface;
+   varying vec3 base;
+   varying float kind;
+   void main(){
+     base=albedo;
+     kind=surface.y;
+     vec3 p=position;
+     float gust=sin(time*1.4+p.z*.66)+.33*sin(time*2.4+p.x);
+     p.x+=surface.x*.064*gust;
+     p.y+=surface.x*.044*sin(2.*time+p.z+p.x);
+     worldPos=p;
+     gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
+   }`,`
+   varying vec3 base;
+   varying float kind;
+   void main(){
+     vec3 p=worldPos;
+     vec3 norm=normalize(cross(dFdx(p),dFdy(p)));
+     float key=dot(norm,normalize(vec3(-.54,.81,-.31)));
+     float windLight=leaves(p);
+     float foliage=step(2.5,kind)*(1.-step(3.5,kind));
+     float ground=step(3.5,kind)*(1.-step(4.5,kind));
+     float wood=step(1.5,kind)*(1.-step(2.5,kind));
+     vec2 uv=p.xz+p.y*vec2(-.36,1.3);
+     vec2 grain=mix(uv*6.,vec2((p.x+p.z)*17.,p.y*1.14),wood);
+     float detail=(fieldNoise(grain)-.5)*.27+(fieldNoise(grain*3.9)-.5)*.19;
+     vec3 rgb=base*(1.+detail);
+     float damp=1.-smoothstep(-.92,-.06,p.y);
+     float lit=.21+.79*windLight;
+     vec3 ambient=vec3(.35,.47,.57)+norm.y*.06;
+     float glow=max(0.,key)+foliage*(.29+.23*abs(key));
+     vec3 sun=vec3(1.06,.89,.52)*glow*lit;
+     rgb*=ambient+sun;
+     float border=smoothstep(1.6,6.,abs(p.x));
+     if(foliage>.5){
+       rgb*=mix(vec3(.93,.96,1.),vec3(.65,.72,.88),border);
+       rgb=mix(rgb,vec3(.007,.15,.145),.28*(1.-windLight));
+       rgb=rgb/(1.+max(0.,rgb.g-.7)*.72);
+     }
+     rgb+=foliage*pow(1.-abs(dot(norm,normalize(cameraPosition-p))),3.)*vec3(.23,.19,.045)*windLight;
+     rgb*=1.-.43*damp;
+     if(kind>4.5)rgb=base*vec3(1.04,.94,.9)*(.61+.39*lit);
+     rgb*=mix(1.,.76+.24*smoothstep(.1,1.75,abs(p.z+${(end+4.4).toFixed(2)})),ground);
+     // Keep lateral cameras clear of foreground leaves.
+     if(abs(p.x)>3.65&&distance(cameraPosition,p)<3.75)discard;
+     gl_FragColor=vec4(haze(rgb*vec3(${tintRGB}),p),1.);
+   }`)
+ add(g,grove)
+ return update
+}

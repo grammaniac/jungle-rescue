@@ -1,4 +1,5 @@
 import * as T from './three.js'
+import {createForest} from './forest.js?v=2.0'
 const $=id=>document.getElementById(id), {sin,cos,PI,sqrt,abs,min,max,random}=Math
 const clamp=(x,l,h)=>max(l,min(x,h)),num=n=>String(n).padStart(2,'0')
 const icons={
@@ -60,13 +61,15 @@ function pause(){if(!['play','pause'].includes(mode))return;mode='pause';keys.cl
 function resume(){dismiss();mode='play';focusGame()}
 function notice(msg){modal('NOTICE','안내','<p>'+msg+'</p>',[['확인',dismiss]],dismiss)}
 // Layered, locally synthesized jungle ambience.
-let ac,master,hiss,muted=false,beat=0,volume=1,easy=false
-try{muted=localStorage.jungleMute==='true';easy=localStorage.jungleEasy==='true';if(localStorage.jungleVolume!==undefined)volume=clamp(+localStorage.jungleVolume||0,0,1)}catch{}
-function saveOpts(){try{localStorage.jungleMute=muted;localStorage.jungleEasy=easy;localStorage.jungleVolume=volume}catch{}}
+let ac,master,hiss,muted=false,beat=0,volume=1,easy=false,quality='auto'
+try{if(['high','low'].includes(localStorage.jungleQuality))quality=localStorage.jungleQuality;muted=localStorage.jungleMute==='true';easy=localStorage.jungleEasy==='true';if(localStorage.jungleVolume!==undefined)volume=clamp(+localStorage.jungleVolume||0,0,1)}catch{}
+function saveOpts(){try{localStorage.jungleQuality=quality;localStorage.jungleMute=muted;localStorage.jungleEasy=easy;localStorage.jungleVolume=volume}catch{}}
 const level=()=>muted?0:.53*volume
 function settings(){
  const back=mode==='pause'?pause:dismiss
- modal('SETTINGS','설정','<label class="row">음량<input id="vol" type="range" min="0" max="100" value="'+Math.round(volume*100)+'"></label><label class="row"><span>쉬움 모드<small>게임 속도를 80%로 늦춥니다</small></span><input id="easy" type="checkbox"'+(easy?' checked':'')+'></label>',[['확인',back]],back)
+ modal('SETTINGS','설정','<label class="row">그래픽 품질<select id="quality"><option value="auto">자동</option><option value="high">높음</option><option value="low">절전</option></select></label><label class="row">음량<input id="vol" type="range" min="0" max="100" value="'+Math.round(volume*100)+'"></label><label class="row"><span>쉬움 모드<small>게임 속도를 80%로 늦춥니다</small></span><input id="easy" type="checkbox"'+(easy?' checked':'')+'></label>',[['확인',back]],back)
+ $('quality').value=quality
+ $('quality').onchange=e=>{quality=e.target.value;saveOpts();if(renderer?.setSize)resize()}
  $('vol').oninput=e=>{volume=e.target.value/100;master?.gain.setTargetAtTime(level(),ac.currentTime,.05);saveOpts()}
  $('vol').onchange=()=>note(440,440,.2,.25)
  $('easy').onchange=e=>{easy=e.target.checked;saveOpts()}
@@ -98,6 +101,11 @@ function audio(){
  if(mode!=='play')return
  let tense=state==='hang'||type==='croc'||type==='fight'
  if(beat%(tense?2:4)===0){note(115,42,.33,.37);note(95,54,.15,.14,.16);noise(195,.27,.25)}
+ if(L===0&&beat%4===0){
+ const approach=1-min(1,abs(s-13)/12)
+ noise(1250,.09+.28*approach,2.15,0,.47)
+ noise(290,.15+.5*approach,1.92,0,.72)
+ }
  if(beat%8===0)note([73,82,65,55][beat/8%4|0],55,.09,2.3,0,'triangle')
  },255)
 }
@@ -113,7 +121,7 @@ function fireflies(t){
  for(let [x,y,s,p] of motes){ctx.globalAlpha=.22+.65*(sin(t*1.8+p*36)+1)/2;ctx.fillStyle='#ffdf72';ctx.shadowBlur=5;ctx.shadowColor='#ffb922';ctx.beginPath();ctx.arc(x*innerWidth+sin(t*.5+p*200)*16,(y*innerHeight+innerHeight-t*(4+s*10)%innerHeight)%innerHeight,s*1.8+.5,0,PI*2);ctx.fill()}
 }
 // Scene coordinates use positive course distance towards the horizon (-Z).
-let software=false,renderer,world,cam,land,hero,cage,door,captive,marker,water,mist,shadow,fire,sun
+let forest,software=false,renderer,world,cam,land,hero,cage,door,captive,marker,water,mist,shadow,fire,sun
 let seed=1
 function rand(){seed=seed*16807%2147483647;return seed/2147483647}
 const pick=a=>a[Math.floor(rand()*a.length)]
@@ -130,6 +138,7 @@ function stick(p,c,x,y,z,X,Y,Z,r,taper=false){
 }
 let bulk=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}),garbage=[]
 function batch(root){
+ if(!root.children.length)return
  let vertices=[],colors=[],v=new T.Vector3()
  root.updateWorldMatrix(true,true);const inv=root.matrixWorld.clone().invert()
  root.traverse(o=>{if(!o.isMesh)return;let m=new T.Matrix4().multiplyMatrices(inv,o.matrixWorld),g=o.geometry,a=g.attributes.position,b=g.index,c=o.material.color
@@ -156,40 +165,7 @@ function fern(x,y,s,size,n=9){
  for(let i=0;i<n;i++){let o=mesh(land,leafGeom,pick(greens),x,y,s,size*(.24+rand()*.38),size*(.6+rand()),size*(.6+rand()*.65));o.rotation.order='YXZ';o.rotation.y=i*2.4;o.rotation.x=rand()*.85}
  if(rand()<.28)for(let i=0;i<5;i++){let o=mesh(land,gem,i>2?0xffaf16:0xf13b17,x,y+size*(.5+i*.12),s,.24*size,.52*size,.23*size);o.rotation.z=i%2?.65:-.65}
 }
-function tree(x,y,s,h){
- let dx=(rand()-.5)*3,b=pick([0x452a19,0x67422a,0x543a25])
- stick(land,b,x,y-2,s,x+dx,y+h,s,h*.14,true)
- for(let j=0;j<5;j++){
- let a=j*1.26,u=cos(a),v=sin(a)
- stick(land,b,x,y+h*.23,s,x+u*h*.17,y-2.1,s+v*h*.17,h*.075,true)
- stick(land,b,x+dx*.6,y+h*.57,s,x+dx+u*3,y+h*.83,s+v*3,.56,true)
- oval(land,pick(greens),x+dx+u*2.6,y+h*.89,s+v*3,6,4.6,6)
- if(rand()<.55)stick(land,0x486226,x+dx+u*3,y+h*.84,s+v*3,x+dx+u*3+.4,y+h*rand()*.54,s+v*3,.07)
- }}
 const gold=new T.MeshBasicMaterial({color:0xffd546}),glow=new T.MeshBasicMaterial({color:0xfffac1}),dark=0x382017
-function isle(x,s,w,l){
- box(land,0x514331,x,-6.33,s,w,12,l);box(land,0x577b35,x,-.17,s,w+.1,.34,l)
- for(let k=0;k<120;k++){
- let a=(rand()>.5?1:-1)*(1.55+rand()*(w*.5-1.6)),b=s+(rand()-.5)*l
- if(k<25)fern(x+a,0,b,abs(a)*.23,5)
- else mesh(land,gem,pick(greens),x+a,.09,b,.11,.25+rand()*.42,.15).rotation.z=rand()-.5
- }
- for(let j=0;j<46;j++){
- let a=x+(rand()-.5)*w,b=s+(rand()-.5)*l
- if(abs(a-x)>w*.39||abs(b-s)>l*.44){oval(land,pick([0x554b3b,0x70634d,0x403e33]),a,-1.65,b,1+rand(),3.2,1.6);if(abs(a)>2.6)fern(a,0,b,.5+rand()*1.1)}
- else oval(land,pick([0x749438,0x69903b,0x7da33b]),a,-.02,b,.55+rand(),.08,.55+rand())
- }
- for(let i=-l/2+1;i<l/2;i+=1.35)box(land,pick([0xb99861,0xad8b57,0xc29f66]),x,.012,s+i,2.4+rand(),.055,1.31).rotation.y=(rand()-.5)*.06
-}
-function arch(s){
- for(let x of [-3,3]){
- box(land,0x967d51,x,3,s,1.3,6,1.6)
- for(let y of [.5,4.8,5.6])box(land,0xd9b370,x,y,s,1.7,.42,2)
- for(let y of [1.6,2.8,4])box(land,0x634635,x,y,s-.83,.7,.7,.1).rotation.z=PI/4
- }
- box(land,0xc4a467,0,6,s,8.8,.78,2);box(land,0x6d962c,0,6.48,s,9,.26,2.2)
- for(let i=0;i<12;i++)fern(rand()*8-4,6.5,s-.6,1)
-}
 function landscape(){
  seed=47+L*155+phase
  world=new T.Scene();let night=L>=20&&L<25
@@ -198,53 +174,66 @@ function landscape(){
  world.add(new T.HemisphereLight(night?0x99cfff:0xfff5d5,0xb1a588,night?1.55:1.9))
  sun=new T.DirectionalLight(night?0x8ebaff:0xffe199,night?2:2.35);pos(sun,-12,21,4);world.add(sun)
  land=group(world)
- if(!night){
- let plane=new T.PlaneGeometry(1,1)
- let beamMat=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,vertexShader:'varying vec2 p;void main(){p=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 p;void main(){float a=pow(max(0.,sin(p.x*3.14159)),2.)*sin(3.14159*p.y);gl_FragColor=vec4(1.,.88,.44,a*.14);}'})
- garbage.push(plane,beamMat)
- for(let i=0;i<9;i++){let o=mesh(world,plane,beamMat,-5+rand()*10,5,rand()*(end+4),.35+rand()*2.9,21,1);o.rotation.z=-.46}
- }
- isle(0,-2,10,12);isle(0,end+5,11,10)
- arch(end+7)
- for(let side of [-1,1]){
- for(let j=0;j<10;j++){
- let z=-3+j*5
- let c=[0x164f37,0x2e5244,0x415347,0x463819,0x295058,0x765e42][L/5|0]
- oval(land,c,side*(14+rand()*4),-4,z,15,16+rand()*18,14)
- if(L>=10&&L<15||L>=25){
- let h=4+rand()*9,X=side*(8+rand()*2)
- box(land,c,X,h*.5-2,z,3,h+4,3)
- box(land,0x938055,X,h,z,3.7,.48,3.6)
- fern(X,h+.23,z,2)
- }
- }
- for(let i=0;i<16;i++){
- let s=rand()*(end+46)-8,x=side*(8.5+rand()*12),h=rand()*3-1.2
- oval(land,pick([0x3a5d44,0x415549,0x3d6848]),x,h-4,s,6,8,6)
- tree(x,h-1.35,s,8+rand()*12)
- fern(x-side*1.6,h-.9,s,2+rand()*2)
- }
- for(let j=0;j<18;j++){
- let s=rand()*(end+20)-5,x=side*(5.5+rand()*1.8)
- if(type==='cliff'&&s>4&&s<end)continue
- oval(land,0x374838,x,-2,s,3,3.5,3);fern(x,-.66,s,1.1+rand()*1.65)
- }
- for(let k=0;k<7;k++){
- let s=end+18+rand()*22,x=side*(7+rand()*27)
- oval(land,0x386d5d,x,-4,s,16,22+rand()*32,18)
- }
- }
- for(let i=0;i<11;i++){box(land,i%2?0x88774b:0x866946,0,i*1.3,end+27,20-i*1.4,1.6,14-i*.82);box(land,0x93a245,0,i*1.3+.75,end+27,20.4-i*1.4,.25,14-i*.82)}
- for(let i=0;i<15;i++){
- let x=-9+rand()*3;box(land,pick([0xb8f5eb,0x85dcd8,0xe1fff4]),x,4,end+12+rand(),.48,14,1.2)
- }
- let waterMat=new T.ShaderMaterial({uniforms:{t:{value:0},night:{value:night?.47:1}},vertexShader:'varying vec3 v; void main(){v=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(v,1.);}',fragmentShader:`uniform float t,night;varying vec3 v;
- void main(){float a=v.x,b=v.z;float f=sin(b*12.+t*2.+sin(a*3.+b+t))+sin(b*7.-t*2.+a)+sin(a*5.+t*2.+b*12.);vec3 c=mix(vec3(.018,.28,.27),vec3(.03,.65,.61),.45+f*.14);c+=smoothstep(2.18,2.7,f)*vec3(.5,.56,.41);gl_FragColor=vec4(c*night,1.);}`})
- garbage.push(waterMat);water=box(world,waterMat,0,type==='cliff'?-11:-.96,end/2,75,.1,90)
+ forest=createForest(T,world,L,end,lowDetail(),garbage,type)
+ water=forest.water
  let geo=new T.BufferGeometry(),points=[]
  for(let i=0;i<340;i++)points.push(rand()*22-11,rand()*10,-rand()*(end+17))
  geo.setAttribute('position',new T.Float32BufferAttribute(points,3));let pm=new T.PointsMaterial({color:0xffef77,size:.063,transparent:true,opacity:.85})
  mist=new T.Points(geo,pm);world.add(mist);garbage.push(geo,pm)
+}
+// Segmented explorer rig. The elbow and knee pivots are local to their
+// parent and do not affect jump heights, collisions or the grip window.
+function explorer(){
+ const actor=group(world),body=group(actor),torso=group(body)
+ const skin=0xc57345,hide=0x502d1d,brass=0xffb93e,hair=0x2d1b17
+ actor.body=body;actor.limbs=[];actor.bends=[]
+ const segment=(g,color,a,b,w,d)=>stick(g,color,0,a,0,0,b,0,w,d)
+ oval(torso,skin,0,1.16,0,.54,.65,.42)
+ mesh(torso,cone,skin,0,1.29,0,.8,.59,.51).rotation.z=PI
+ oval(torso,skin,0,1.49,.01,.9,.33,.47)
+ oval(torso,skin,0,1.64,.014,.29,.4,.29)
+ oval(torso,skin,0,1.87,.033,.417,.495,.421)
+ oval(torso,hair,0,1.956,-.005,.485,.45,.48)
+ for(let i=-3;i<=3;i++){
+   const f=i/3
+   const lock=oval(torso,i%2?hair:0x40251a,.196*f,1.8,-.14+.082*f*f,.15,.58-.13*f*f,.215)
+   lock.rotation.z=.3*f;lock.rotation.x=-.25
+ }
+ oval(torso,hide,0,.91,0,.69,.42,.49)
+ mesh(torso,tube,0xdd3315,0,1.015,0,.64,.147,.488)
+ mesh(torso,tube,0xf6631b,0,1.059,0,.655,.044,.49).rotation.z=.08
+ for(let side of [-1,1]){
+   oval(torso,skin,side*.18,1.42,-.082,.45,.425,.33)
+   const upper=group(body,side*.426,1.496,0),arm=group(upper),lower=group(upper,0,-.394,0)
+   const thigh=group(body,side*.158,.909,0),trousers=group(thigh),calf=group(thigh,0,-.436,0)
+   actor.limbs.push(upper,thigh);actor.bends.push(lower,calf)
+   oval(arm,skin,0,-.045,0,.337,.32,.347)
+   oval(arm,skin,0,-.232,0,.252,.435,.26)
+   segment(arm,side===1?0x733a24:0x8b4328,-.155,-.23,.268)
+   segment(arm,brass,-.16,-.18,.28)
+   oval(lower,skin,0,-.104,0,.212,.34,.209)
+   segment(lower,hide,-.132,-.307,.207,true)
+   for(let h of [.15,.26])segment(lower,brass,-h,-h-.024,.212-h*.3)
+   oval(lower,skin,0,-.376,0,.162,.204,.199)
+   oval(trousers,hide,0,-.173,0,.362,.55,.427)
+   segment(trousers,0x693c22,-.285,-.359,.34)
+   oval(calf,skin,0,-.116,0,.223,.416,.24)
+   segment(calf,hide,-.239,-.434,.192)
+   segment(calf,0x995327,-.222,-.265,.22)
+   oval(calf,0x4e2e1b,0,-.41,.067,.253,.18,.394)
+   for(const chunk of [arm,lower,trousers,calf])batch(chunk)
+ }
+ const strap=box(torso,hide,0,1.34,-.244,.125,.967,.052)
+ strap.rotation.z=-.78
+ box(torso,brass,.137,1.48,-.281,.141,.15,.037).rotation.z=-.78
+ box(torso,hide,.137,1.48,-.301,.094,.097,.014).rotation.z=-.78
+ actor.sash=group(body,-.28,1,-.16)
+ for(let i=0;i<2;i++){
+   let ribbon=box(actor.sash,i===0?0xe43210:0xb91b0e,-i*.12,-.27,-.08-i*.06,.135,.59-i*.09,.026)
+   ribbon.rotation.z=-i*.5
+ }
+ batch(torso);batch(actor.sash)
+ return actor
 }
 function human(parent,x,s,look){
  let jane=look===true,foe=look==='foe'
@@ -331,8 +320,8 @@ function cageBuild(){
  box(door,0xd69124,0,1.3,0,.45,.51,.17)
  captive=L===29?human(cage,0,0,true):beast(cage,0,0,L)
  if(L===29)captive.rotation.y=PI
- if(L===29&&phase<3){cage.visible=false;cage.remove(marker);world.add(marker);pos(marker,0,3,end+3)}
  marker=group(cage,0,3.6,0)
+ if(L===29&&phase<3){cage.visible=false;world.add(marker);pos(marker,0,3,end+3)}
  mesh(marker,gem,gold,0,0,0,.85,1.1,.85)
  mesh(marker,gem,glow,0,0,-.26,.34,.6,.36)
 }
@@ -405,10 +394,12 @@ for(let b of document.querySelectorAll('[data-k]')){
 }
 addEventListener('blur',()=>{keys.clear();edge.clear();if(mode==='play')pause()})
 document.addEventListener('visibilitychange',()=>{if(document.hidden){ac?.suspend();if(mode==='play')pause()}else ac?.resume()})
+function lowDetail(){return quality==='low'||(quality==='auto'&&(software||matchMedia('(pointer:coarse)').matches))}
 function resize(){
  if(!renderer)return
  cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<1?72:55;cam.updateProjectionMatrix()
- renderer.setPixelRatio(min(devicePixelRatio,(software?760:1560)/innerWidth,(software?480:960)/innerHeight));renderer.setSize(innerWidth,innerHeight,false)
+ const [w,h]=quality==='high'?[2160,1440]:software?[780,500]:lowDetail()?[1280,800]:[1650,1050]
+ renderer.setPixelRatio(min(devicePixelRatio,w/innerWidth,h/innerHeight));renderer.setSize(innerWidth,innerHeight,false)
 }
 addEventListener('resize',resize)
 function msg(txt,time=1.9){$('toast').hidden=false;$('toast').textContent=txt;flash=time}
@@ -428,6 +419,9 @@ function croc(z,i){
  for(let j=0;j<5;j++)mesh(p,cone,0xfff6c1,a*.5,.24,.5-j*.26,.094,.29,.112)
  for(let j=0;j<6;j++)mesh(p,gem,green,a*.24,.15,.87+j*.32,.32,.32,.4)
  }
+ // Keep jaw articulation and the landing marker independent of the body.
+ p.remove(jaw)
+ batch(p);batch(jaw);p.add(jaw)
  let tag=mesh(p,gem,gold,0,.96,0,.29,.41,.29)
  objects.push({p,jaw,z,i,tag,offset:i?objects.at(-1).offset+1.6:random()*3.2,rate:1+random(),open:0})
 }
@@ -487,7 +481,7 @@ function build(){
  }
  glowPad(0,3.5,7)
  }else if(type==='fight'){
- isle(0,11,12,15);for(let i=0;i<goal;i++)(L===19?poacher:ape)(i)
+ for(let i=0;i<goal;i++)(L===19?poacher:ape)(i)
  }else if(['weight','echo'].includes(type)){
  for(let i=0;i<3;i++){
  let a=(i-1)*3;let p=mesh(world,tube,0xb68833,a,.14,2,1.74,.28,1.74);objects.push(p)
@@ -537,8 +531,10 @@ function start(n,part=0){
  end=({rope:4+10*goal,croc:4+3*(goal+1),cliff:11.4,run:22.2,stealth:22.2,raft:27,swim:23,bounce:19,log:15})[type]||16
  state='walk';x=y=v=vy=t=st=anim=run=flash=0;life=3;timer=0;s=type==='cliff'?2.6:0;hint='';mood='';hop=null
  landscape();build();cageBuild();batch(land)
- hero=human(world,0,0)
- shadow=mesh(world,tube,new T.MeshBasicMaterial({color:0x091711,transparent:true,opacity:.34}),0,.08,0,1.12,.016,.72);garbage.push(shadow.material)
+ hero=explorer()
+ shadow=mesh(world,tube,new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{lift:{value:0}},
+  vertexShader:'varying vec2 q; void main(){ q=position.xz*2.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+  fragmentShader:'varying vec2 q;uniform float lift;void main(){gl_FragColor=vec4(.016,.045,.036,.69*(1.-smoothstep(.08,1.,dot(q,q)))/(1.+lift));}'}),0,.08,0,1.12,.016,.72);garbage.push(shadow.material)
  $('hud').hidden=$('pause').hidden=false;$('menu').hidden=true;dismiss()
  $('level').innerHTML='<b>CH. '+num(1+Math.floor(L/5))+'　 /　 STAGE '+num(L+1)+'</b><div id="bars">'+Array.from({length:5},(_,i)=>'<i class="'+(i<=L%5?'lit':'')+'"></i>').join('')+'</div><strong>'+levels[L][0]+'</strong><small>◇　'+levels[L][1]+' 구출'+(L===29?'　'+(phase+1)+' / 4':'')+'</small>'
  keys.clear();edge.clear();mode='play';$('toast').hidden=true
@@ -840,14 +836,21 @@ function render(dt){
  b.position.y=abs(pace)*.1+sin(t*3)*.014-(guard>0?.55:0)
  b.rotation.z=state==='hit'?min(st*2,1.45):guard>0?.65:0
  b.rotation.x=state==='fall'?-.68:hero.moving?-.11:0
- hero.sash.rotation.z=-.74+.16*sin(t*7)
+ hero.sash.rotation.z=-.7+.17*sin(t*7)
+ hero.sash.rotation.x=-.27-(hero.moving?.68:.08)+sin(t*6)*.09
+ const stride=abs(pace)
+ hero.bends.forEach((joint,i)=>{
+   const foot=i%2===1,lead=i<2?pace:-pace
+   joint.rotation.x=foot?(hanging?.32:jumping?.81:.08+max(0,-lead)*.82)
+     :(hanging?-.04:jumping?-.36:-.15-stride*.5)
+ })
  hero.limbs.forEach((o,i)=>{o.rotation.x=i%2===0?(hanging?3.12:jumping?1.85:lock>0?1.7:pace*(i===0?-.75:.75)):jumping?(i===1?1.1:-.43):pace*(i===1?.82:-.82);o.rotation.z=i%2?0:(i===0?-1:1)*(type==='log'&&!jumping&&s>4&&s<end?1.35:.12)})
- pos(shadow,x,.103,s);shadow.visible=state==='walk'&&(s<4||s>end||type==='fight'||type==='log')
+ shadow.material.uniforms.lift.value=max(0,y);pos(shadow,x,.115,s);shadow.visible=state==='walk'&&(s<4||s>end||type==='fight'||type==='log')
  marker.rotation.y=t*2;marker.position.y=3.38+sin(t*3)*.22
- water.material.uniforms.t.value=t;mist.position.y=sin(t)*.34;mist.position.x=sin(t*.6)
+ forest.clock.value=t;mist.position.y=sin(t)*.34;mist.position.x=sin(t*.6)
  let top=type==='croc'||type==='raft'||type==='bounce',over=type==='echo'||type==='weight'
- let side=type==='rope'?4.15:type==='cliff'?3:0
- let cy=top?7.2:over?5.45:4.1,cz=top?5.75:6.2
+ let side=type==='rope'?4.15:type==='cliff'?3:L===0?1.52*min(1,max(0,(end-s)/3)):0
+ let cy=top?7.2:over?5.45:L===0?4.2+1.5*min(1,max(0,s/3))*min(1,max(0,(end-s)/3)):4.1,cz=top?5.75:6.2
  let h=state==='fall'?y*.84:type==='log'?0:clamp(y,-.65,3)*.57
  let targetPos=new T.Vector3(x*.73+side,cy+h,-s+cz)
  cam.position.lerp(targetPos,1-Math.exp(-dt*10));cam.lookAt(x*.55,.94+h+(top?-1:type==='rope'&&s<end?1.14:0),-s-(top?2.8:3.42))
