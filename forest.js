@@ -1,7 +1,7 @@
-import {makeOptics,lighting} from './optics.js?v=5.0'
+import {makeOptics,lighting} from './optics.js?v=5.2'
 // Procedural scenery. World coordinates use negative Z down the course.
 // Materials share one repeatable noise field and the game clock.
-export function createForest(T, scene, level, end, low, garbage, type) {
+export function createForest(T, scene, level, end, low, garbage, type, preset='high', pipeline) {
  const night=level>=20 && level<25
  const cliff=type==='cliff'
  const arena=type==='fight'
@@ -27,7 +27,7 @@ export function createForest(T, scene, level, end, low, garbage, type) {
  noise.generateMipmaps=true
  noise.needsUpdate=true
  garbage.push(noise)
- const optics=makeOptics(T,scene,low,garbage,clock,flash,rainRate,night,cliff?-11:-.91)
+ const optics=makeOptics(T,scene,low,garbage,clock,flash,rainRate,night,cliff?-11:-.91,preset,pipeline)
  const common=lighting+`
  uniform float time;
  uniform sampler2D field;
@@ -79,7 +79,7 @@ export function createForest(T, scene, level, end, low, garbage, type) {
  uniform sampler2D mirrorMap;
  uniform float mirrorReady;
  uniform vec3 wake;
- const float ambient=${night?'0.51':'1.0'};
+ const float ambient=${night?'0.60':'1.0'};
  const float cascades=${falls&&!cliff?'1.0':'0.0'};
  void main(){
    vec3 p=worldPos;

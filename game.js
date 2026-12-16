@@ -1,8 +1,8 @@
-import {makeVine} from './vine.js?v=5.1'
-import {sampleMotion} from './motion.js?v=5.0'
-import * as T from './three.js'
-import {createForest} from './forest.js?v=5.0'
-import {story,fieldNotes} from './story.js?v=5.0'
+import {makeVine} from './vine.js?v=5.2'
+import {sampleMotion} from './motion.js?v=5.2'
+import * as T from './three.js?v=5.2'
+import {createForest} from './forest.js?v=5.2'
+import {story,fieldNotes} from './story.js?v=5.2'
 const $=id=>document.getElementById(id), {sin,cos,PI,sqrt,abs,min,max,random}=Math
 const clamp=(x,l,h)=>max(l,min(x,h)),num=n=>String(n).padStart(2,'0')
 const icons={
@@ -43,7 +43,7 @@ $('full').title='전체 화면';$('pause').title='일시 정지'
 button('pause','pause','',pause)
 function menu(){
  mode='menu';$('menu').hidden=false;$('modal').hidden=true;$('hud').hidden=$('pause').hidden=true
- button('play','play',complete&&current===29?'최종 미션 다시 하기':current?'이어하기 · STAGE '+num(current+1):'게임 시작',()=>enterStage(current))
+ button('play','play',complete&&current===29?'최종 미션 다시 하기':current?'이어하기 · STAGE '+num(current+1):'게임 시작',()=>prepareStage(()=>enterStage(current)))
 }
 function modal(label,title,info,actions,close){
  $('modal').hidden=false
@@ -53,7 +53,7 @@ function modal(label,title,info,actions,close){
  actions.forEach(([label,fn,c],i)=>{let b=add(c||'action'+(!i?' primary':''),label,fn);b.disabled=!fn})
 }
 function dismiss(){$('modal').hidden=true}
-function chapterList(){modal('CHAPTERS','챕터 선택','<p>실패하면 해당 챕터의 첫 단계로 돌아갑니다.</p>',chapters.map((t,i)=>['<b>'+num(i+1)+'</b> '+t+'<small>'+(i<=unlocked?num(i*5+1)+' – '+num(i*5+5)+'　★ '+stars.slice(i*5,i*5+5).reduce((a,b)=>a+b,0)+'/15':'잠김')+'</small>',i<=unlocked?()=>enterStage(i*5):null,'chapter']),dismiss)}
+function chapterList(){modal('CHAPTERS','챕터 선택','<p>실패하면 해당 챕터의 첫 단계로 돌아갑니다.</p>',chapters.map((t,i)=>['<b>'+num(i+1)+'</b> '+t+'<small>'+(i<=unlocked?num(i*5+1)+' – '+num(i*5+5)+'　★ '+stars.slice(i*5,i*5+5).reduce((a,b)=>a+b,0)+'/15':'잠김')+'</small>',i<=unlocked?()=>prepareStage(()=>enterStage(i*5)):null,'chapter']),dismiss)}
 function album(){
  let saved=stars.filter(Boolean).length,sum=stars.reduce((a,b)=>a+b,0)
  modal('RESCUED','동물 도감','<p>구출 '+saved+' / 30　·　★ '+sum+' / 90<br><small>구조한 동물을 눌러 3D로 만나 보세요.<br>★ 구조 성공　★ 실패 없이　★ 목표 시간 안에</small></p><div class="album">'+levels.map(([,name],i)=>stars[i]?'<button class="animal" id="animal'+i+'"><b>'+num(i+1)+'</b> '+name+'<small>'+rate(stars[i])+'<br>최단 '+best[i].toFixed(1)+'초</small></button>':'<div class="locked"><b>'+num(i+1)+'</b> ???<small>미구출</small></div>').join('')+'</div>',[['확인',dismiss]],dismiss)
@@ -78,7 +78,7 @@ function gallery(n){
  world=new T.Scene();world.background=new T.Color(0xfcede0)
  world.fog=new T.FogExp2(0x88d3c8,.028)
  world.add(new T.HemisphereLight(0xfff5d5,0xaec499,1.9))
- forest=createForest(T,world,0,15,lowDetail(),garbage,'log')
+ forest=createForest(T,world,0,15,lowDetail(),garbage,'log',quality,pipeline)
  fieldAssets=garbage.length
  }
  fauna=[];exhibit=beast(world,0,0,n)
@@ -124,6 +124,17 @@ $('spin').onpointermove=e=>{
 $('spin').onpointerup=$('spin').onpointercancel=$('spin').onlostpointercapture=()=>drag=null
 let reel=0,shot=0,line=-1,baseView,baseAim
 const ease=u=>{u=clamp(u,0,1);return u*u*(3-2*u)}
+// Give the browser a paint before synchronous level construction.
+function prepareStage(load){
+ if(!window.requestAnimationFrame)return load()
+ if(mode==='loading')return
+ const previous=mode
+ mode='loading';$('loading').hidden=false
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{
+   mode=previous
+   try{load()}finally{$('loading').hidden=true}
+ }))
+}
 function enterStage(n){
  start(n)
  if(mode!=='play'||!cinema||(n%5!==0&&n!==29))return
@@ -189,9 +200,9 @@ function direct(dt){
      cam.position.set(sign*(1.9-2.15*q),1.45+2*q,z+4.65+q*2.7)
      cam.lookAt(0,1.22+.54*q,z)
    }else{
-     const eye=new T.Vector3(-sign*2.15,5.85,-end*.56+1)
+     const eye=frameEye.set(-sign*2.15,5.85,-end*.56+1)
      cam.position.copy(eye.lerp(baseView,q))
-     const aim=new T.Vector3(0,.92,-end*.79).lerp(baseAim,q)
+     const aim=frameAim.set(0,.92,-end*.79).lerp(baseAim,q)
      cam.lookAt(aim)
    }
  }
@@ -233,7 +244,7 @@ function endingCard(){
 function instructions(){
  const back=mode==='pause'?pause:dismiss
  modal('CONTROLS','조작법',(touch?[['▲ ◀ ▼ ▶','이동'],['질주','누른 채로 달리기'],['점프','점프 · 회피 · 악어 도약'],['잡기','구조 · 덩굴 잡기 · 오르기'],['반격','육박전 반격'],['Ⅱ','일시 정지 · 화면 오른쪽 위']]:[['W A S D','이동 · 방향키도 사용 가능'],['Shift','누르고 달리기'],['Space','점프 · 회피 · 악어 도약'],['E','1단계 점프 · 구조 · 덩굴 잡기 · 오르기'],['J','육박전 반격'],['Esc','일시 정지']]).map(([a,b])=>'<div class="row"><span>'+a.split(' ').map(k=>'<kbd>'+k+'</kbd>').join('')+'</span>'+b+'</div>').join('')+'<p>황금빛 표식을 따라 우리까지 이동하세요.<br>사망하면 현재 챕터의 첫 단계에서 다시 시작합니다.</p>',[['확인',back]],back)}
-function pause(){if(!['play','pause'].includes(mode))return;mode='pause';keys.clear();edge.clear();modal('PAUSED','일시 정지','<p>'+num(L+1)+' · '+levels[L][0]+'</p>',[['계속하기',resume],['조작법',instructions],['설정',settings],['챕터 처음부터',()=>start(L-L%5)],['메인 화면',menu]],resume)}
+function pause(){if(!['play','pause'].includes(mode))return;mode='pause';keys.clear();edge.clear();modal('PAUSED','일시 정지','<p>'+num(L+1)+' · '+levels[L][0]+'</p>',[['계속하기',resume],['조작법',instructions],['설정',settings],['챕터 처음부터',()=>prepareStage(()=>start(L-L%5))],['메인 화면',menu]],resume)}
 function resume(){dismiss();mode='play';focusGame()}
 function notice(msg){modal('NOTICE','안내','<p>'+msg+'</p>',[['확인',dismiss]],dismiss)}
 // Layered, locally synthesized jungle ambience.
@@ -306,7 +317,7 @@ function mixScene(){
    const [gain,pan]=ambiences[i]
    let side=i%2?-.71:.71,v=0
    if(live&&i<2&&forest.falls){
-     const source=new T.Vector3(i?-5.75:5.87,.3,i?-bank-4:1-bank).applyMatrix4(cam.matrixWorldInverse)
+     const source=audioPosition.set(i?-5.75:5.87,.3,i?-bank-4:1-bank).applyMatrix4(cam.matrixWorldInverse)
      side=clamp(source.x/max(1,source.length())*1.5,-1,1)
      v=(i?.43:.92)/(1+.019*source.lengthSq())
    }else if(i===2||i===3)v=rain*(.15+.036*sin(time+i*2))
@@ -383,6 +394,7 @@ function stick(p,c,x,y,z,X,Y,Z,r,taper=false){
  let v=new T.Vector3(X-x,Y-y,z-Z),o=mesh(p,taper?cone:tube,c,(x+X)/2,(y+Y)/2,(z+Z)/2,r,v.length(),r)
  o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.normalize());return o
 }
+const pipeline={}
 let garbage=[]
 // Merge geometry in the joint's local frame. Retain smooth vertex normals,
 // material classes and shared indices so highlights travel across moving limbs.
@@ -401,7 +413,7 @@ function batch(root){
    const g=o.geometry,a=g.attributes.position,b=g.index,n=g.attributes.normal
    const start=vertices.length/3
    c.copy(o.material.color).convertLinearToSRGB()
-   let k=root===land||root===door||root===cage?0:1
+   let k=root.userData.scenery||root===land||root===door||root===cage?0:1
    if(creature)k=creature.userData.pelt?3:1
    else if(k&&c.r>.58&&c.g>.29&&c.b>.16&&c.g<c.r*.79)k=2
    if((c.r>.91&&c.g>.59)||(creature&&c.r<.17&&c.g<.11))k=4
@@ -481,7 +493,7 @@ function landscape(){
  world.add(new T.HemisphereLight(night?0x99cfff:0xfff5d5,0xb1a588,night?1.55:1.9))
  sun=new T.DirectionalLight(night?0x8ebaff:0xffe199,night?2:2.35);pos(sun,-12,21,4);world.add(sun)
  land=group(world)
- forest=createForest(T,world,L,end,lowDetail(),garbage,type)
+ forest=createForest(T,world,L,end,lowDetail(),garbage,type,quality,pipeline)
  water=forest.water
  let geo=new T.BufferGeometry(),points=[]
  for(let i=0;i<340;i++)points.push(rand()*22-11,rand()*10,-rand()*(end+17))
@@ -1026,6 +1038,101 @@ function curvedWood(points,radius,color){
  mesh(land,g,color,0,0,0)
  // The geometry is merged into the static terrain during build.
 }
+// Keep the visual centre of each movable prop on its collision point.
+function scenery(x,y,z){
+ const p=group(world,x,y,z)
+ p.userData.scenery=true
+ return p
+}
+function cliffObstacle(){
+ const p=scenery(0,1.42,7)
+ objects.push(p)
+ if(L===11){
+   // Broken, curling streamlines and windblown leaves.
+   for(let j=0;j<5;j++){
+     const path=[]
+     for(let k=0;k<=12;k++){
+       const u=k/12,a=j*1.256+u*3.8
+       path.push(new T.Vector3(2.85*u-1.425,.66*sin(a),.54*cos(a)))
+     }
+     const g=new T.TubeGeometry(new T.CatmullRomCurve3(path),20,.021,5,false)
+     garbage.push(g);mesh(p,g,0xe4f8dd,0,0,0)
+     for(let k=2;k<13;k+=4){
+       const q=path[k]
+       mesh(p,gem,(j+k)%2?0xeab340:0xb9d64e,q.x,q.y,-q.z,.43,.17,.08).rotation.z=.55*cos(j+k)
+     }
+   }
+ }else{
+   const stone=mesh(p,coarse,0x494d43,0,0,0,2.54,2.48,1.34)
+   stone.rotation.z=.43
+   for(const y of [-.55,0,.55]){
+     mesh(p,tube,0xbb7831,0,y,0,y?2.13:2.54,.16,1.44)
+   }
+   for(const side of [-1,1]){
+     mesh(p,gem,0xffba37,0,0,side*.74,.77,1.09,.21)
+     stick(p,0x604423,side*.39,.85,0,0,1.65,0,.18)
+   }
+   p.cord=mesh(world,tube,0x6a4425,0,5,7,.15,8,.15)
+ }
+ batch(p)
+}
+function springBough(a,z){
+ const p=scenery(a,0,z)
+ objects.push(p)
+ for(const d of [-1,1]){
+   stick(p,0x70401f,0,-.32,0,1.9*d,-.19,.09*d,.65,true)
+   stick(p,0x654323,1.33*d,-.24,0,1.78*d,.36,.27,.23,true)
+   for(let i=0;i<5;i++){
+     const leaf=mesh(p,gem,i%2?0x99bd38:0x568628,1.82*d,.25,.14,.37,.11,1.25)
+     leaf.rotation.set(i*.18,i*1.31,.23)
+   }
+   for(let i=0;i<3;i++){
+     mesh(p,tube,0xe3a747,d*(.58+i*.115),-.28,.04*d,.68,.085,.68).rotation.z=PI/2
+   }
+ }
+ batch(p)
+ oval(p,gold,0,.03,0,.87,.064,.44)
+}
+function riverRock(a,z){
+ const p=scenery(a,-.39,z)
+ objects.push(p)
+ for(let i=-1;i<=1;i++){
+   const h=i?1.15+.21*sin(z*1.4+i):2.12+.24*cos(z)
+   mesh(p,coarse,i?0x616664:0x474d50,i*.91,0,-.19*i,1.8,h,2.16).rotation.y=z+i
+   mesh(p,coarse,0x668047,i*.91,h*.39,-.19*i,1.43,.39,1.37).rotation.set(.1*i,z+i,.13)
+ }
+ for(let i=0;i<17;i++){
+   const q=i*.196
+   oval(p,0xc6ede4,1.68*cos(q),-.41+.09*sin(i*2),-1.12*sin(q),.42,.18,.29)
+ }
+ batch(p)
+}
+function wallOfFire(){
+ fire=group(world,0,0,-1.1);fire.scale.y=.25
+ const g=new T.PlaneGeometry(11,3.85)
+ const m=new T.ShaderMaterial({
+   transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{time:forest.clock},
+   vertexShader:`varying vec2 q;
+     void main(){q=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+   fragmentShader:`varying vec2 q;
+     uniform float time;
+     float hash(vec2 p){return fract(sin(dot(p,vec2(73.1,27.3)))*4375.5);}
+     float noise2(vec2 p){
+       vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+       return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),
+                  mix(hash(i+vec2(0.,1.)),hash(i+1.),f.x),f.y);
+     }
+     void main(){
+       vec2 p=vec2(q.x*16.+sin(time*4.+q.y*6.)*.42*q.y,q.y*3.-time*3.);
+       float flicker=.67*noise2(p)+.23*noise2(p*2.46)+.10*noise2(p*5.2);
+       float heat=clamp(1.14+flicker*.91-q.y*1.53-.57,0.,1.);
+       vec3 flame=mix(vec3(.8,.084,.016),vec3(1.,.53,.04),smoothstep(.12,.65,heat));
+       flame=mix(flame,vec3(1.,.96,.59),smoothstep(.69,1.,heat));
+       gl_FragColor=vec4(flame,smoothstep(.035,.38,heat)*smoothstep(0.,.08,min(q.x,1.-q.x)));
+     }`
+ })
+ garbage.push(g,m);mesh(fire,g,m,0,1.6,0)
+}
 function build(){
  objects=[];plats=[];route=[];hpTotal=0;idx=0;target=null;sub=0;lock=0;match=0;combo=0;travel=0;guard=0
  if(type==='log'){
@@ -1055,7 +1162,7 @@ function build(){
  for(let x of [-2,2])for(let i=0;i<3;i++)glowPad(x,1-i*1.8,.5)
  stick(land,0xd49448,-2.25,-.41,end-.37,2.25,-.41,end-.37,.42)
  for(let a of [-1,1])box(land,0xcda675,a*2.6,-.58,end-.4,.36,.2,1)
- if(L===11||L===27){objects.push(box(world,0xb54919,0,1.42,7,L===27?2.5:1.5,L===27?2.6:.4,.64))}
+ if(L===11||L===27)cliffObstacle()
  }else if(type==='croc'){
  for(let i=0;i<goal;i++){let z=4+(i+1)*3;croc(z,0);croc(z,1)}
  for(let side of [-1,1])for(let j=0;j<4;j++){let z=5+j*(end-6)/4,p=beast(world,side*4.5,z,9,true);p.position.y=-.1;p.rotation.y=side*1.7
@@ -1066,7 +1173,12 @@ function build(){
  for(let i=0;i<goal;i++)(L===19?poacher:ape)(i)
  }else if(['weight','echo'].includes(type)){
  for(let i=0;i<3;i++){
- let a=(i-1)*3;let p=mesh(world,tube,0xb68833,a,.14,2,1.74,.28,1.74);objects.push(p)
+ const a=(i-1)*3
+ mesh(land,tube,0x54564c,a,.05,2,2.21,.26,2.21)
+ mesh(land,tube,0xc58336,a,.17,2,2.05,.08,2.05)
+ objects.push(mesh(world,tube,0xb68833,a,.22,2,1.88,.11,1.88))
+ mesh(land,tube,0x535949,a,.28,2,1.31,.06,1.31)
+ for(let k=0;k<=i;k++)mesh(land,gem,0xffcd52,a+(k-i*.5)*.29,.32,2,.19,.035,.54)
  if(type==='weight'){let w=weights()[i],k=.48+.07*w;oval(land,0x7f6445,a,.14+.4*k,2.25,k,k*1.12,k)}
  }
  // Weight rooms: route holds the totals to reach, one per lock. Echo rooms: the pad order to repeat.
@@ -1077,26 +1189,25 @@ function build(){
  }else if(type==='raft'){
  target=group(world,0,-.1,4)
  for(let i=-2;i<3;i++)stick(target,0xb57534,i*.65,-.18,-1.4,i*.65,-.18,1.4,.67)
- for(let i=0;i<5;i++){let a=(i%2?-1:1)*1.5;objects.push(oval(world,0x464139,a,-.39,8+i*4,3.35,2,2.35))}
+ for(const z of [-.93,.93])stick(target,0x684023,-1.62,.027,z,1.62,.027,z,.15)
+ target.userData.scenery=true;batch(target)
+ for(let i=0;i<5;i++){let a=(i%2?-1:1)*1.5;riverRock(a,8+i*4)}
  }else if(type==='swim'){
  for(let i=0;i<3;i++){let a=i%2?2:-2;let g=new T.TorusGeometry(1.13,.067,6,32)
    garbage.push(g)
    const p=mesh(world,g,gold,a,-.84,8+i*5)
    p.rotation.x=-PI/2;objects.push(p)}
  }else if(type==='bounce'){
- for(let i=0;i<4;i++){let a=i%2?1.4:-1.4;let p=box(world,0x97a53c,a,-.1,6+i*3.6,3,.28,2.2);objects.push(p)}
+ for(let i=0;i<4;i++){let a=i%2?1.4:-1.4;springBough(a,6+i*3.6)}
  }else{
  for(let i=0;i<7;i++){
  let a=[0,0,1.5,1.5,0,-1.5,0][i];if(L===26)a=-a
  let z=5.3+i*2.6,p=group(world,a,0,z);box(p,0x643e21,0,-.22,0,2.95,.26,2.6)
  for(let j=0;j<4;j++)box(p,0xbc7e41,0,-.06,j*.65-.975,3,.17,.6)
  if(type==='stealth'&&i%2===1){for(let j=0;j<16;j++)mesh(land,cone,0x7da539,a+rand()*3-1.5,.5,z, .11,1+rand(),.11)}
- plats.push(p)
+ p.userData.scenery=true;batch(p);plats.push(p)
  }
- if(L===26){
- fire=group(world)
- for(let i=0;i<45;i++){let p=mesh(fire,gem,i%3?gold:new T.MeshBasicMaterial({color:0xff4411}),rand()*10-5,.4,rand()*2,.48,1+rand()*3,.55);if(i%3===0)garbage.push(p.material)}
- }
+ if(L===26)wallOfFire()
  if(type==='stealth')objects.push(beast(world,0,12,9))
  }
  if(L===25){let baby=beast(world,3.84,2.2,4);baby.rotation.y=1.2;objects[0].friend=baby}
@@ -1105,7 +1216,7 @@ function build(){
 }
 function setupRenderer(){
  if(!renderer){
- try{renderer=new T.WebGLRenderer({canvas:$('view'),antialias:lowDetail(),alpha:false,powerPreference:'high-performance'});let gl=renderer.getContext(),ext=gl.getExtension('WEBGL_debug_renderer_info');software=ext&&/swiftshader|llvmpipe/i.test(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL));cam=new T.PerspectiveCamera(55,1,.08,115);resize()}
+ try{renderer=new T.WebGLRenderer({canvas:$('view'),antialias:true,alpha:false,powerPreference:'high-performance'});let gl=renderer.getContext(),ext=gl.getExtension('WEBGL_debug_renderer_info');software=ext&&/swiftshader|llvmpipe/i.test(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL));cam=new T.PerspectiveCamera(55,1,.08,115);resize()}
  catch{renderer=null;notice('3D 화면을 열 수 없습니다. WebGL 2가 활성화된 브라우저를 사용해 주세요.');return}
  }
  return true
@@ -1120,7 +1231,7 @@ function start(n,part=0){
  disposeScene()
  samples=elapsed=0;nextStorm=1.64;bolt=-10;rumble=-1
  urgent=false;if(!part)clock=0
- L=n;phase=part;current=L;unlocked=max(unlocked,L/5|0);save()
+ L=n;phase=part;current=max(current,L);unlocked=max(unlocked,L/5|0);save()
  type=L===29?['rope','croc','cliff','echo'][phase]:levels[L][2]
  goal=type==='rope'?([1,5,14,22,28,29].includes(L)?[1,2,2,3,3,2][[1,5,14,22,28,29].indexOf(L)]:1):type==='croc'?(L===7?3:L===24?8:6):type==='fight'?(L===15?1:L===17?2:3):0
  end=({rope:4+10*goal,croc:4+3*(goal+1),cliff:11.4,run:22.2,stealth:22.2,raft:27,swim:23,bounce:19,log:15})[type]||16
@@ -1141,7 +1252,10 @@ function start(n,part=0){
 function change(a){state=a;st=0}
 function fail(reason,how='fall'){
  if(mode!=='play')return
- fails[L]++;current=L-L%5;save();$('prompt').classList.remove('now')
+ fails[L]++
+ // Retrying still starts the failed chapter. Keep a later chapter's resume point.
+ if(Math.floor(current/5)===Math.floor(L/5))current=L-L%5
+ save();$('prompt').classList.remove('now')
  $('jumpNow').hidden=true;mode='death';$('meter').textContent='';$('prompt').hidden=false;resetMsg=reason;change(how);keys.clear();$('prompt').textContent=reason;$('toast').hidden=true
  if(how==='fall')scream();else if(how==='wet')splash();else crash()
 }
@@ -1149,7 +1263,7 @@ function dying(dt){
  if(state==='fall'){y=max(-10,y-12*st*dt);if(st>=1.22&&st-dt<1.22)crash()}
  if(state==='wet')y-=dt*2.6
  if(st>1.85){mode='retry';let n=L-L%5
- modal('CHAPTER   '+num(n/5+1),'구조 실패','<p>'+resetMsg+'<br>이 챕터의 첫 단계인 '+num(n+1)+'단계로 돌아갑니다.</p>',[['다시 도전',()=>start(n)],['메인 화면',menu]])}
+ modal('CHAPTER   '+num(n/5+1),'구조 실패','<p>'+resetMsg+'<br>이 챕터의 첫 단계인 '+num(n+1)+'단계로 돌아갑니다.</p>',[['다시 도전',()=>prepareStage(()=>start(n))],['메인 화면',menu]])}
 }
 // Target times are generous estimates per obstacle type, scaled by each stage's length.
 function par(){return L===29?75:({log:9,rope:7+5*goal,croc:6+3.2*goal,cliff:11,run:7,stealth:14,echo:8+2.6*route.length,weight:8+5*route.length,fight:6+3.2*hpTotal,raft:13,swim:13,bounce:9})[type]}
@@ -1159,7 +1273,7 @@ function win(){
  if(!best[L]||clock<best[L])best[L]=clock
  stars[L]=max(stars[L],n)
  // Commit the next checkpoint before the rescue animation or a possible reload.
- current=min(L+1,29);unlocked=max(unlocked,Math.floor(current/5));save()
+ current=max(current,min(L+1,29));unlocked=max(unlocked,Math.floor(current/5));save()
  $('prompt').classList.remove('now');$('jumpNow').hidden=true;mode='rescue';change('rescue');chord();if(L<29)voice(L);keys.clear();$('prompt').textContent=levels[L][1]+' 구출 성공!　'+rate(n)+'　'+clock.toFixed(1)+'초'
 }
 function success(dt){
@@ -1178,9 +1292,8 @@ function success(dt){
  mode='won'
  if(L===29){farewell();return}
  if(L%5===4){
- modal('CHAPTER COMPLETE','챕터 '+num((L+1)/5)+' 완료','<p>'+['코끼리 우리 아래에서 강 하류로 이어지는 수송 지도를 찾았습니다.','늑대가 무리로 돌아가자 숨겨진 동굴이 드러납니다.','폭포 너머로 제인을 태운 승강기가 사라집니다.','밀렵꾼 우두머리가 달아나자 새끼 오랑우탄이 무리의 품으로 돌아갑니다.','수송 명부 끝에 제인의 이름과 감시탑의 번호가 적혀 있습니다.'][(L-4)/5]+'<br>이번 챕터　★ '+stars.slice(L-4,L+1).reduce((a,b)=>a+b,0)+' / 15</p>',[['다음 챕터 시작',()=>enterStage(L+1)],['메인 화면',menu]])}
- else if(L===28)enterStage(29)
- else start(L+1)
+ modal('CHAPTER COMPLETE','챕터 '+num((L+1)/5)+' 완료','<p>'+['코끼리 우리 아래에서 강 하류로 이어지는 수송 지도를 찾았습니다.','늑대가 무리로 돌아가자 숨겨진 동굴이 드러납니다.','폭포 너머로 제인을 태운 승강기가 사라집니다.','밀렵꾼 우두머리가 달아나자 새끼 오랑우탄이 무리의 품으로 돌아갑니다.','수송 명부 끝에 제인의 이름과 감시탑의 번호가 적혀 있습니다.'][(L-4)/5]+'<br>이번 챕터　★ '+stars.slice(L-4,L+1).reduce((a,b)=>a+b,0)+' / 15</p>',[['다음 챕터 시작',()=>prepareStage(()=>enterStage(L+1))],['메인 화면',menu]])}
+ else prepareStage(()=>L===28?enterStage(29):start(L+1))
  }}
 function leap(X,Z,duration,height,done,Y=0){hop={X,Z,duration,height,done,Y,x,s,y};change('hop');noise(750,.18,.31);note(160,320,.065,.15)}
 function airborne(){
@@ -1314,7 +1427,17 @@ function puzzles(dt){
  }}
 function cliff(dt){
  let danger=objects[0]
- if(danger)danger.position.x=sin(t*1.8)*4.5
+ if(danger){
+   const offset=sin(t*1.8)*4.5
+   danger.position.x=offset
+   if(L===11)danger.rotation.x=t*3
+   else{
+     const angle=Math.atan2(offset,8.2)
+     danger.rotation.z=angle
+     danger.cord.position.x=offset*.5;danger.cord.position.y=5.52
+     danger.cord.rotation.z=angle;danger.cord.scale.y=Math.hypot(offset,8.2)
+   }
+ }
  if(state==='hang'){
  timer-=dt;mood='악력　'+max(0,timer).toFixed(1)+'초'
  let shift=L===13||L===27
@@ -1356,14 +1479,14 @@ function course(dt,dx,dz){
  }}
  }
  if(type==='run'||type==='stealth'){
- hint=type==='run'?'Shift + W　무너지기 전에 달리세요　·　A / D　발판 따라가기':'울음이 들리면 멈추세요　·　W 이동'
+ hint=type==='run'?'Shift + W　질주　·　A / D　방향　·　Space　틈 건너뛰기':'울음이 들리면 멈추세요　·　W 이동　·　Space 점프'
  let a=floorIdx(s),stealth=type==='stealth',per=L===20?3.8:4.6,cyc=t%per,loud=cyc>per-1.42
  if(stealth){let p=objects[0];p.position.x=3.5*sin(t*1.37);p.position.z=-s-4
  if(cyc<per-1.41&&cyc>=per-1.41-dt)note(330,660,.22,1)
  mood=loud?'멈추세요!':'이동 가능'
  if(loud&&cyc>per-1.03&&(dx||dz)&&a>=0&&a<7)fail('늑대에게 발각되었습니다.','hit')}
- else if(s>4||timer){timer+=dt;if(L===26){let f=min(end-1,timer*5.53-1.1);fire.position.z=-f;fire.scale.y=.93+.32*sin(t*17);if(t%1<dt)noise(1100,.29,1.5);if(s<end&&s<f+.8){fail('불길에 따라잡혔습니다.','hit');return}}plats.forEach((p,i)=>p.position.y=-max(0,timer-1.3-i*(L===26?.43:.47))*6)}
- if(a>=0&&a<7&&s<end){let p=plats[a];if(abs(x-p.position.x)>1.4||p.position.y<-.45)fail('잔교에서 떨어졌습니다.','wet')}
+ else if(s>4||timer){timer+=dt;if(L===26){let f=min(end-1,timer*5.53-1.1);fire.position.z=-f;fire.scale.y=min(1,.25+timer*1.7);if(t%1<dt)noise(1100,.29,1.5);if(s<end&&s<f+.8){fail('불길에 따라잡혔습니다.','hit');return}}plats.forEach((p,i)=>p.position.y=-max(0,timer-1.3-i*(L===26?.43:.47))*6)}
+ if(!travel&&a>=0&&a<7&&s<end){let p=plats[a];if(abs(x-p.position.x)>1.4||p.position.y<-.45)fail('잔교에서 떨어졌습니다.','wet')}
  }
  if(type==='raft'){
  hint='E　뗏목에 올라타세요'
@@ -1414,7 +1537,7 @@ function step(dt){
  if(type==='fight'&&objects[idx])s=min(s,6.9)
  }
  moving=!!(dz||dx);y=0
- if(moving&&!(type==='log'&&travel)){let old=anim;anim+=dt*speed*2.3;if(Math.floor(old/PI)!==Math.floor(anim/PI))noise(type==="swim"?680:320,.23,.15,0,1,cos(anim)*.32)}
+ if(moving&&!travel){let old=anim;anim+=dt*speed*2.3;if(Math.floor(old/PI)!==Math.floor(anim/PI))noise(type==="swim"?680:320,.23,.15,0,1,cos(anim)*.32)}
  if(type==='log'){
  // Keep forward and sideways control in flight. Only the landing tests balance.
  if(!travel && (jumpBuffer>0 || jump() || (act() && !nearCage())))takeOff()
@@ -1425,14 +1548,19 @@ function step(dt){
  if(!travel){jumpStatus(false);noise(230,.52,.18)}
  }
  }else{
- if(jump()&&['run','stealth'].includes(type)&&!vy)vy=5
- if(vy){travel+=vy*dt;vy-=dt*16;if(travel<0){travel=vy=0}y=travel}
+ if((type==='run'||type==='stealth')&&jump()&&!travel)vy=5
+ // Velocity can be exactly zero at the apex. Resolve the deck on landing.
+ if(vy||travel){
+   travel+=vy*dt-8*dt*dt;vy-=dt*16
+   if(travel<=0)travel=vy=0
+   y=travel
+ }
  }
  }
  course(dt,dx,dz)
  if(mode!=='play')return
  if(s>=end&&state==='walk'){
- mood='';let near=nearCage()&&!(type==='log'&&travel>0)
+ mood='';let near=nearCage()&&!travel
  hint=near?'E　'+(L===29&&phase<3?'다음 관문으로':levels[L][1]+' 구출'):'황금 표식의 우리로 이동하세요'
  if(near&&act()){if(L===29&&phase<3){start(L,phase+1);return}win();return}
  }
@@ -1448,7 +1576,7 @@ function step(dt){
 function animateExplorer(dt,time){
  const h=hero,b=h.body,sp=h.spine
  const swing=state==='swing',hang=state==='hang',wet=type==='swim'&&s>4&&s<end
- const jump=state==='hop'||!!vy||(type==='log'&&travel>0)
+ const jump=state==='hop'||travel>0
  const balance=type==='log'&&s>4&&s<end&&!jump
  const sprint=key('ShiftLeft'),fight=type==='fight'&&objects[idx]&&s<end
  const aim=dx=>1-Math.exp(-dt*dx)
@@ -1517,7 +1645,8 @@ function animateExplorer(dt,time){
 }
 // Keep the closing fingers on the grip while the free arm counterbalances.
 // Adjust only the rendered pose, never the physics root or landing distances.
-const palm=new T.Vector3()
+const palm=new T.Vector3(),frameEye=new T.Vector3(),frameAim=new T.Vector3()
+const frameSubject=new T.Vector3(),audioPosition=new T.Vector3()
 function rideVine(){
  const vine=objects[idx]
  hero.body.rotation.z=-.23+.09*sin(t*3.8)
@@ -1558,14 +1687,14 @@ function render(dt){
  let side=type==='rope'?4.15:type==='cliff'?3:L===0?1.52*min(1,max(0,(end-s)/3)):0
  let cy=top?7.2:over?5.45:L===0?4.2+1.5*min(1,max(0,s/3))*min(1,max(0,(end-s)/3)):4.1,cz=top?5.75:6.2
  let h=state==='fall'?y*.84:type==='log'?0:clamp(y,-.65,3)*.57
- let targetPos=new T.Vector3(x*.73+side,cy+h,-s+cz)
+ let targetPos=frameEye.set(x*.73+side,cy+h,-s+cz)
  cam.position.lerp(targetPos,1-Math.exp(-dt*10));cam.lookAt(x*.55,.94+h+(top?-1:type==='rope'&&s<end?1.14:0),-s-(top?2.8:3.42))
  if(mode==='rescue'&&cinema){
    const z=-end-4.4,dir=x>0?-1:1
    const q=ease(st/.65),rise=ease(st/2)
-   const eye=new T.Vector3(dir*(2.4+rise*.61),1.88+rise*.53,z+4.26+rise*2.36)
+   const eye=frameEye.set(dir*(2.4+rise*.61),1.88+rise*.53,z+4.26+rise*2.36)
    cam.position.lerp(eye,q)
-   cam.lookAt(new T.Vector3(x*.55,.94,-s-3.42).lerp(new T.Vector3(captive.position.x*.78,.94+captive.position.y,z+captive.position.z),q))
+   cam.lookAt(frameAim.set(x*.55,.94,-s-3.42).lerp(frameSubject.set(captive.position.x*.78,.94+captive.position.y,z+captive.position.z),q))
  }
  forest.optics.draw(renderer,cam,forest.water,mode==='rescue'?4.7:0,s/end)
 }
@@ -1573,7 +1702,8 @@ function render(dt){
 // and restore slowly so an isolated scene change never causes oscillation.
 let frameScale=1,samples=0,elapsed=0,last=0
 function adjustBudget(dt){
- if(quality!=='auto'||mode!=='play'||!renderer?.setSize||dt<=0||dt>.12)return
+ if(quality!=='auto'||mode!=='play'||!renderer?.setSize||document.hidden||dt<=0||dt>1)return
+ dt=min(dt,.25)
  elapsed+=dt;samples++
  if(elapsed<2.5)return
  const fps=samples/elapsed,goal=lowDetail()?30:60

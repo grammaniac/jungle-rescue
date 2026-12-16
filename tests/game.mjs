@@ -82,6 +82,15 @@ function verify(){
   assert.equal(localStorage.jungleFlash,false)
   lightning=true
   console.log('PASS: chapter and finale camera, skip, timing, thunder and lightning control')
+  unlocked=2;current=12;save()
+  start(0);menu()
+  assert.equal(+localStorage.jungleStage,12)
+  assert.match($('play').innerHTML,/이어하기 · STAGE 13/)
+  start(1);win();assert.equal(+localStorage.jungleStage,12)
+  start(3);fail('replay');assert.equal(+localStorage.jungleStage,12)
+  start(10);assert.equal(+localStorage.jungleStage,12)
+  fail('current chapter');assert.equal(+localStorage.jungleStage,10)
+  console.log('PASS: replay preserves Stage 13 and death in chapter three resets to 11')
   // Reset the simulated profile for the first chapter unlock test.
   unlocked=current=0;save()
   for(const trigger of [()=>tap('Space',' '),()=>tap('KeyE','e'),()=>tap('KeyE','ㄷ'),
@@ -171,6 +180,27 @@ function verify(){
   touch=false
   pad.dataset.k='Space'
   console.log('PASS: automatic landing on all six vine courses and touch rescue')
+  for(const l of [4,8]){
+    start(l);s=8.98;x=0
+    keys.add('KeyW');edge.add('Space');step(1/32);edge.clear()
+    keys.add('KeyD')
+    for(let i=0;i<9;i++)step(1/32)
+    assert.equal(vy,0);assert(y>0)
+    edge.add('Space');step(1/32);edge.clear()
+    assert(vy<0,'no double jump at apex')
+    keys.clear()
+    for(let i=0;i<9;i++)step(1/32)
+    assert.equal(y,0);assert.equal(mode,'play')
+    start(l);s=9.3;x=0;edge.add('Space');step(1/32);edge.clear()
+    assert.equal(mode,'play')
+    for(let i=0;i<19;i++)step(1/32)
+    assert.equal(mode,'death')
+  }
+  start(8);s=6;t=3.8;keys.add('KeyW');edge.add('Space');step(1/60)
+  assert.equal(mode,'death');assert.match(resetMsg,/늑대/)
+  start(26);s=6;timer=1.3;edge.add('Space');step(1/60)
+  assert.equal(mode,'death');assert.match(resetMsg,/불길/)
+  console.log('PASS: deck jumps, apex, missed landings, wolves and fire')
   // Solve each challenge with deterministic input, including all four finale sections.
 
   for(let l=0;l<30;l++){
@@ -245,6 +275,7 @@ function verify(){
   let retry
   modal=(label,title,info,actions)=>retry=actions[0][1]
   for(let n of [3,8,13,19,24,29]){
+    current=n
     start(n)
     fail('test')
     step(2.2)
@@ -285,6 +316,7 @@ function verify(){
   const calls=[]
   let bound=null
   renderer={
+    capabilities:{maxSamples:4},
     setRenderTarget(rt){bound=rt},
     getDrawingBufferSize:v=>v.set(1280,720),
     render(scene,camera){
@@ -298,6 +330,7 @@ function verify(){
   assert.equal(calls[0].width,1536)
   assert.equal(calls[1].width,512)
   assert.equal(calls[2].height,720)
+  assert.equal(calls[2].samples,4)
   assert.equal(calls[3],null)
   assert.equal(world.overrideMaterial,null)
   assert(water.visible)
@@ -305,6 +338,13 @@ function verify(){
   const freed=[]
   calls.slice(0,3).forEach(target=>target.addEventListener('dispose',()=>freed.push(target)))
   calls.length=0;render(1/60);assert.equal(calls.length,3)
+  const prior=calls.slice(),cloth=forest.optics.cloth
+  calls.length=0;start(22)
+  assert.equal(forest.optics.cloth,cloth)
+  assert.equal(calls[0],prior[0]);assert.equal(calls[2],prior[1])
+  assert.equal(pipeline.passes.lens.uniforms.night.value,1)
+  assert.equal(pipeline.passes.lens.uniforms.rain.value,1)
+  assert.equal(freed.length,0)
   for(let i=0;i<2;i++)assert.equal(hero.feet[i].parent,hero.bends[i*2+1])
   for(const kind of ['walk','run','jump','swing']){
     for(const u of [-1.1,0,.47,.99,1.1]){
@@ -318,6 +358,10 @@ function verify(){
   assert.equal(freed.length,3)
   assert.equal(forest.optics.uniforms.mirrorReady.value,0)
   assert(forest.storm)
+  calls.length=0;quality='auto';start(0)
+  assert.equal(calls.length,2)
+  assert.equal(calls[0].width,1536);assert.equal(calls[1],null)
+  assert.equal(pipeline.passes.output,undefined)
   let resizes=0
   renderer.setSize=()=>{}
   resize=()=>resizes++
@@ -327,5 +371,24 @@ function verify(){
   assert(lowered<1)
   for(let i=0;i<320;i++)adjustBudget(.016)
   assert(frameScale>lowered&&resizes>=2)
+  frameScale=1;samples=elapsed=0
+  for(let i=0;i<12;i++)adjustBudget(.3)
+  assert(frameScale<1)
   console.log('PASS: V5 camera passes, render-target cleanup, mocap, foot joints and adaptive resolution')
+  for(quality of ['auto','high','low']){
+    for(let level=0;level<30;level++){
+      calls.length=0;start(level)
+      assert.equal(mode,'play')
+      assert.equal(calls.length,quality==='auto'?2:quality==='low'?1:type==='cliff'?3:4)
+      assert.equal(bound,null)
+      assert.equal(forest.optics.uniforms.night.value,+(level>=20&&level<25))
+    }
+  }
+  const frames=[]
+  window.requestAnimationFrame=requestAnimationFrame=fn=>frames.push(fn)
+  current=12;cinema=false;menu();$('play').onclick()
+  assert.equal(mode,'loading');assert.equal($('loading').hidden,false)
+  frames.shift()();frames.shift()()
+  assert.equal(mode,'play');assert.equal(L,12);assert.equal($('loading').hidden,true)
+  console.log('PASS: 90 stage starts across three presets and resume through loading screen')
 }

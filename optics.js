@@ -114,6 +114,8 @@ const actorFS=lighting+`
    vec3 rgb=c*diffuse*(1.-.18*rain)+key*direct*gloss;
    rgb+=rain*drops*shine*.31*sky;
    rgb+=edge*(.053+back*.35)*key+night*vec3(.033,.053,.09);
+   // Cool silhouette light for moonlit fur and clothing, softer fill on the deck.
+   rgb+=night*(vec3(.057,.066,.075)*(.5+.5*n.y)+step(.5,fabric)*edge*vec3(.21,.29,.35));
    rgb+=lightning*vec3(.32,.41,.55);
    float d=length(cameraPosition-pt);
    vec3 haze=mix(vec3(.54,.74,.66),vec3(.19,.38,.56),night);
@@ -157,8 +159,17 @@ const lensFS=`
    gl_FragColor=vec4(c,1.);
  }`
 
-export function makeOptics(T,scene,low,trash,clock,lightning,rain,night,waterY){
- const lite=loadAtlas(T,true),full=low?null:loadAtlas(T,false)
+export function makeOptics(T,scene,low,trash,clock,lightning,rain,night,waterY,preset,pipeline){
+ const high=!low&&preset==='high'
+ const atlasRequest=loadAtlas(T,!high)
+ // One live scene per game. Retain only the current tier's GPU resources.
+ const cache=pipeline||{owned:trash}
+ const tier=low?'low':preset
+ if(pipeline&&cache.tier!==tier){
+   cache.owned?.forEach(o=>o.dispose())
+   Object.assign(cache,{tier,owned:[],cloth:null,passes:null})
+ }
+ const {owned}=cache
  const u=value=>({value})
  const uniforms={
    atlas:u(null),detailed:u(0),solar:u(new T.Vector3(-.54,.82,-.34).normalize()),day:u(1),
@@ -166,32 +177,45 @@ export function makeOptics(T,scene,low,trash,clock,lightning,rain,night,waterY){
    mirrorMap:u(null),mirrorMatrix:u(new T.Matrix4()),mirrorReady:u(0),
    wake:u(new T.Vector3(0,0,0)),reflected:u(0),surfaceY:u(waterY),night:u(+night),lightning,rain:u(rain)
  }
- const cloth=new T.ShaderMaterial({uniforms,vertexShader:actorVS,fragmentShader:actorFS,side:T.DoubleSide})
- trash.push(cloth)
+ if(!cache.cloth){
+   cache.cloth=new T.ShaderMaterial({uniforms,vertexShader:actorVS,fragmentShader:actorFS,side:T.DoubleSide})
+   owned.push(cache.cloth)
+ }
+ const cloth=cache.cloth
+ cloth.uniforms=uniforms
  let depth,mirror,output,sun,refCam,block,lens,screen,screenCam,frame=0
  const size=new T.Vector2(),look=new T.Vector3(),center=new T.Vector3()
  function target(w,h,readDepth){
    const rt=new T.WebGLRenderTarget(w,h,{depthBuffer:true})
    if(readDepth)rt.depthTexture=new T.DepthTexture(w,h,T.UnsignedIntType)
-   trash.push(rt);return rt
+   owned.push(rt);return rt
  }
- function init(){
+ function init(renderer){
+   if(cache.passes){
+     ;({depth,mirror,output,sun,refCam,block,lens,screen,screenCam}=cache.passes)
+     if(lens)Object.assign(lens.uniforms,{night:uniforms.night,rain:uniforms.rain,day:uniforms.day})
+     return
+   }
    const res=1536
    depth=target(res,res,true)
    block=new T.MeshDepthMaterial({side:T.DoubleSide})
-   block.colorWrite=false;trash.push(block)
+   block.colorWrite=false;owned.push(block)
    sun=new T.OrthographicCamera(-12,12,12,-12,.1,66)
    sun.layers.set(1)
+   cache.passes={depth,block,sun}
+   if(!high)return
    mirror=target(512,320,false);refCam=new T.PerspectiveCamera()
    output=target(1,1,true)
-   lens=new T.ShaderMaterial({uniforms:{...uniforms,imageMap:u(output.texture),depthMap:u(output.depthTexture),pixel:u(new T.Vector2()),focus:u(0)},
+   output.samples=Math.min(4,renderer.capabilities?.maxSamples||0)
+   lens=new T.ShaderMaterial({uniforms:{night:uniforms.night,rain:uniforms.rain,day:uniforms.day,imageMap:u(output.texture),depthMap:u(output.depthTexture),pixel:u(new T.Vector2()),focus:u(0)},
      vertexShader:'varying vec2 q;void main(){q=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:lensFS,depthWrite:false,depthTest:false})
    screen=new T.Scene();screenCam=new T.Camera()
    const plane=new T.PlaneGeometry(2,2),quad=new T.Mesh(plane,lens)
-   quad.frustumCulled=false;screen.add(quad);trash.push(plane,lens)
+   quad.frustumCulled=false;screen.add(quad);owned.push(plane,lens)
+   Object.assign(cache.passes,{mirror,output,refCam,lens,screen,screenCam})
  }
  function draw(renderer,cam,water,focus=0,progress=0){
-   const atlas=full?.ready?full:lite
+   const atlas=high&&atlasRequest?.failed?loadAtlas(T,true):atlasRequest
    if(atlas?.ready){uniforms.atlas.value=atlas.texture;uniforms.detailed.value=1}
    const time=clock.value
    const cycle=Math.min(1,progress)*1.31+time*.012
@@ -199,10 +223,7 @@ export function makeOptics(T,scene,low,trash,clock,lightning,rain,night,waterY){
    uniforms.day.value=day
    uniforms.solar.value.set(-.67+.24*Math.sin(cycle),day,-.49+.21*Math.sin(cycle)).normalize()
    if(low||!renderer.setRenderTarget){renderer.render(scene,cam);return}
-   if(!output)init()
-   renderer.getDrawingBufferSize(size)
-   if(output.width!==size.x||output.height!==size.y)output.setSize(size.x,size.y)
-   lens.uniforms.pixel.value.set(1/size.x,1/size.y);lens.uniforms.focus.value=focus
+   if(!depth)init(renderer)
    cam.updateMatrixWorld();cam.getWorldDirection(look)
    center.copy(cam.position).addScaledVector(look,8);center.y=1
    sun.position.copy(center).addScaledVector(uniforms.solar.value,31)
@@ -213,6 +234,13 @@ export function makeOptics(T,scene,low,trash,clock,lightning,rain,night,waterY){
      renderer.setRenderTarget(depth);renderer.render(scene,sun)
    }finally{scene.overrideMaterial=null}
    uniforms.shadeDepth.value=depth.depthTexture;uniforms.texel.value=1/depth.width
+   if(!high){
+     renderer.setRenderTarget(null);renderer.render(scene,cam)
+     return
+   }
+   renderer.getDrawingBufferSize(size)
+   if(output.width!==size.x||output.height!==size.y)output.setSize(size.x,size.y)
+   lens.uniforms.pixel.value.set(1/size.x,1/size.y);lens.uniforms.focus.value=focus
    // Update every other frame. The previous projection stays paired with its texture.
    if(frame++%2===0&&cam.position.y>waterY&&waterY>-3){
      refCam.copy(cam);refCam.position.y=2*waterY-cam.position.y
