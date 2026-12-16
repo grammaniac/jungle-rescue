@@ -1,3 +1,4 @@
+import {sampleMotion} from '../motion.js'
 // Run with node tests/game.mjs (Node.js 22+). Use the shipped Three.js scene
 // and projection math with a stub renderer. No GPU or browser required.
 import * as T from '../three.js'
@@ -16,7 +17,7 @@ const document={getElementById:id=>nodes[id]??=element(),createElement:element,
 let rng=493
 const gameMath=Object.create(Math)
 gameMath.random=()=>((rng=rng*16807%2147483647)/2147483647)
-const context={story,fieldNotes,createForest,Math:gameMath,T,assert,document,console,window:{},localStorage:{},matchMedia:()=>({matches:false}),
+const context={sampleMotion,story,fieldNotes,createForest,Math:gameMath,T,assert,document,console,window:{},localStorage:{},matchMedia:()=>({matches:false}),
   navigator:{},requestAnimationFrame:noop,addEventListener:(k,f)=>listeners[k]=f,listeners,pad}
 const source=fs.readFileSync(new URL('../game.js',import.meta.url),'utf8')
 vm.runInNewContext(source.replace(/^import .*$/gm, '')+'\n;('+verify.toString()+')()',context)
@@ -259,4 +260,52 @@ function verify(){
   software=true
   assert.equal(lowDetail(),true)
   console.log('PASS: graphics options, progress retention, foliage density and texture cleanup')
+  // Exercise the full depth, reflection, colour and lens pass wiring. This
+  // validates render targets and cameras without claiming to run a browser.
+  const calls=[]
+  let bound=null
+  renderer={
+    setRenderTarget(rt){bound=rt},
+    getDrawingBufferSize:v=>v.set(1280,720),
+    render(scene,camera){
+      scene.updateMatrixWorld();camera.updateMatrixWorld()
+      assert(camera.matrixWorldInverse.elements.every(Number.isFinite))
+      calls.push(bound)
+    }
+  }
+  software=false;quality='high';start(0)
+  assert.equal(calls.length,4)
+  assert.equal(calls[0].width,1536)
+  assert.equal(calls[1].width,512)
+  assert.equal(calls[2].height,720)
+  assert.equal(calls[3],null)
+  assert.equal(world.overrideMaterial,null)
+  assert(water.visible)
+  assert.equal(forest.optics.uniforms.mirrorReady.value,1)
+  const freed=[]
+  calls.slice(0,3).forEach(target=>target.addEventListener('dispose',()=>freed.push(target)))
+  calls.length=0;render(1/60);assert.equal(calls.length,3)
+  for(let i=0;i<2;i++)assert.equal(hero.feet[i].parent,hero.bends[i*2+1])
+  for(const kind of ['walk','run','jump','swing']){
+    for(const u of [-1.1,0,.47,.99,1.1]){
+      const pose=sampleMotion(kind,u)
+      assert.equal(pose.length,10);assert(pose.every(Number.isFinite))
+    }
+    assert.notDeepEqual(sampleMotion(kind,0),sampleMotion(kind,.54))
+  }
+  calls.length=0;quality='low';start(22)
+  assert.equal(calls.length,1)
+  assert.equal(freed.length,3)
+  assert.equal(forest.optics.uniforms.mirrorReady.value,0)
+  assert(forest.storm)
+  let resizes=0
+  renderer.setSize=()=>{}
+  resize=()=>resizes++
+  quality='auto'
+  for(let i=0;i<80;i++)adjustBudget(.04)
+  const lowered=frameScale
+  assert(lowered<1)
+  for(let i=0;i<320;i++)adjustBudget(.016)
+  assert(frameScale>lowered&&resizes>=2)
+  console.log('PASS: V5 camera passes, render-target cleanup, mocap, foot joints and adaptive resolution')
 }

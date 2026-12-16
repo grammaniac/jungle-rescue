@@ -1,6 +1,7 @@
+import {sampleMotion} from './motion.js?v=5.0'
 import * as T from './three.js'
-import {createForest} from './forest.js?v=3.0'
-import {story,fieldNotes} from './story.js?v=3.0'
+import {createForest} from './forest.js?v=5.0'
+import {story,fieldNotes} from './story.js?v=5.0'
 const $=id=>document.getElementById(id), {sin,cos,PI,sqrt,abs,min,max,random}=Math
 const clamp=(x,l,h)=>max(l,min(x,h)),num=n=>String(n).padStart(2,'0')
 const icons={
@@ -96,7 +97,7 @@ function displayAnimal(dt){
  const distance=Math.max(1.95,2.06*height)*(cam.aspect<.8?1.33:1)
  cam.position.set(0,height*.85,distance)
  cam.lookAt(0,height*.38,0)
- renderer.render(world,cam)
+ forest.optics.draw(renderer,cam,forest.water,distance,0)
 }
 function browse(delta){
  for(let j=1;j<29;j++){
@@ -165,12 +166,15 @@ function direct(dt){
  for(const a of fauna)a.pose(shot+a.position.x*.35)
  animateExplorer(dt,shot)
  if(outro){
-   hero.rotation.y=PI-.23;hero.neck.rotation.y=-.1;hero.body.position.y=.05
+   hero.rotation.y=PI+.12;hero.neck.rotation.y=.07*sin(shot*1.7);hero.body.position.y=.05
+   hero.limbs[0].rotation.x=hero.limbs[2].rotation.x=-.14
+   hero.bends[0].rotation.x=hero.bends[2].rotation.x=.39
+   captive.neck.rotation.y=.12*sin(shot*1.51);captive.neck.rotation.z=.059*sin(shot)
    captive.rotation.y=PI+.1;for(const limb of captive.limbs)limb.rotation.x=0
-   captive.limbs[0].rotation.x=2.57+.28*sin(shot*5)
-   captive.limbs[0].rotation.z=-.35
+   captive.limbs[0].rotation.x=2.67+.17*sin(shot*5)
+   captive.limbs[0].rotation.z=-.62+.184*sin(shot*4)
    if(i===0){
-     cam.position.set(1.64-q,1.58,z+4.89+.75*q)
+     cam.position.set(.87-q,1.78,z+4.59+.57*q)
      cam.lookAt(.21,1.41,z+2.1)
    }else{
      const u=ease((shot-per)/(2*per))
@@ -190,7 +194,7 @@ function direct(dt){
      cam.lookAt(aim)
    }
  }
- renderer.render(world,cam)
+ forest.optics.draw(renderer,cam,forest.water,i===0?(outro?3.7:5.7):0,s/end)
 }
 function endScene(){
  const outro=mode==='epilogue'
@@ -238,13 +242,13 @@ function saveOpts(){try{localStorage.jungleFlash=lightning;localStorage.jungleCi
 const level=()=>muted?0:.53*volume
 function settings(){
  const back=mode==='pause'?pause:dismiss
- modal('SETTINGS','설정','<label class="row">그래픽 품질<select id="quality"><option value="auto">자동</option><option value="high">높음</option><option value="low">절전</option></select></label><label class="row">챕터 영상<input id="cinema" type="checkbox"></label><label class="row">번개 빛 효과<input id="lightning" type="checkbox"></label><label class="row">음량<input id="vol" type="range" min="0" max="100" value="'+Math.round(volume*100)+'"></label><label class="row"><span>쉬움 모드<small>게임 속도를 80%로 늦춥니다</small></span><input id="easy" type="checkbox"'+(easy?' checked':'')+'></label>',[['확인',back]],back)
+ modal('SETTINGS','설정','<label class="row"><span>그래픽 품질<small>재질과 반사는 다음 단계부터 적용</small></span><select id="quality"><option value="auto">자동</option><option value="high">높음 · 4K 재질</option><option value="low">절전</option></select></label><label class="row">챕터 영상<input id="cinema" type="checkbox"></label><label class="row">번개 빛 효과<input id="lightning" type="checkbox"></label><label class="row">음량<input id="vol" type="range" min="0" max="100" value="'+Math.round(volume*100)+'"></label><label class="row"><span>쉬움 모드<small>게임 속도를 80%로 늦춥니다</small></span><input id="easy" type="checkbox"'+(easy?' checked':'')+'></label>',[['확인',back]],back)
  $('cinema').checked=cinema
  $('cinema').onchange=e=>{cinema=e.target.checked;saveOpts()}
  $('lightning').checked=lightning
  $('lightning').onchange=e=>{lightning=e.target.checked;saveOpts()}
  $('quality').value=quality
- $('quality').onchange=e=>{quality=e.target.value;saveOpts();if(renderer?.setSize)resize()}
+ $('quality').onchange=e=>{quality=e.target.value;frameScale=1;samples=elapsed=0;saveOpts();if(renderer?.setSize)resize()}
  $('vol').oninput=e=>{volume=e.target.value/100;master?.gain.setTargetAtTime(level(),ac.currentTime,.05);saveOpts()}
  $('vol').onchange=()=>note(440,440,.2,.25)
  $('easy').onchange=e=>{easy=e.target.checked;saveOpts()}
@@ -268,7 +272,22 @@ try{
  lightning=localStorage.jungleFlash===undefined?!reduced:localStorage.jungleFlash==='true'
  cinema=localStorage.jungleCinema===undefined?!reduced:localStorage.jungleCinema==='true'
 }catch{}
+let fieldRecording
+async function loadFieldRecording(){
+ if(typeof fetch!=='function'||!ac.decodeAudioData)return
+ try{
+   const res=await fetch('assets/amazon.mp3')
+   if(!res.ok)return
+   const clip=await ac.decodeAudioData(await res.arrayBuffer())
+   const channel=ac.createBufferSource()
+   channel.loop=true;channel.buffer=clip
+   fieldRecording=ac.createGain()
+   fieldRecording.gain.value=.27
+   channel.connect(fieldRecording).connect(master);channel.start()
+ }catch{ /* Local synthesis continues if audio decoding is unavailable. */ }
+}
 function soundscape(){
+ loadFieldRecording()
  for(const [freq,q] of [[410,.5],[1250,.69],[4800,.68],[3100,.74],[177,1.5]]){
    const src=ac.createBufferSource(),filter=ac.createBiquadFilter(),gain=ac.createGain(),pan=ac.createStereoPanner()
    src.buffer=hiss;src.loop=true;filter.type='bandpass';filter.frequency.value=freq;filter.Q.value=q
@@ -281,6 +300,7 @@ function mixScene(){
  const live=forest&&['play','rescue','intro','epilogue','gallery'].includes(mode)
  const rain=live?forest.rainRate:0
  const time=live?forest.clock.value:0,bank=mode==='gallery'?15:end
+ if(fieldRecording)fieldRecording.gain.setTargetAtTime(live?.47-rain*.24:.16,ac.currentTime,.45)
  for(let i=0;i<ambiences.length;i++){
    const [gain,pan]=ambiences[i]
    let side=i%2?-.71:.71,v=0
@@ -323,7 +343,7 @@ function audio(){
  if(document.hidden)return
  mixScene()
  if(muted)return
- beat++;if(beat%12===1){let pan=random()*1.8-.9,h=1400+random()*1100;for(let i=0;i<3;i++)note(h+i*230,i===2?h*.72:h*1.35,.056,.24,i*.17,'sine',pan)}
+ beat++;if(!fieldRecording&&beat%12===1){let pan=random()*1.8-.9,h=1400+random()*1100;for(let i=0;i<3;i++)note(h+i*230,i===2?h*.72:h*1.35,.056,.24,i*.17,'sine',pan)}
  if(beat%5===2)for(let i=0;i<4;i++)note(4620,4740,.009,.065,i*.09,'sine',-.6)
  if(mode!=='play')return
  let tense=state==='hang'||type==='croc'||type==='fight'
@@ -351,38 +371,98 @@ let forest,software=false,renderer,world,cam,land,hero,cage,door,captive,marker,
 let seed=1
 function rand(){seed=seed*16807%2147483647;return seed/2147483647}
 const pick=a=>a[Math.floor(rand()*a.length)]
-const cube=new T.BoxGeometry(),ball=new T.DodecahedronGeometry(.5),gem=new T.OctahedronGeometry(.5),tube=new T.CylinderGeometry(.5,.5,1,9),cone=new T.CylinderGeometry(.22,.5,1,8)
+const cube=new T.BoxGeometry(),coarse=new T.DodecahedronGeometry(.5),ball=new T.SphereGeometry(.5,14,10),compact=new T.SphereGeometry(.5,9,7),gem=new T.OctahedronGeometry(.5),tube=new T.CylinderGeometry(.5,.5,1,9),cone=new T.CylinderGeometry(.22,.5,1,8)
 const mats=new Map()
-function mat(c){if(c===undefined)throw Error(L);if(typeof c==='object')return c;if(!mats.has(c))mats.set(c,new T.MeshStandardMaterial({color:c,flatShading:true,roughness:1}));return mats.get(c)}
+function mat(c){if(c===undefined)throw Error(L);if(typeof c==='object')return c;if(!mats.has(c))mats.set(c,new T.MeshStandardMaterial({color:c,flatShading:false,roughness:1}));return mats.get(c)}
 function pos(o,x,y,s){o.position.set(x,y,-s);return o}
 function group(parent,x=0,y=0,s=0){let g=pos(new T.Group(),x,y,s);parent.add(g);return g}
-function mesh(parent,geo,c,x,y,s,w=1,h=1,l=1){let o=pos(new T.Mesh(geo,mat(c)),x,y,s);o.scale.set(w,h,l);parent.add(o);return o}
-const box=(p,...a)=>mesh(p,cube,...a),oval=(p,...a)=>mesh(p,ball,...a)
+function mesh(parent,geo,c,x,y,s,w=1,h=1,l=1){let o=pos(new T.Mesh(geo,mat(c)),x,y,s);if(!o.material.transparent)o.layers.enable(1);o.scale.set(w,h,l);parent.add(o);return o}
+const box=(p,...a)=>mesh(p,cube,...a),oval=(p,...a)=>mesh(p,p===land||p.userData.coarse?coarse:forest?.lite?compact:ball,...a)
 function stick(p,c,x,y,z,X,Y,Z,r,taper=false){
  let v=new T.Vector3(X-x,Y-y,z-Z),o=mesh(p,taper?cone:tube,c,(x+X)/2,(y+Y)/2,(z+Z)/2,r,v.length(),r)
  o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.normalize());return o
 }
-let bulk=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}),garbage=[]
+let garbage=[]
+// Merge geometry in the joint's local frame. Retain smooth vertex normals,
+// material classes and shared indices so highlights travel across moving limbs.
 function batch(root){
  if(!root.children.length)return
- let vertices=[],colors=[],v=new T.Vector3()
- root.updateWorldMatrix(true,true);const inv=root.matrixWorld.clone().invert()
- root.traverse(o=>{if(!o.isMesh)return;let m=new T.Matrix4().multiplyMatrices(inv,o.matrixWorld),g=o.geometry,a=g.attributes.position,b=g.index,c=o.material.color
- for(let i=0;i<(b||a).count;i++){v.fromBufferAttribute(a,b?b.getX(i):i).applyMatrix4(m);vertices.push(v.x,v.y,v.z);colors.push(c.r,c.g,c.b)}})
- // Bake directional light, leaf shadows and contact shading once per level.
- let normal=new T.Vector3(),edge1=new T.Vector3(),edge2=new T.Vector3(),sunlight=new T.Vector3(-.48,.82,-.27)
- let night=L>=20&&L<25
- for(let i=0;i<vertices.length;i+=9){
- let X=vertices[i],Y=vertices[i+1],Z=vertices[i+2]
- v.fromArray(vertices,i)
- edge1.fromArray(vertices,i+3).sub(v);edge2.fromArray(vertices,i+6).sub(v)
- normal.crossVectors(edge1,edge2).normalize()
- let light=.48+.85*max(0,normal.dot(sunlight))+.16*normal.y
- let cloud=sin(X*1.7+Z*.7)+sin(Z*1.4-X)+cos(3*Z+X*3)
- if(root===land){light*=clamp(.84+cloud*.21,.4,1.34);light*=clamp(1+.38*Y,.33,1)}
- for(let k=i;k<i+9;k+=3){colors[k]*=light*(night?.4:1.07);colors[k+1]*=light*(night?.65:1.02);colors[k+2]*=light*(night?1.24:.94)}
- }
- root.clear();let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));g.setAttribute('color',new T.Float32BufferAttribute(colors,3));garbage.push(g);root.add(new T.Mesh(g,bulk))
+ const vertices=[],normals=[],colors=[],finish=[],indices=[]
+ const v=new T.Vector3(),c=new T.Color()
+ root.updateWorldMatrix(true,true)
+ const inv=root.matrixWorld.clone().invert()
+ let creature=false
+ for(let a=root;a;a=a.parent)if(a.userData.wild)creature=a
+ root.traverse(o=>{
+   if(!o.isMesh)return
+   const m=new T.Matrix4().multiplyMatrices(inv,o.matrixWorld)
+   const nm=new T.Matrix3().getNormalMatrix(m)
+   const g=o.geometry,a=g.attributes.position,b=g.index,n=g.attributes.normal
+   const start=vertices.length/3
+   c.copy(o.material.color).convertLinearToSRGB()
+   let k=root===land||root===door||root===cage?0:1
+   if(creature)k=creature.userData.pelt?3:1
+   else if(k&&c.r>.58&&c.g>.29&&c.b>.16&&c.g<c.r*.79)k=2
+   if((c.r>.91&&c.g>.59)||(creature&&c.r<.17&&c.g<.11))k=4
+   for(let j=0;j<a.count;j++){
+     v.fromBufferAttribute(a,j).applyMatrix4(m);vertices.push(v.x,v.y,v.z)
+     v.fromBufferAttribute(n,j).applyNormalMatrix(nm);normals.push(v.x,v.y,v.z)
+     colors.push(c.r,c.g,c.b);finish.push(k)
+   }
+   for(let j=0;j<(b||a).count;j++)indices.push(start+(b?b.getX(j):j))
+   // Short tapered tufts follow the ellipsoid normal and lean down in gravity.
+   // Only near, fur-bearing animals get geometric strands.
+   if(k===3&&creature.userData.strands&&g===ball&&o.scale.length()>.58){
+     const axis=new T.Vector3(),dir=new T.Vector3(),q=new T.Vector3()
+     const count=Math.min(4700,Math.floor(o.scale.lengthSq()*1230))
+     for(let j=0;j<count;j++){
+       const y=1-2*(j+.5)/count,r=sqrt(1-y*y),a=j*2.39996
+       const jitter=.5+.5*sin(87.83*j)
+       v.set(r*cos(a),y,r*sin(a))
+       q.copy(v).multiplyScalar(.497).applyMatrix4(m)
+       dir.copy(v).applyNormalMatrix(nm)
+       axis.set(dir.z,0,-dir.x).normalize().multiplyScalar(.004+jitter*.005)
+       const first=vertices.length/3
+       for(let z=0;z<3;z++){
+         let brightness=z===2?1.05+jitter*.14:.78+.15*jitter
+         v.copy(q)
+         if(z===2){
+           v.addScaledVector(dir,.013+.023*jitter)
+           v.y-=.019+jitter*.008
+           v.z-=.01
+         }else v.addScaledVector(axis,z===0?1:-1)
+         vertices.push(v.x,v.y,v.z);normals.push(dir.x,dir.y,dir.z)
+         colors.push(c.r*brightness,c.g*brightness,c.b*brightness)
+         finish.push(3);indices.push(first+z)
+       }
+     }
+   }
+ })
+ root.clear()
+ const g=new T.BufferGeometry();g.setIndex(indices)
+ for(const [name,values,size] of [['position',vertices,3],['normal',normals,3],['dye',colors,3],['finish',finish,1]])
+   g.setAttribute(name,new T.Float32BufferAttribute(values,size))
+ const merged=new T.Mesh(g,forest.optics.cloth)
+ merged.layers.enable(1);root.add(merged);garbage.push(g)
+}
+// Elliptical cross sections give the explorer a continuous silhouette.
+function sculpt(parent,color,rows,segments=20){
+ const verts=[],indices=[]
+ rows.forEach(([y,rx,rz,dz=0],j)=>{
+   for(let k=0;k<segments;k++){
+     const a=k*PI*2/segments
+     verts.push(rx*cos(a),y,dz+rz*sin(a))
+     if(j){
+       const i=(j-1)*segments+k,next=(j-1)*segments+(k+1)%segments
+       indices.push(i,i+segments,next,next,i+segments,next+segments)
+     }
+   }
+ })
+ const g=new T.BufferGeometry()
+ g.setAttribute('position',new T.Float32BufferAttribute(verts,3))
+ g.setIndex(indices);g.computeVertexNormals()
+ mesh(parent,g,color,0,0,0)
+ return g
 }
 const leafGeom=new T.BufferGeometry()
 leafGeom.setAttribute('position',new T.Float32BufferAttribute([0,0,0,-.46,.28,-.36,0,.48,-.48,.46,.28,-.36,-.31,.22,-.78,0,.37,-.76,.31,.22,-.78,0,.08,-1],3));leafGeom.setIndex([0,1,2,0,2,3,1,4,2,4,5,2,2,5,6,2,6,3,4,7,5,5,7,6]);leafGeom.computeVertexNormals()
@@ -411,13 +491,14 @@ function landscape(){
 // parent and do not affect jump heights, collisions or the grip window.
 function explorer(){
  const actor=group(world),body=group(actor),torso=group(body)
- const skin=0xc57345,hide=0x502d1d,brass=0xffb93e,hair=0x2d1b17
+ const skin=0xb56842,hide=0x502d1d,brass=0xffb93e,hair=0x2d1b17
  const segment=(g,color,a,b,w,d)=>stick(g,color,0,a,0,0,b,0,w,d)
  actor.body=body;actor.limbs=[];actor.bends=[];actor.feet=[]
  // Separate spine, gaze and hair pivots keep the hips planted.
  const spine=group(body,0,.91),neck=group(spine,0,.72),head=group(neck,0,-1.63)
  spine.add(torso);torso.position.y=-.91
  actor.spine=spine;actor.neck=neck;actor.speed=0;actor.turn=0;actor.land=0;actor.air=false
+ const jacket=0x1a6259,trim=0xc69549
  const hairTie=group(neck,0,.2,-.197)
  actor.hair=hairTie
  oval(hairTie,hair,0,-.167,-.04,.32,.46,.22)
@@ -426,12 +507,12 @@ function explorer(){
  for(let a of [-1,1]){
    oval(head,skin,a*.191,1.842,0,.079,.145,.12)
    oval(head,brass,a*.198,1.78,.02,.052,.065,.05)
-   oval(head,0x301914,a*.083,1.876,.213,.054,.052,.035)
-   box(head,hair,a*.087,1.923,.216,.107,.022,.036).rotation.z=a*.2
+
+   oval(head,hair,a*.085,1.922,.203,.113,.019,.029).rotation.z=a*.09
    stick(torso,brass,a*.2,1.574,.17,0,1.32,.268,.023)
  }
  oval(head,0xac5630,0,1.832,.22,.071,.081,.069)
- box(head,0x763e2a,0,1.775,.201,.103,.014,.023)
+ oval(head,0x723524,0,1.769,.225,.105,.017,.014)
  mesh(torso,gem,0x10a598,0,1.32,.267,.138,.177,.064)
  // Coiled climbing rope and utility pouch.
  for(let k=0;k<3;k++){
@@ -443,11 +524,35 @@ function explorer(){
  box(torso,0x78411c,-.247,1.003,-.213,.243,.21,.156)
  box(torso,0xaa5822,-.247,1.05,-.298,.24,.091,.036)
  oval(torso,brass,-.247,1.01,-.324,.049,.049,.029)
- oval(torso,skin,0,1.16,0,.54,.65,.42)
- mesh(torso,cone,skin,0,1.29,0,.8,.59,.51).rotation.z=PI
- oval(torso,skin,0,1.49,.01,.9,.33,.47)
+ sculpt(torso,jacket,[[.93,.274,.19],[1.02,.306,.208],[1.10,.281,.185],[1.13,.288,.198],
+   [1.16,.279,.19],[1.21,.29,.198],[1.35,.349,.228],[1.46,.395,.241,-.013],[1.542,.416,.203],
+   [1.57,.366,.177],[1.623,.165,.143],[1.633,.116,.122]])
+ for(let a of [-1,1]){
+   // Raised piping on the vest, stitched belt, climbing harness and pockets.
+   stick(torso,trim,.268*a,1.08,-.085,.378*a,1.481,-.103,.021)
+   stick(torso,hide,.273*a,1.007,.131,.341*a,1.498,.14,.063)
+   stick(torso,0x66381e,.29*a,1.55,-.138,.28*a,1.51,.169,.077)
+   for(let k=0;k<6;k++)oval(torso,0xdaaa61,a*(.158+.011*k),1.157+.03*k,-.178,.016,.022,.013)
+ }
+ for(const i of [-1,0,1]){
+   const collar=new T.TorusGeometry(.146+i*.005,.043,8,28)
+   const band=mesh(torso,collar,i===0?0x96240e:0xd3401e,0,1.607+i*.035,0,1.32,1.11,1)
+   band.rotation.x=PI/2+.08*i;band.rotation.y=.04*i
+ }
+ for(let i=-3;i<4;i++){
+   const a=i*.206
+   oval(torso,trim,.301*sin(a),1.03,.243*cos(a),.025,.024,.02)
+ }
  oval(torso,skin,0,1.64,.014,.29,.4,.29)
- oval(head,skin,0,1.87,.033,.417,.495,.421)
+ sculpt(head,skin,[[1.662,.024,.031,-.101],[1.69,.098,.121,-.085],[1.741,.146,.16,-.057],
+  [1.833,.18,.184,-.041],[1.888,.193,.184,-.029],[1.971,.185,.191,-.023],[2.014,.116,.124]],24)
+ for(const a of [-1,1]){
+   oval(head,0xecd6b6,a*.084,1.872,.203,.083,.042,.028)
+   oval(head,0x34251a,a*.084,1.873,.22,.042,.047,.024)
+   oval(head,0xffebbe,a*.08,1.882,.235,.012,.014,.013)
+   for(let i=0;i<7;i++)oval(head,i%2?hair:0x4d2b1c,a*(.119+.012*i),1.973+i*.012,.11-.032*i,.115,.173,.221).rotation.z=a*.41
+ }
+ oval(head,skin,0,1.852,.206,.055,.134,.075)
  oval(head,hair,0,1.956,-.005,.485,.45,.48)
  for(let i=-3;i<=3;i++){
    const f=i/3
@@ -458,29 +563,40 @@ function explorer(){
  mesh(torso,tube,0xdd3315,0,1.015,0,.64,.147,.488)
  mesh(torso,tube,0xf6631b,0,1.059,0,.655,.044,.49).rotation.z=.08
  for(let side of [-1,1]){
-   oval(torso,skin,side*.18,1.42,-.082,.45,.425,.33)
+   oval(torso,jacket,side*.237,1.479,-.036,.325,.222,.308)
    const upper=group(spine,side*.426,.586,0),arm=group(upper),lower=group(upper,0,-.394,0)
    const thigh=group(body,side*.158,.909,0),trousers=group(thigh),calf=group(thigh,0,-.436,0)
    actor.limbs.push(upper,thigh);actor.bends.push(lower,calf)
-   oval(arm,skin,0,-.045,0,.337,.32,.347)
-   oval(arm,skin,0,-.232,0,.252,.435,.26)
+   sculpt(arm,skin,[[-.433,.055,.068],[-.38,.083,.094],[-.297,.109,.112],[-.24,.128,.138,-.012],
+     [-.163,.126,.115],[-.095,.147,.148],[0,.137,.138],[.058,.099,.106],[.091,.022,.044]],16)
+   oval(arm,skin,side*.022,-.215,.038,.174,.29,.178)
+   oval(arm,jacket,0,.001,0,.302,.21,.32)
    segment(arm,side===1?0x733a24:0x8b4328,-.155,-.23,.268)
    segment(arm,brass,-.16,-.18,.28)
    oval(lower,skin,0,-.104,0,.212,.34,.209)
    segment(lower,hide,-.132,-.307,.207,true)
    for(let h of [.15,.26])segment(lower,brass,-h,-h-.024,.212-h*.3)
-   oval(lower,skin,0,-.376,0,.162,.204,.199)
-   oval(trousers,hide,0,-.173,0,.362,.55,.427)
+   oval(lower,skin,0,-.361,0,.145,.167,.172)
+   for(let j=0;j<4;j++)oval(lower,skin,side*.008,-.416,.047-.033*j,.128,.084,.046)
+   oval(lower,skin,-side*.044,-.379,.066,.073,.132,.084).rotation.z=side*.33
+   sculpt(trousers,0x503326,[[-.452,.096,.111],[-.36,.116,.128],[-.298,.139,.15],
+    [-.22,.154,.157],[-.116,.176,.204],[-.052,.17,.193],[.04,.152,.137]])
+   box(trousers,0x72462b,side*.142,-.211,0,.058,.167,.168)
+   box(trousers,0x473126,side*.147,-.157,0,.063,.067,.177)
+   oval(trousers,trim,side*.184,-.178,0,.018,.026,.026)
    segment(trousers,0x693c22,-.285,-.359,.34)
-   oval(calf,skin,0,-.116,0,.223,.416,.24)
+   oval(calf,0x563729,0,-.116,0,.226,.412,.237)
+   oval(calf,0x38281e,0,0,.067,.214,.196,.138)
+   for(let j=0;j<4;j++)segment(calf,j%2?0x734527:0x895b32,-.093-j*.028,-.122-j*.028,.239-j*.004)
    segment(calf,hide,-.239,-.434,.192)
    segment(calf,0x995327,-.222,-.265,.22)
    const ankle=group(calf,0,-.40)
    actor.feet.push(ankle)
    oval(ankle,0x4e2e1b,0,-.01,.067,.253,.18,.394)
    box(ankle,0x281e1a,0,-.067,.061,.223,.052,.341)
-   batch(ankle)
+   calf.remove(ankle);batch(ankle)
    for(const chunk of [arm,lower,trousers,calf])batch(chunk)
+   calf.add(ankle)
  }
  const strap=box(torso,hide,0,1.34,-.244,.125,.967,.052)
  strap.rotation.z=-.78
@@ -494,9 +610,71 @@ function explorer(){
  batch(torso);batch(actor.sash);batch(head);batch(hairTie)
  return actor
 }
+// The rescue partner has an independent neck, hands and jacket silhouette.
+function guide(parent,x,s){
+ const p=group(parent,x,0,s),b=group(p),head=group(p,0,1.61)
+ const skin=0xc8875e,hair=0x542812,shirt=0xe0b569,leather=0x4c2d20,green=0x0d8274
+ p.body=b;p.neck=head;p.limbs=[]
+ sculpt(head,skin,[[-.016,.049,.074,-.07],[.027,.107,.12,-.058],[.113,.16,.164,-.033],
+  [.19,.171,.169,-.024],[.249,.17,.16,-.02],[.29,.135,.129]],24)
+ oval(b,skin,0,1.578,.018,.196,.276,.201)
+ oval(head,hair,0,.26,-.021,.406,.376,.405)
+ oval(head,hair,0,.192,-.176,.284,.29,.269)
+ oval(head,skin,0,.131,.188,.05,.095,.064)
+ oval(head,0xac6051,0,.113,.209,.052,.038,.033)
+ oval(head,0x922e28,0,.066,.199,.098,.021,.017)
+ sculpt(b,shirt,[[.883,.263,.197],[.987,.222,.162],[1.083,.218,.17],[1.178,.223,.165],
+  [1.31,.276,.203,-.021],[1.42,.309,.192],[1.495,.352,.143],[1.542,.171,.128],[1.55,.105,.123]])
+ mesh(b,tube,leather,0,.993,0,.49,.092,.365)
+ box(b,0xbf8741,0,.991,.184,.15,.082,.029)
+ box(b,leather,0,.991,.199,.098,.047,.012)
+ oval(b,0x423525,0,.903,0,.555,.344,.402)
+ for(let i=0;i<4;i++)oval(b,leather,0,1.075+.067*i,.176+.013*i,.023,.023,.023)
+ for(let i=0;i<3;i++){
+   const scarf=new T.TorusGeometry(.131+.009*i,.037,7,24)
+   const o=mesh(b,scarf,i===1?0x006d65:green,0,1.541-i*.024,.02,1.37,1,1)
+   o.rotation.x=PI/2-.16;o.rotation.y=i*.074
+ }
+ for(const a of [-1,1]){
+   oval(head,skin,a*.152,.113,.009,.055,.126,.086)
+   oval(head,0xf9c04e,a*.161,.052,.026,.036,.077,.042)
+   oval(head,0xffead6,a*.071,.162,.177,.088,.044,.026)
+   oval(head,0x30211a,a*.071,.162,.191,.044,.046,.022)
+   oval(head,0xffffe2,a*.063,.172,.205,.014,.014,.012)
+   oval(head,hair,a*.073,.209,.173,.101,.019,.022).rotation.z=a*.082
+   for(let j=0;j<6;j++){
+     const strand=oval(head,j%2?hair:0x693619,a*(.115+j*.011),.324-.02*j,.096-.024*j,.112,.249,.195)
+     strand.rotation.z=a*(.81-.091*j)
+   }
+   oval(head,hair,a*.163,.171,.015,.065,.27,.14)
+   stick(b,green,0,1.372,.23,a*.165,1.547,.114,.074)
+   stick(b,0x95572f,a*.235,1.478,.09,a*.176,1.096,.121,.034)
+   box(b,0xab7131,a*.143,1.284,.198,.128,.126,.026)
+   box(b,shirt,a*.143,1.321,.209,.145,.063,.026)
+   oval(b,leather,a*.143,1.305,.227,.022,.022,.016)
+   const arm=group(p,a*.321,1.438,0),leg=group(p,a*.129,.859,0)
+   p.limbs.push(arm,leg)
+   sculpt(arm,shirt,[[-.31,.094,.097],[-.259,.106,.105],[-.225,.096,.103],[-.091,.104,.117],[0,.108,.115],[.056,.084,.081],[.077,.036,.04]],16)
+   mesh(arm,tube,0xdfcc96,0,-.28,0,.221,.094,.232)
+   sculpt(arm,skin,[[-.627,.055,.052,-.071],[-.525,.068,.068,-.043],[-.411,.084,.082,-.012],[-.303,.071,.076]],16)
+   mesh(arm,tube,leather,0,-.58,.059,.139,.051,.154)
+   oval(arm,skin,0,-.677,.079,.108,.151,.144)
+   oval(arm,skin,-a*.046,-.69,.116,.048,.106,.078)
+   for(let j=0;j<4;j++)oval(arm,skin,0,-.756,.025+.031*j,.054,.124,.031)
+   sculpt(leg,0x534832,[[-.562,.089,.088],[-.44,.112,.114],[-.38,.106,.111],[-.27,.119,.128],[-.116,.137,.167],[.04,.123,.147]])
+   mesh(leg,tube,leather,0,-.627,0,.198,.325,.22)
+   mesh(leg,tube,0x7d4a26,0,-.498,0,.213,.075,.229)
+   oval(leg,leather,0,-.77,.056,.206,.169,.365)
+   for(const limb of [arm,leg])batch(limb)
+ }
+ mesh(b,gem,0xffcb5b,0,1.391,.248,.083,.113,.042)
+ batch(b);batch(head)
+ return p
+}
 function human(parent,x,s,look){
- let jane=look===true,foe=look==='foe'
- let p=group(parent,x,0,s),skin=jane?0xd89666:foe?0xc98f6b:0xb96136,hair=jane?0x703114:foe?0x2b2118:0x241719,top=jane?0xf4cc84:foe?0x66704a:skin
+ if(look===true)return guide(parent,x,s)
+ let foe=look==='foe'
+ let p=group(parent,x,0,s),skin=foe?0xc98f6b:0xb96136,hair=foe?0x2b2118:0x241719,top=foe?0x66704a:skin
  p.body=group(p);p.limbs=[]
  let b=p.body
  mesh(b,cone,top,0,1.19,0,.76,.69,.47).rotation.z=PI
@@ -509,12 +687,6 @@ function human(parent,x,s,look){
  mesh(b,tube,foe?0x3a2c1c:0xd8320d,0,.99,0,.68,.16,.54)
  p.sash=box(b,foe?0x3a2c1c:0xf14b12,-.39,.9,-.24,.16,.68,.07);p.sash.rotation.z=-.68
  for(let a of [-1,1]){
- if(jane){
- oval(b,0x251d15,a*.103,1.8,.234,.061,.078,.043)
- box(b,hair,a*.11,1.86,.219,.107,.023,.042)
- oval(b,0xffcd69,a*.217,1.693,.028,.062,.123,.068)
- stick(b,0x238474,a*.26,1.56,.179,0,1.33,.265,.093)
- }
  let arm=group(b,a*.425,1.45,0),leg=group(b,a*.177,.84,0)
  p.limbs.push(arm,leg)
  oval(arm,top,0,-.12,0,.315,.42,.32);oval(arm,skin,0,-.4,.046,.235,.48,.24)
@@ -522,13 +694,6 @@ function human(parent,x,s,look){
  oval(arm,skin,0,-.71,.08,.21,.27,.22)
  mesh(leg,cone,0x512f1c,0,-.16,0,.43,.48,.37).rotation.z=PI
  oval(leg,foe?0x4b5236:skin,0,-.52,0,.236,.62,.26);oval(leg,0x593318,0,-.76,.075,.27,.22,.44)
- }
- if(jane){
-   oval(b,hair,0,1.81,-.28,.44,.46,.38)
-   mesh(b,gem,0xffcc56,0,1.334,.29,.141,.153,.07)
-   box(b,0x933a2a,0,1.679,.223,.117,.022,.036)
-   for(const part of p.limbs){b.remove(part);batch(part)}
-   b.remove(p.sash);batch(b);b.add(...p.limbs,p.sash)
  }
  return p
 }
@@ -539,11 +704,14 @@ function beast(parent,x,s,n,distant=false){
  let p=group(parent,x,0,s),c=[0xb56b2e,0x93694c,0xf0511d,0xc99a61,0x87919c,0x9e6648,0x875132,0x477e41,0xca8032,0x667078,0x624033,0x885831,0xe7a339,0x8a6443,0xbabcc1,0x402b21,0x996137,0x48454b,0xdd9e43,0xbd4816,0xff7c8a,0x878198,0xbf8838,0x438949,0x5a4532,0x74828a,0xdf4a19,0x30251e,0x423b36][n],g=group(p),is=(...l)=>l.includes(n)
  let bird=is(2,10,11,20),ele=is(4,25),cat=is(12,14,22,27),pale=0xf3ead2,ink=0x24170e
  g.scale.setScalar(sizes[n]);if(n===7)g.scale.y*=.72;if(n===20)g.position.y=.55
+ p.userData.wild=true
+ p.userData.pelt=!bird&&!ele&&!is(1,7,21,23,24)
+ p.userData.strands=p.userData.pelt&&!distant&&!forest.lite&&(mode==='gallery'||parent===cage)
  const primate=is(0,5,16,18,19,28),bones=[],legs=[],wings=[]
  // Author the meshes in a shared coordinate system, then bake each rigid part around its joint.
  function pivot(X,Y,Z){
    const part=group(g,X,Y,Z),shape=group(part,-X,-Y,-Z)
-   bones.push(shape);shape.joint=part
+   shape.userData.coarse=distant;bones.push(shape);shape.joint=part
    return shape
  }
  const body=pivot(0,.4,0),face=pivot(0,.91,-.25),eyes=pivot(0,1.1,-.8),tail=pivot(0,.58,.439)
@@ -792,7 +960,7 @@ function resize(){
  if(!renderer)return
  cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<1?72:55;cam.updateProjectionMatrix()
  const [w,h]=quality==='high'?[2160,1440]:software?[780,500]:lowDetail()?[1280,800]:[1650,1050]
- renderer.setPixelRatio(min(devicePixelRatio,w/innerWidth,h/innerHeight));renderer.setSize(innerWidth,innerHeight,false)
+ renderer.setPixelRatio(min(devicePixelRatio,w/innerWidth,h/innerHeight)*(quality==='auto'?frameScale:1));renderer.setSize(innerWidth,innerHeight,false)
 }
 addEventListener('resize',resize)
 function msg(txt,time=1.9){$('toast').hidden=false;$('toast').textContent=txt;flash=time}
@@ -927,7 +1095,7 @@ function build(){
 }
 function setupRenderer(){
  if(!renderer){
- try{renderer=new T.WebGLRenderer({canvas:$('view'),antialias:true,alpha:false,powerPreference:'high-performance'});let gl=renderer.getContext(),ext=gl.getExtension('WEBGL_debug_renderer_info');software=ext&&/swiftshader|llvmpipe/i.test(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL));cam=new T.PerspectiveCamera(55,1,.08,115);resize()}
+ try{renderer=new T.WebGLRenderer({canvas:$('view'),antialias:lowDetail(),alpha:false,powerPreference:'high-performance'});let gl=renderer.getContext(),ext=gl.getExtension('WEBGL_debug_renderer_info');software=ext&&/swiftshader|llvmpipe/i.test(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL));cam=new T.PerspectiveCamera(55,1,.08,115);resize()}
  catch{renderer=null;notice('3D 화면을 열 수 없습니다. WebGL 2가 활성화된 브라우저를 사용해 주세요.');return}
  }
  return true
@@ -940,7 +1108,7 @@ function disposeScene(){
 function start(n,part=0){
  if(!setupRenderer())return
  disposeScene()
- nextStorm=1.64;bolt=-10;rumble=-1
+ samples=elapsed=0;nextStorm=1.64;bolt=-10;rumble=-1
  urgent=false;if(!part)clock=0
  L=n;phase=part;current=L;unlocked=max(unlocked,L/5|0);save()
  type=L===29?['rope','croc','cliff','echo'][phase]:levels[L][2]
@@ -990,7 +1158,7 @@ function success(dt){
  captive.position.z=out*3.12
  captive.position.x=dir*1.22*ease((out-.29)/.71)
  if(L===29){
-   captive.rotation.y=PI+.21*out
+   captive.neck.rotation.y=.18*sin(st*3);captive.rotation.y=PI+.21*out
    captive.limbs.forEach((leg,j)=>leg.rotation.x=sin(st*9)*.54*(j===1||j===2?1:-1))
  }else{
    captive.rotation.y=dir*.58*sin(out*PI)
@@ -1286,13 +1454,23 @@ function animateExplorer(dt,time){
  const crouch=guard>0?min(1,guard*8):0,hit=sin(clamp(lock/.34,0,1)*PI)
  const drift=swing?sin(objects[idx].p.rotation.x)*.5:0
  const landing=h.land*.21
+ // Retarget joint angles only. The controller retains the source of truth for
+ // the root position, airtime, balance, collision and release from the vine.
+ const airTime=state==='hop'&&hop?st/hop.duration:type==='log'?1-travel/.8:(5-vy)/10
+ const motion=sampleMotion(jump?'jump':swing||hang?'swing':sprint?'run':'walk',
+   jump?airTime:swing||hang?time/2.76:direction*anim/(2*PI))
+ const walking=!fight&&!swing&&!hang&&!jump&&!wet&&mode==='play'
+ const walkWeight=walking?h.speed:0
  const side=+key('KeyD')-key('KeyA')
  const turn=mode==='rescue'?.8:state==='walk'?-side*.57:0
  h.turn+=(turn-h.turn)*aim(11);h.rotation.y=h.turn
  b.position.y=abs(stride)*.066+breath*.009-crouch*.45-landing-(hang?.29:0)+(wet?.52:0)
+ b.position.y+=motion[9]*walkWeight*.69
  b.rotation.z=state==='hit'?min(st*2,1.45):crouch*.57+(balance?-x*.48:stride*.048)
  b.rotation.x=state==='fall'?-.68:wet?-1.18:drift*.45
  sp.rotation.x=wet?-.07:hang||swing?0:-.012+breath*.024-h.speed*(sprint?.34:.16)-landing*.82-crouch*.41-hit*.22
+ sp.rotation.x+=walkWeight*(motion[8]+(sprint?.34:.13))*.74
+ if(jump)sp.rotation.x=motion[8]*.66
  sp.rotation.y=.19*stride-.64*hit
  h.neck.rotation.y=-sp.rotation.y*.79-.5*h.turn+(1-h.speed)*.16*sin(time*1.78)
  h.neck.rotation.x=-sp.rotation.x*.53+(wet?.82:hang?.4:-.05)+.042*sin(time*3.3)
@@ -1305,12 +1483,19 @@ function animateExplorer(dt,time){
    let reach=-k*(sprint?1.02:.77)-.13,flex=.22+h.speed*(sprint?1.07:.55),spread=.135
    let thigh=k*(sprint?1.04:.71)+.12+landing*2.15+crouch*.9
    let bend=.23+max(0,-a*cos(anim))*h.speed*(sprint?1.51:.92)+landing*4.3+crouch*1.6
+   const [shoulder,elbowAngle,hip,kneeAngle]=motion.slice(j*4,j*4+4)
+   if(walking){
+     reach+=(shoulder-reach)*walkWeight
+     flex+=(elbowAngle-flex)*walkWeight
+     thigh+=(hip-thigh)*walkWeight*.88
+     bend+=(kneeAngle-bend)*walkWeight*.91
+   }
    if(balance){reach=-.14-k*.23;spread=1.32+.24*a*sin(time*3);flex=.29}
    if(fight){reach=.25+hit*(j?1.45:-.77);flex=1.8-hit*(j?1.75:.12);spread=.23}
-   if(jump){reach=j?1.94:-.77;spread=.41;flex=.55;thigh=j?-.42:1.29;bend=j?1.19:.93}
+   if(jump){reach=shoulder;spread=.35;flex=elbowAngle;thigh=hip;bend=kneeAngle}
    if(swing||hang){
      reach=hang?2.84:3.3+drift*.36;spread=swing?.51:.06;flex=hang?.24:-.29
-     thigh=.29+drift+sin(time*4+j*PI)*.24;bend=.61+drift*.4+.25*a
+     thigh=hip*.84+drift+.08*a;bend=kneeAngle*.85+.04*a
    }
    if(wet){reach=beat;flex=.74;spread=.31+.29*sin(beat);thigh=.37*sin(beat);bend=.52+.44*cos(beat)}
    if(mode==='rescue'||mode==='epilogue'){reach=j?.56:1.05;flex=.71;spread=.3;thigh=.13;bend=.26}
@@ -1332,6 +1517,8 @@ function render(dt){
    animal.pose(t+animal.position.x*.23,free?clamp((st-.54)*3,0,1):type==='stealth'&&animal!==captive?.81:0)
  }
  marker.rotation.y=t*2;marker.position.y=3.38+sin(t*3)*.22
+ let ripples=type==='swim'&&s>4&&s<end?1:type==='raft'&&sub===1?.91:state==='wet'?max(0,1-st):0
+ forest.optics.uniforms.wake.value.set(x,-s,ripples)
  weather(t);forest.clock.value=t;mist.position.y=sin(t)*.34;mist.position.x=sin(t*.6)
  let top=type==='croc'||type==='raft'||type==='bounce',over=type==='echo'||type==='weight'
  let side=type==='rope'?4.15:type==='cliff'?3:L===0?1.52*min(1,max(0,(end-s)/3)):0
@@ -1346,10 +1533,22 @@ function render(dt){
    cam.position.lerp(eye,q)
    cam.lookAt(new T.Vector3(x*.55,.94,-s-3.42).lerp(new T.Vector3(captive.position.x*.78,.94+captive.position.y,z+captive.position.z),q))
  }
- renderer.render(world,cam)
+ forest.optics.draw(renderer,cam,forest.water,mode==='rescue'?4.7:0,s/end)
 }
-let last=0
+// Adapt only the automatic preset. Step down quickly on slower devices
+// and restore slowly so an isolated scene change never causes oscillation.
+let frameScale=1,samples=0,elapsed=0,last=0
+function adjustBudget(dt){
+ if(quality!=='auto'||mode!=='play'||!renderer?.setSize||dt<=0||dt>.12)return
+ elapsed+=dt;samples++
+ if(elapsed<2.5)return
+ const fps=samples/elapsed,goal=lowDetail()?30:60
+ const next=clamp(frameScale+(fps<goal*.77?-.12:fps>goal*.95?.05:0),.64,1)
+ if(next!==frameScale){frameScale=next;resize()}
+ samples=elapsed=0
+}
 function loop(now){
+ adjustBudget((now-last)/1000)
  let dt=min(.08,(now-last)/1000);last=now
  if(mode==='gallery'){displayAnimal(dt);requestAnimationFrame(loop);return}
  if(mode==='intro'||mode==='epilogue'){if(!document.hidden)direct(dt);requestAnimationFrame(loop);return}

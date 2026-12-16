@@ -1,3 +1,4 @@
+import {makeOptics,lighting} from './optics.js?v=5.0'
 // Procedural scenery. World coordinates use negative Z down the course.
 // Materials share one repeatable noise field and the game clock.
 export function createForest(T, scene, level, end, low, garbage, type) {
@@ -26,7 +27,8 @@ export function createForest(T, scene, level, end, low, garbage, type) {
  noise.generateMipmaps=true
  noise.needsUpdate=true
  garbage.push(noise)
- const common=`
+ const optics=makeOptics(T,scene,low,garbage,clock,flash,rainRate,night,cliff?-11:-.91)
+ const common=lighting+`
  uniform float time;
  uniform sampler2D field;
  uniform float lightning;
@@ -44,10 +46,14 @@ export function createForest(T, scene, level, end, low, garbage, type) {
    float mist=1.-exp(-${foggy?".00236":".00157"}*max(0.,d-5.)*max(0.,d-5.));
    float lobe=pow(max(0.,dot(normalize(p-cameraPosition),normalize(vec3(-.36,.29,-1.)))),6.);
    vec3 fog=mix(vec3(${palette}),vec3(${night?'.31,.53,.81':'1.,.93,.71'}),lobe*.68);
+   vec2 drift=p.xz*.094+time*vec2(.029,-.01);
+   float cloud=fieldNoise(drift)+.43*fieldNoise(drift*3.4)+.24*fieldNoise(drift*7.9);
+   fog+=vec3(.16,.125,.084)*(cloud-.83);
+   fog*=mix(vec3(1.05,.79,.62),vec3(1.),day);
    return mix(rgb,mix(fog,vec3(.29,.48,.59),wetness*.46),mist);
  }`
  function shader(vs,fs,options={}){
-   const m=new T.ShaderMaterial({side:T.DoubleSide,uniforms:{time:clock,lightning:flash,field:{value:noise}},
+   const m=new T.ShaderMaterial({side:T.DoubleSide,uniforms:{...optics.uniforms,time:clock,lightning:flash,field:{value:noise}},
      vertexShader:`uniform float time; varying vec3 worldPos; `+vs,
      fragmentShader:common+fs,...options})
    garbage.push(m)
@@ -66,9 +72,13 @@ export function createForest(T, scene, level, end, low, garbage, type) {
    worldPos=p.xyz;
    gl_Position=projectionMatrix*viewMatrix*p;
  }`
- // Use normal perturbation and a procedural canopy reflection instead of
- // a second full-scene reflection render. White water follows both cascades.
+ // Water samples a reflected camera on desktop. The lighter path reflects
+ // an animated canopy field and refracts a textured river bed.
  const river=shader(planeVS,`
+ uniform mat4 mirrorMatrix;
+ uniform sampler2D mirrorMap;
+ uniform float mirrorReady;
+ uniform vec3 wake;
  const float ambient=${night?'0.51':'1.0'};
  const float cascades=${falls&&!cliff?'1.0':'0.0'};
  void main(){
@@ -84,6 +94,19 @@ export function createForest(T, scene, level, end, low, garbage, type) {
    float light=leaves(p+vec3(0.,0.,sw));
    vec3 rgb=mix(vec3(.01,.15,.17),vec3(.03,.68,.60),.24*sw+.6*light+.08*ripple);
    rgb=mix(rgb,mix(vec3(.02,.22,.19),vec3(.68,.93,.79),smoothstep(.36,.7,gap)),f*.85);
+   float shadow=exposureAt(p);
+   vec3 ray=refract(-eye,n,.75);
+   vec2 bed=p.xz+ray.xz/max(.2,-ray.y)*1.6;
+   vec3 rock=terrain(bed*.29,vec2(1.,0.));
+   float shoal=.32+.18*sin(bed.x*1.9+bed.y*.37);
+   rgb=mix(rgb,rock*vec3(.24,.96,.91),detailed*shoal);
+   rgb*=.56+.41*shadow;
+   vec4 r=mirrorMatrix*vec4(p,1.);
+   vec2 hit=r.xy/max(.01,r.w)*.5+.5+n.xz*vec2(.093,.146);
+   float edge=min(min(hit.x,1.-hit.x),min(hit.y,1.-hit.y));
+   vec3 refl=texture2D(mirrorMap,hit).rgb;
+   rgb=mix(rgb,refl,mirrorReady*smoothstep(0.,.045,edge)*(.23+.73*f));
+   rgb+=pow(max(0.,dot(reflect(-solar,n),eye)),86.)*vec3(.97,.86,.56)*shadow;
    float flash=smoothstep(1.04,1.36,ripple);
    rgb+=flash*(.14+.7*light)*vec3(1.,.97,.68);
    float d=min(length((p.xz-vec2(5.87,-${(end-1).toFixed(2)}))*vec2(.62,1.)),length((p.xz-vec2(-5.75,-${(end+4).toFixed(2)}))*vec2(.7,1.)));
@@ -94,16 +117,21 @@ export function createForest(T, scene, level, end, low, garbage, type) {
    if(cascades>.5)rgb=haze(rgb,p);
    if(wetness>0.){
      vec2 cell=p.xz*1.3;
-     float phase=fract(fieldNoise(floor(cell))*6.+time*1.84);
-     float ring=length(fract(cell)-.5);
+     float phase=fract(fieldNoise(floor(cell)*7.)*9.+time*1.84);
+     float ring=length(fract(cell)-.5+vec2(.14,.22)*sin(4.*floor(cell.yx)));
      rgb+=wetness*(1.-smoothstep(.0,.038,abs(ring-phase*.47)))*(1.-phase)*.38;
    }
+   vec2 tail=p.xz-wake.xy;
+   float ringDist=length(tail*vec2(1.,.53));
+   float ring=abs(fract(ringDist*1.53-time*1.67+sw*.26)-.5);
+   float spray=(1.-smoothstep(.015,.137,ring))*(1.-smoothstep(.31,2.12,ringDist));
+   rgb+=vec3(.42,.51,.49)*wake.z*spray;
    gl_FragColor=vec4(litSky(rgb*ambient),1.);
  }`)
  const water=add(new T.PlaneGeometry(90,100),river)
  water.rotation.x=-PI*.5
  water.position.set(0,cliff?-11:-.91,-end*.5)
- const update={water,clock,flash,falls,storm,rainRate}
+ const update={lite:low,optics,water,clock,flash,falls,storm,rainRate}
  // Rain streaks drift through a volume in world space, independent of the frame rate.
  // A single indexed mesh keeps the number of draws constant on tablets.
  if(rain){
@@ -151,6 +179,29 @@ export function createForest(T, scene, level, end, low, garbage, type) {
      sheet.rotation.y=(i%2?1:-1)*.24
    }
  }
+ // Integrate multiple layers through the canopy above the river. Distance
+ // from the eye controls parallax as the camera moves below the cloud bank.
+ if(!low){
+   const air=shader(planeVS,`
+     void main(){
+       vec3 ray=normalize(worldPos-cameraPosition);
+       float density=0.;
+       float light=0.;
+       for(int i=0;i<7;i++){
+         float t=(float(i)+.5)/7.;
+         vec3 sampleP=cameraPosition+ray*(8.+t*23.);
+         vec2 uv=sampleP.xz*.157+sampleP.y*vec2(.22,-.14)+time*vec2(.038,-.024);
+         float f=fieldNoise(uv)+.4*fieldNoise(uv*2.71)+.18*fieldNoise(uv*6.9);
+         float d=smoothstep(.52,1.04,f)*smoothstep(2.,6.,sampleP.y)*.206;
+         light+=d*(1.-density)*(1.-.43*f);
+         density+=d*(1.-density);
+       }
+       vec3 color=mix(vec3(.94,.91,.76),vec3(.24,.39,.57),wetness*.71+${night?'.28':'.0'});
+       gl_FragColor=vec4(litSky(color*(.55+light)),density*.77);
+     }`,{transparent:true,depthWrite:false})
+   const sky=add(new T.PlaneGeometry(105,102),air)
+   sky.rotation.x=-PI/2;sky.position.set(0,11,-end*.5)
+ }
  // Animated beams share a single shader. Narrow bright filaments sit inside
  // broader shafts. Their opacity falls to zero near the camera.
  if(!night&&!storm){
@@ -172,7 +223,7 @@ export function createForest(T, scene, level, end, low, garbage, type) {
 
  // Batch the whole grove into one vertex buffer, including foliage. Surface
  // information packs albedo, wind weight and the texture class per vertex.
- const vertices=[],paint=[],info=[],indices=[]
+ const veins=[],vertices=[],paint=[],info=[],indices=[]
  const stone=1,bark=2,leaf=3,path=4,petal=5
  const tint=(hex,k=1)=>[((hex>>16)&255)*k/255,((hex>>8)&255)*k/255,(hex&255)*k/255]
  const point=(x,y,z,w=0,b=1)=>[x,y,z,w,b]
@@ -180,7 +231,7 @@ export function createForest(T, scene, level, end, low, garbage, type) {
    const k=v[4]??1
    vertices.push(v[0],v[1],v[2])
    paint.push(rgb[0]*k,rgb[1]*k,rgb[2]*k)
-   info.push(v[3]||0,kind)
+   info.push(v[3]||0,kind);veins.push(v[5]||0,v[6]||0)
  }
  function tri(a,b,c,rgb,kind){
    const n=vertices.length/3
@@ -244,6 +295,7 @@ export function createForest(T, scene, level, end, low, garbage, type) {
      const f=j/segments,b=sin(f*PI),w=width*pow(max(0,b),.73)
      const side=(i)=>point(x+u*len*f+i*v*w,y+lift*f-drop*f*f+(i?-.33*w:0),z+v*len*f-i*u*w,f*min(1,len),.41+f*.63+.19*b)
      let row=[side(-1),side(0),side(1)]
+     row.forEach((v,i)=>v.push(i-1,f))
      if(last){
        quad(last[0],last[1],row[1],row[0],pale,kind)
        quad(last[1],last[2],row[2],row[1],shade,kind)
@@ -402,6 +454,65 @@ export function createForest(T, scene, level, end, low, garbage, type) {
    rock(x,3+random()*4,z,3,9)
    kapok(x,z,13+random()*6,.7)
  }
+ // Fine fern pinnae, understory grass and small flowers outside the route.
+ for(let side of [-1,1]){
+   for(let j=0;j<(low?34:84);j++){
+     const x=side*((level===0?1.47:3.58)+random()*1.52)
+     const z=random()<.5?random()*9.8-3.9:-end-random()*7
+     const scale=.25+random()*.72
+     for(let k=0;k<7;k++){
+       const a=k*2.399+j,r=(.2+random()*.6)*scale
+       const u=cos(a),v=sin(a)
+       const tip=point(x+u*r*.48,.1+r,z+v*r*.48,.68,1.18)
+       tri([x-v*.025,-.04,z+u*.025],[x+v*.025,-.04,z-u*.025],tip,tint(pick(greens)),leaf)
+     }
+     if(j%5===0)flowers(x,0,z,scale*.65)
+     if(j%3===0){
+       const a=j*1.77,u=cos(a),v=sin(a),r=.53+scale
+       for(let k=1;k<12;k++){
+         const f=k/12,bx=x+f*u*r*.56,bz=z+f*v*r*.56,by=r*(1.68*f-.98*f*f)
+         const w=r*.184*sin(f*PI)
+         for(const m of [-1,1]){
+           const tip=point(bx+(m*v+u*.39)*w,by+.06,bz+(v*.39-m*u)*w,.53,1.18)
+           tri([bx,by,bz],[bx+u*.04,by+.042,bz+v*.04],tip,tint(k%2?0x528827:0x649a21),leaf)
+         }
+       }
+     }
+   }
+ }
+ // Flecks of falling water follow short ballistic arcs through the spray.
+ if(falls&&!low){
+   const src=[],uv=[],idx=[]
+   for(let i=0;i<500;i++){
+     const x=(i%2?5.87:-5.75)+random()*2-1,z=(i%2?1-end:-end-4)+random()*.83,age=random()
+     for(let k=0;k<4;k++)src.push(x,age,z)
+     uv.push(-1,-1,1,-1,1,1,-1,1)
+     const a=i*4;idx.push(a,a+1,a+2,a,a+2,a+3)
+   }
+   const geo=new T.BufferGeometry()
+   geo.setAttribute('position',new T.Float32BufferAttribute(src,3))
+   geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(idx)
+   const mist=shader(`
+     varying vec2 q;
+     varying float opacity;
+     void main(){
+       q=uv;
+       float a=fract(time*(.78+.44*position.y)+position.y*15.);
+       vec3 p=position;
+       p.y=-.76+4.*a*(1.-a)*(.42+2.17*position.y);
+       p.x-=sign(p.x)*a*(.57+1.2*position.y);p.z+=.93*a;
+       worldPos=p;
+       vec4 eye=viewMatrix*vec4(p,1.);
+       eye.xy+=uv*(.022+.038*position.y);
+       opacity=sin(a*3.14159)*.72;
+       gl_Position=projectionMatrix*eye;
+     }`,`
+     varying vec2 q;
+     varying float opacity;
+     void main(){gl_FragColor=vec4(.79,.97,1.,opacity*max(0.,1.-dot(q,q)));}
+   `,{transparent:true,depthWrite:false})
+   add(geo,mist).frustumCulled=false
+ }
  // Glassy, moving sheets of water. UV noise controls stream separation and spray.
  if(falls){
  const cascade=shader(planeVS,`
@@ -439,16 +550,16 @@ export function createForest(T, scene, level, end, low, garbage, type) {
  }
  const g=new T.BufferGeometry()
  g.setIndex(indices)
- for(const [name,arr,size] of [['position',vertices,3],['albedo',paint,3],['surface',info,2]]){
+ for(const [name,arr,size] of [['position',vertices,3],['albedo',paint,3],['surface',info,2],['vein',veins,2]]){
    g.setAttribute(name,new T.Float32BufferAttribute(arr,size))
  }
  const grove=shader(`
    attribute vec3 albedo;
-   attribute vec2 surface;
-   varying vec3 base;
+   attribute vec2 surface;attribute vec2 vein;
+   varying vec3 base;varying vec2 bladeUV;
    varying float kind;
    void main(){
-     base=albedo;
+     base=albedo;bladeUV=vein;
      kind=surface.y;
      vec3 p=position;
      float gust=sin(time*1.4+p.z*.66)+.33*sin(time*2.4+p.x);
@@ -457,12 +568,14 @@ export function createForest(T, scene, level, end, low, garbage, type) {
      worldPos=p;
      gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
    }`,`
-   varying vec3 base;
+   varying vec3 base;varying vec2 bladeUV;
    varying float kind;
    void main(){
      vec3 p=worldPos;
      vec3 norm=normalize(cross(dFdx(p),dFdy(p)));
-     float key=dot(norm,normalize(vec3(-.54,.81,-.31)));
+     if(reflected>.5&&p.y<surfaceY)discard;
+     float key=dot(norm,solar);
+     float shade=exposureAt(p);
      float windLight=leaves(p);
      float foliage=step(2.5,kind)*(1.-step(3.5,kind));
      float ground=step(3.5,kind)*(1.-step(4.5,kind));
@@ -471,14 +584,37 @@ export function createForest(T, scene, level, end, low, garbage, type) {
      vec2 grain=mix(uv*6.,vec2((p.x+p.z)*17.,p.y*1.14),wood);
      float detail=(fieldNoise(grain)-.5)*.27+(fieldNoise(grain*3.9)-.5)*.19;
      vec3 rgb=base*(1.+detail);
+     vec3 axis=abs(norm);axis*=axis;axis*=axis;axis/=max(.001,axis.x+axis.y+axis.z);
+     vec2 tile=wood>.5?vec2(0.):ground>.5?vec2(1.,1.):base.g>base.r*1.22?vec2(0.,1.):vec2(1.,0.);
+     vec3 vp=p*mix(.34,.31,wood);
+     vec3 sampleA=terrain(vec2(vp.z,-vp.y),tile)*axis.x+terrain(vp.xz,tile)*axis.y+terrain(vec2(vp.x,-vp.y),tile)*axis.z;
+     float relief=dot(sampleA,vec3(.3,.6,.1));
+     vec3 grad=dFdx(relief)*normalize(dFdx(p))+dFdy(relief)*normalize(dFdy(p));
+     if(foliage<.5&&kind<4.5){
+       vec3 textured=sampleA*mix(vec3(.54)+base,vec3(1.12,.99,.81),ground);
+       float moss=step(1.18*base.r,base.g)*(1.-ground);
+       textured=mix(textured,textured*vec3(.73,1.33,.62),moss);
+       rgb=mix(rgb,textured*.86+rgb*.27,detailed);
+       norm=normalize(norm-grad*detailed*1.56);
+       key=dot(norm,solar);
+     }
      float damp=1.-smoothstep(-.92,-.06,p.y);
-     float lit=.21+.79*windLight;
-     vec3 ambient=vec3(.35,.47,.57)+norm.y*.06;
+     float lit=(.25+.75*windLight)*shade;
+     vec3 ambient=vec3(.39,.49,.58)+norm.y*.075;
      float glow=max(0.,key)+foliage*(.29+.23*abs(key));
      vec3 sun=vec3(1.06,.89,.52)*glow*lit;
-     rgb*=ambient+sun;
+     rgb*=ambient+sun*vec3(1.07,.99,.93)*(.81+.23*day);
+     vec3 eyeDir=normalize(cameraPosition-p);
+     float spec=pow(max(0.,dot(norm,normalize(eyeDir+solar))),32.);
+     rgb+=lit*spec*(.09+wetness*.55+foliage*.19);
      float border=smoothstep(1.6,6.,abs(p.x));
      if(foliage>.5){
+       float mid=abs(bladeUV.x);
+       float stripes=abs(fract((bladeUV.y-mid*.139)*17.+.08*sin(bladeUV.y*30.))-.5);
+       float fine=.075*(1.-smoothstep(.018,.10,stripes));
+       rgb*=.88+.115*sin(mid*4.)+.053*sin(194.*bladeUV.y-30.*mid);
+       rgb+=vec3(.61,.76,.19)*(.26*(1.-smoothstep(.01,.048,mid))+fine)*(.4+.6*lit);
+       rgb+=vec3(.24,.31,.036)*max(0.,-key)*lit;
        rgb*=mix(vec3(.93,.96,1.),vec3(.65,.72,.88),border);
        rgb=mix(rgb,vec3(.007,.15,.145),.28*(1.-windLight));
        rgb=rgb/(1.+max(0.,rgb.g-.7)*.72);
@@ -493,6 +629,6 @@ export function createForest(T, scene, level, end, low, garbage, type) {
      rgb+=wetness*.14*max(norm.y,0.)*max(0.,detail+.24);
      gl_FragColor=vec4(litSky(haze(rgb*vec3(${tintRGB}),p)),1.);
    }`)
- add(g,grove)
+ add(g,grove).layers.enable(1)
  return update
 }
