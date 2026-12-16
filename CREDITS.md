@@ -1,4 +1,4 @@
-# 밀림의 심장 V5.0 · 외부 자료
+# 밀림의 심장 · 제작 자료
 
 ## 정글 재질
 
@@ -16,6 +16,12 @@ The data used in this project was obtained from mocap.cs.cmu.edu. The database w
 [Carnegie Mellon University Graphics Lab Motion Capture Database](http://mocap.cs.cmu.edu/). BVH conversion by Bruce Hahne, 2010. [Dataset mirror and terms](https://github.com/una-dinosauria/cmu-mocap/blob/master/READMEFIRST.txt).
 
 motion.js는 BVH의 관절 위치에서 팔과 다리, 척추 각도를 계산하고 게임용 골격에 맞게 줄인 자료입니다. 02_01 걷기, 02_03 달리기, 127_25 장애물 도약, 01_03 매달리기와 흔들기 구간을 사용했습니다.
+
+## 오프닝 음악
+
+〈세 번의 노크〉(Three Knocks)는 이 게임을 위해 작곡한 오리지널 곡입니다. 악보와 합성 코드는 scripts/opening.py에 있습니다. 직접 합성한 목재 노크와 북소리, 아래 표기한 아마존 환경 녹음의 일부를 사용했습니다.
+
+관현악 파트는 [FluidSynth](https://www.fluidsynth.org/)와 [TimGM6mb](https://packages.debian.org/stable/timgm6mb-soundfont) 음색으로 렌더링했습니다. TimGM6mb.sf2는 Tim Brechbill(2004), David Bolton(2010)의 GPL-2 자료입니다. 게임에는 완성한 스테레오 음원이 들어가며 사운드폰트와 합성기는 포함하지 않습니다.
 
 ## 환경 녹음
 

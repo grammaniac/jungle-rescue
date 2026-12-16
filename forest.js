@@ -1,5 +1,5 @@
-import {waterField,makeBursts} from './wild.js?v=9.0.1'
-import {makeOptics,lighting} from './optics.js?v=9.0.1'
+import {waterField,makeBursts} from './wild.js?v=9.1'
+import {makeOptics,lighting} from './optics.js?v=9.1'
 // Procedural scenery. World coordinates use negative Z down the course.
 // Materials share one repeatable noise field and the game clock.
 export function createForest(T, scene, level, end, low, garbage, type, preset='high', pipeline) {

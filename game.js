@@ -1,11 +1,12 @@
-import {orangutan,contactCloud} from './canopy.js?v=9.0.1'
-import {swimPath,mouth,buoy} from './wild.js?v=9.0.1'
-import {actions,names,validKey,readProfile,journal,controllerState} from './camp.js?v=9.0.1'
-import {makeVine} from './vine.js?v=9.0.1'
-import {sampleMotion} from './motion.js?v=9.0.1'
-import * as T from './three.js?v=9.0.1'
-import {createForest} from './forest.js?v=9.0.1'
-import {story,fieldNotes} from './story.js?v=9.0.1'
+import {createOpening} from './opening.js?v=9.1'
+import {orangutan,contactCloud} from './canopy.js?v=9.1'
+import {swimPath,mouth,buoy} from './wild.js?v=9.1'
+import {actions,names,validKey,readProfile,journal,controllerState} from './camp.js?v=9.1'
+import {makeVine} from './vine.js?v=9.1'
+import {sampleMotion} from './motion.js?v=9.1'
+import * as T from './three.js?v=9.1'
+import {createForest} from './forest.js?v=9.1'
+import {story,fieldNotes} from './story.js?v=9.1'
 const $=id=>document.getElementById(id), {sin,cos,PI,sqrt,abs,min,max,random}=Math
 const clamp=(x,l,h)=>max(l,min(x,h)),num=n=>String(n).padStart(2,'0')
 const icons={
@@ -178,10 +179,12 @@ function direct(dt){
  shot+=dt
  if(shot>=story[reel].length*per){endScene();return}
  const i=Math.floor(shot/per)
+ // The title recording already contains the three knocks and the D minor call.
+ const scored=reel===0&&['loading','playing'].includes(opening?.state())
  if(i!==line){
-   line=i;$('caption').textContent=story[reel][i];scoreLine()
+   line=i;$('caption').textContent=story[reel][i];if(!scored)scoreLine()
  }
- for(const at of [.13,.46,.94])if(old<at&&shot>=at&&[0,2,6,7].includes(reel)){
+ for(const at of [.13,.46,.94])if(!scored&&old<at&&shot>=at&&[0,2,6,7].includes(reel)){
    noise(580,.66,.15,0,1.5,.25);note(270,132,.34,.16)
  }
  forest.clock.value=shot
@@ -525,6 +528,42 @@ function deckShake(){
  noise(1640,.23,.13,.14)
 }
 
+let opening=null,themeDisplay=''
+const themeButton=$('theme')
+const themeLabels={ready:'오프닝 듣기',playing:'일시 정지',paused:'이어 듣기',loading:'불러오는 중',retry:'다시 불러오기',quiet:'소리 설정'}
+function inOpening(){
+ return mode==='menu'||mode==='intro'&&reel===0||mode==='loading'&&!$('menu').hidden
+}
+function syncTheme(){
+ const audible=!muted&&music>0&&volume>0
+ opening?.sync(inOpening(),audible)
+ if(mode!=='menu')return
+ const state=!audible?'quiet':opening?.state()||'ready'
+ const seconds=Math.floor(opening?.position()||0)
+ const stamp=state+seconds
+ if(themeDisplay===stamp)return
+ themeDisplay=stamp
+ const label=themeLabels[state],playing=state==='playing'||state==='loading'
+ themeButton.setAttribute('aria-label','오프닝 음악 세 번의 노크 · '+label)
+ $('themeIcon').innerHTML=icon(playing?'pause':state==='quiet'?'mute':'play')
+ $('themeLabel').textContent=label
+ $('themeTime').textContent=playing||seconds?Math.floor(seconds/60)+':'+num(seconds%60):'1:30'
+ $('themeBar').style.width=(seconds/90*100)+'%'
+}
+themeButton.onclick=()=>{
+ if(muted||!music||!volume){
+   if(muted)notice('오른쪽 위의 스피커로 음소거를 해제한 뒤 다시 눌러 주세요.')
+   else settings()
+   return
+ }
+ const existing=opening?.state()
+ audio()
+ if(!opening){notice('이 브라우저에서는 오프닝 음악을 재생할 수 없습니다.');return}
+ if(['playing','loading','paused','retry'].includes(existing))opening.toggle()
+ syncTheme()
+}
+
+
 function audio(){
  if(ac){if(ac.state==='suspended'||ac.state==='interrupted')ac.resume()?.catch(()=>{});return}
  if(!window.AudioContext||!window.AudioContext.prototype.createStereoPanner)return
@@ -532,6 +571,12 @@ function audio(){
  buses={music:ac.createGain(),ambient:ac.createGain(),fx:ac.createGain()}
  for(const b of Object.values(buses))b.connect(master)
  refreshOptions()
+ opening=createOpening(ac,buses.music,async()=>{
+   const response=await fetch('assets/opening.mp3')
+   if(!response.ok)throw Error('Opening soundtrack unavailable')
+   return response.arrayBuffer()
+ })
+ syncTheme()
  setInterval(soundtrack,105)
  hiss=ac.createBuffer(1,ac.sampleRate*4,ac.sampleRate);let a=hiss.getChannelData(0)
  for(let j=0;j<a.length;j++)a[j]=random()*2-1
@@ -552,7 +597,9 @@ function audio(){
 
  },255)
 }
-document.addEventListener('pointerdown',audio,true)
+document.addEventListener('pointerdown',e=>{
+ if(!themeButton.contains(e.target))audio()
+},true)
 function chord(){[392,494,587,784].forEach((f,i)=>note(f,f,.21,.85,i*.12))}
 function crash(){note(145,25,.8,.86);noise(160,1.8,1);noise(1100,.4,.5)}
 function splash(){noise(480,.8,1);noise(2600,.3,.8,.1);note(170,65,.3,.48)}
@@ -1385,7 +1432,8 @@ addEventListener('keydown',e=>{
  if(mode==='play'&&(playKey||e.code==='Space'))e.preventDefault()
  if(e.repeat&&(k==='Escape'||keys.has(k)))return
  if(k==='Escape'){if(!$('modal').hidden){if($('close'))$('close').click()}else pause();return}
- if(mode==='menu'&&$('modal').hidden&&k==='Enter'&&document.activeElement===document.body){$('play').click();return}
+ if(mode==='menu'&&e.target===themeButton&&(k==='Enter'||e.code==='Space'))return
+ if(mode==='menu'&&$('modal').hidden&&k==='Enter'&&document.activeElement===document.body){audio();$('play').click();return}
  if(mode==='play'&&playKey)down(k)
  audio()
 },true)
@@ -2760,6 +2808,7 @@ function loop(now){
  pollPad()
  adjustBudget((now-last)/1000)
  let dt=min(.08,(now-last)/1000);last=now
+ syncTheme()
  if(mode==='gallery'){displayAnimal(dt);requestAnimationFrame(loop);return}
  if(mode==='intro'||mode==='epilogue'){if(!document.hidden)direct(dt);requestAnimationFrame(loop);return}
  if(mode==='menu')fireflies(now*.001)
