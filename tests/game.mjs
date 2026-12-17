@@ -367,6 +367,25 @@ function verify(){
 
   practice=true
   const profileV9=JSON.stringify(localStorage)
+  // At a fixed depth, a freestyle hand travels aft (+Z) below the surface
+  // and reaches forward (-Z) above it. Check the actual rig on both sides.
+  start(6);s=6;y=-1.96
+  const strokeAt=phase=>{
+    t=phase/6
+    render(1/60)
+    return hero.palms.map(p=>p.localToWorld(new T.Vector3(0,-.08,0)))
+  }
+  for(const offset of [0,PI]){
+    const from=strokeAt(offset+PI/4),to=strokeAt(offset+3*PI/4)
+    const pull=offset===0?1:0,recover=1-pull
+    for(const hands of [from,to]){
+      assert(hands[pull].y<water.position.y)
+      assert(hands[recover].y>water.position.y)
+    }
+    assert(to[pull].z>from[pull].z+.5)
+    assert(to[recover].z<from[recover].z-.5)
+  }
+  console.log('PASS: alternating freestyle arms pull underwater and recover forward above the surface')
   // Contact at the head previously looked valid while the root was too far away.
   start(6)
   for(const [i,ring] of objects.entries()){

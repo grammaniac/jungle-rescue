@@ -1,15 +1,15 @@
-import {makeHead} from './portrait.js?v=10.0'
-import {createExplorer,posePortrait} from './explorer.js?v=10.0'
-import * as Heart from './heart.js?v=10.0'
-import {createOpening} from './opening.js?v=10.0'
-import {orangutan,contactCloud} from './canopy.js?v=10.0'
-import {swimPath,mouth,buoy} from './wild.js?v=10.0'
-import {actions,names,validKey,readProfile,journal,controllerState} from './camp.js?v=10.0'
-import {makeVine} from './vine.js?v=10.0'
-import {sampleMotion} from './motion.js?v=10.0'
-import * as T from './three.js?v=10.0'
-import {createForest} from './forest.js?v=10.0'
-import {story,fieldNotes} from './story.js?v=10.0'
+import {makeHead} from './portrait.js?v=10.1'
+import {createExplorer,posePortrait} from './explorer.js?v=10.1'
+import * as Heart from './heart.js?v=10.1'
+import {createOpening} from './opening.js?v=10.1'
+import {orangutan,contactCloud} from './canopy.js?v=10.1'
+import {swimPath,mouth,buoy} from './wild.js?v=10.1'
+import {actions,names,validKey,readProfile,journal,controllerState} from './camp.js?v=10.1'
+import {makeVine} from './vine.js?v=10.1'
+import {sampleMotion} from './motion.js?v=10.1'
+import * as T from './three.js?v=10.1'
+import {createForest} from './forest.js?v=10.1'
+import {story,fieldNotes} from './story.js?v=10.1'
 const $=id=>document.getElementById(id), {sin,cos,PI,sqrt,abs,min,max,random}=Math
 const clamp=(x,l,h)=>max(l,min(x,h)),num=n=>String(n).padStart(2,'0')
 const icons={
@@ -158,6 +158,7 @@ function useHeart(){
    commit()
  }
  // Cancel a pending landing, attack or fall before it can consume an animal rescue.
+ setTouchRun(false)
  travel=run=lock=guard=jumpBuffer=vy=timer=combo=0
  hop=null;change('walk');edge.clear()
  if(bout){idx=objects.length;bout.near=bout.stop=bout.pending=0}
@@ -976,9 +977,10 @@ function endingCard(){
 
 function instructions(){
  const back=mode==='pause'?pause:dismiss
- modal('CONTROLS','조작법',(touch?[['▲ ◀ ▼ ▶','이동'],['질주','누른 채로 달리기'],['점프','점프 · 회피 · 악어 도약'],['잡기','구조 · 덩굴 · 7단계 숨쉬기'],['반격','육박전 반격'],['Ⅱ','일시 정지 · 화면 오른쪽 위']]:[['W A S D','이동 · 방향키도 사용 가능'],['Shift','누르고 달리기'],['Space','점프 · 회피 · 악어 도약'],['E','1단계 점프 · 구조 · 덩굴 · 숨쉬기'],['J','육박전 반격'],['Esc','일시 정지']]).map(([a,b])=>'<div class="row"><span>'+a.split(' ').map(k=>'<kbd>'+say(k)+'</kbd>').join('')+'</span>'+b+'</div>').join('')+'<p>패드　왼쪽 스틱 이동 · RT 질주 · A 점프<br>X 잡기 · B 반격 · Y 초기화 · Start 일시 정지<br>수영 중에는 숨쉬기 버튼을 누른 채 원을 지나세요.<br>전투에서는 회피에 성공한 뒤 반격하세요.<br>정글의 심장　'+say('Q')+' · 화면 보석 버튼 · 패드 LB<br>사망하면 현재 챕터의 첫 단계에서 다시 시작합니다.</p>',[['확인',back]],back)}
+ modal('CONTROLS','조작법',(touch?[['▲ ◀ ▼ ▶','이동'],['질주','달리기 · 절벽에서는 한 번 눌러 유지'],['점프','점프 · 회피 · 악어 도약'],['잡기','구조 · 덩굴 · 7단계 숨쉬기'],['반격','육박전 반격'],['Ⅱ','일시 정지 · 화면 오른쪽 위']]:[['W A S D','이동 · 방향키도 사용 가능'],['Shift','누르고 달리기'],['Space','점프 · 회피 · 악어 도약'],['E','1단계 점프 · 구조 · 덩굴 · 숨쉬기'],['J','육박전 반격'],['Esc','일시 정지']]).map(([a,b])=>'<div class="row"><span>'+a.split(' ').map(k=>'<kbd>'+say(k)+'</kbd>').join('')+'</span>'+b+'</div>').join('')+(touch?'<p>통나무·절벽·잔교·불길 추격 구간에서는 ▲를 누른 채 질주를 한 번 누르세요. ▲에서 손을 떼면 질주가 풀립니다. 질주에서 점프로 손가락을 밀어도 뛸 수 있습니다.</p>':'')+'<p>패드　왼쪽 스틱 이동 · RT 질주 · A 점프<br>X 잡기 · B 반격 · Y 초기화 · Start 일시 정지<br>수영 중에는 숨쉬기 버튼을 누른 채 원을 지나세요.<br>전투에서는 회피에 성공한 뒤 반격하세요.<br>정글의 심장　'+say('Q')+' · 화면 보석 버튼 · 패드 LB<br>사망하면 현재 챕터의 첫 단계에서 다시 시작합니다.</p>',[['확인',back]],back)}
 function clearPlayInput(){
  keys.clear();edge.clear();jumpBuffer=0
+ fingersDown.clear();setTouchRun(false)
  if(type==='swim')field.buffer=0
  if(bout)bout.buffer=0
 }
@@ -2112,7 +2114,25 @@ function pollPad(){
 }
 
 const gameKeys=new Set(actions)
-const key=k=>keys.has(k),hit=k=>edge.has(k),act=()=>hit('KeyE'),jump=()=>hit('Space')
+// Keep the on-screen controls independent of keyboard and gamepad releases.
+// A sprint belongs to the current forward touch, never to the next one.
+const fingersDown=new Map()
+let touchRun=false,slidToJump=false,ledgeTime=0
+const key=k=>keys.has(k)||fingersDown.has(k)||(k==='ShiftLeft'&&touchRun)
+const hit=k=>edge.has(k),act=()=>hit('KeyE'),jump=()=>hit('Space')
+function setTouchRun(on){
+ if(!on)ledgeTime=0
+ if(touchRun===on)return
+ touchRun=on
+ $('touchSprint').setAttribute('data-running',on?'1':'0')
+ $('touchSprint').textContent=on?'질주 중':'질주'
+ if(!on)$('touchJump').classList.remove('ready')
+}
+function canTouchRun(){
+ return mode==='play'&&state==='walk'&&!magic&&!aid&&s<end&&
+   (type==='cliff'||type==='log'||type==='run')&&
+   fingersDown.has('KeyW')&&!key('KeyS')
+}
 function focusGame(){$('view').focus?.({preventScroll:true})}
 function jumpStatus(flying){
  const label=type==='fight'?'회피':flying?'점프 중':'점프'
@@ -2132,9 +2152,12 @@ function takeOff(){
  jumpStatus(true)
  noise(980,.26,.28);note(180,390,.08,.16)
 }
-function down(k){
+function down(k,screenButton=false){
  if(mode!=='play')return
- keys.add(k)
+ if(!screenButton)keys.add(k)
+ if(k==='KeyS')setTouchRun(false)
+ // A thumb may lift off forward after the tap but before the next frame.
+ if(screenButton&&k==='Space'&&type==='cliff'&&touchRun)edge.add('touchLaunch')
  // Start immediately on the input event, even if the key is up by the next frame.
  if(!magic&&type==='log' && (k==='Space'||(k==='KeyE'&&!nearCage()))){takeOff();return}
  edge.add(k)
@@ -2207,11 +2230,38 @@ addEventListener('keydown',e=>{
  audio()
 },true)
 addEventListener('keyup',e=>keys.delete(mappedKey(e)),true)
+// Pointer capture keeps a sliding thumb on the original button. Hit-test
+// the jump button explicitly and fire just once, even on a quick swipe.
+function slideJump(e){
+ if(slidToJump||!touchRun||fingersDown.get('ShiftLeft')!==e?.pointerId)return
+ if(document.elementFromPoint?.(e.clientX,e.clientY)!==$('touchJump'))return
+ slidToJump=true
+ down('Space',true)
+}
 for(let b of document.querySelectorAll('[data-k]')){
- b.onpointerdown=e=>{e.preventDefault();down(b.dataset.k);if(b.hasPointerCapture?.(e.pointerId)===false&&b.setPointerCapture)try{b.setPointerCapture(e.pointerId)}catch{}}
- b.onpointerup=b.onpointercancel=()=>keys.delete(b.dataset.k)
+ b.onpointerdown=e=>{
+   e.preventDefault()
+   if(mode!=='play')return
+   const k=b.dataset.k
+   touch=true;padActive=false
+   fingersDown.set(k,e.pointerId)
+   if(k==='ShiftLeft')slidToJump=false
+   if((k==='KeyW'||k==='ShiftLeft')&&fingersDown.has('ShiftLeft')&&canTouchRun())setTouchRun(true)
+   down(k,true)
+   if(b.hasPointerCapture?.(e.pointerId)===false&&b.setPointerCapture)try{b.setPointerCapture(e.pointerId)}catch{}
+ }
+ b.onpointermove=e=>{if(b.dataset.k==='ShiftLeft')slideJump(e)}
+ const release=(e,cancelled)=>{
+   const k=b.dataset.k
+   // Normal pointerup is followed by lostpointercapture on mobile browsers.
+   if(!fingersDown.has(k)||fingersDown.get(k)!==e?.pointerId)return
+   if(k==='ShiftLeft'&&!cancelled&&e)slideJump(e)
+   fingersDown.delete(k)
+   if(k==='KeyW'||(k==='ShiftLeft'&&cancelled))setTouchRun(false)
+ }
+ b.onpointerup=e=>release(e,false)
+ b.onlostpointercapture=b.onpointercancel=e=>release(e,true)
  b.onclick=e=>{if(e.detail===0){down(b.dataset.k);keys.delete(b.dataset.k)}}
- b.onlostpointercapture=()=>keys.delete(b.dataset.k)
 }
 function leaveGame(){
  if(mode==='play')pause(true)
@@ -2609,7 +2659,7 @@ function start(n,part=0){
  $('hud').hidden=$('pause').hidden=false;$('menu').hidden=true;dismiss()
  $('level').innerHTML='<b>'+(practice?'연습　/　':'')+'CH. '+num(1+Math.floor(L/5))+'　 /　 STAGE '+num(L+1)+'</b><div id="bars">'+Array.from({length:5},(_,i)=>'<i class="'+(i<=L%5?'lit':'')+'"></i>').join('')+'</div><strong>'+levels[L][0]+'</strong><small>◇　'+levels[L][1]+' 구출'+(L===29?'　'+(phase+1)+' / 4':'')+'</small><div id="bond" hidden></div>'
  bondStatus()
- keys.clear();edge.clear();mode='play';$('toast').hidden=true;heartHUD()
+ clearPlayInput();mode='play';$('toast').hidden=true;heartHUD()
  pads.E=type==='swim'?'숨쉬기':'잡기';pads.Space=type==='fight'?'회피':'점프'
  $('hud').setAttribute('data-course',type)
  $('touchAct').textContent=pads.E
@@ -2623,6 +2673,7 @@ function change(a){state=a;st=0}
 function fail(reason,how='fall'){
  if(mode!=='play')return
  if(magic||aid||intervene())return
+ clearPlayInput()
  $('heart').hidden=true
  if(!practice){
  restartChapter(L)
@@ -2632,7 +2683,7 @@ function fail(reason,how='fall'){
  if(Math.floor(current/5)===Math.floor(L/5))current=L-L%5
  save()}
  $('prompt').classList.remove('now')
- $('gauge').hidden=true;$('jumpNow').hidden=true;mode='death';$('meter').textContent='';$('prompt').hidden=false;resetMsg=reason;change(how);keys.clear();$('prompt').textContent=reason;$('toast').hidden=true
+ $('gauge').hidden=true;$('jumpNow').hidden=true;mode='death';$('meter').textContent='';$('prompt').hidden=false;resetMsg=reason;change(how);$('prompt').textContent=reason;$('toast').hidden=true
  if(how==='fall'){scream();if(forest.gorge)noise(647,.54,1.19,.09,.43)}
  else if(how==='wet'){
    if(forest.flow)impact(x,max(4.18,s))
@@ -2662,11 +2713,12 @@ function openCage(){
  else win()
 }
 function win(){
+ clearPlayInput()
  $('heart').hidden=true
  $('gauge').hidden=true;$('meter').textContent=''
  $('jumpNow').hidden=true;$('prompt').classList.remove('now')
  // The second star needs a pass with no failure on this stage since it was last cleared.
- if(practice){mode='rescue';change('rescue');chord();voice(L);keys.clear();$('prompt').textContent='연습 성공';return}
+ if(practice){mode='rescue';change('rescue');chord();voice(L);$('prompt').textContent='연습 성공';return}
  const firstGift=!stars[L]&&friends[L]
  if(L===4&&!stars[4]){
    field.gift=giftLeaf(world,0,0,0,.77)
@@ -2683,7 +2735,7 @@ function win(){
  stars[L]=max(stars[L],n)
  // Commit the next checkpoint before the rescue animation or a possible reload.
  current=max(current,min(L+1,29));unlocked=max(unlocked,Math.floor(current/5));save()
- $('prompt').classList.remove('now');$('jumpNow').hidden=true;mode='rescue';change('rescue');chord();if(L<29)voice(L);keys.clear();$('prompt').textContent=levels[L][1]+' 구출 성공!　'+rate(n)+'　'+clock.toFixed(1)+'초'
+ $('prompt').classList.remove('now');$('jumpNow').hidden=true;mode='rescue';change('rescue');chord();if(L<29)voice(L);$('prompt').textContent=levels[L][1]+' 구출 성공!　'+rate(n)+'　'+clock.toFixed(1)+'초'
 }
 function success(dt){
  door.position.y=min(2.6,st*3.5);marker.visible=false
@@ -3101,13 +3153,16 @@ function cliff(dt){
  const speed=8.23+.16*min(2,max(0,run-4))
  const crossing=(7-s)/speed
  const blocked=danger&&abs(crosswind(t+crossing)-x)<=1.5
- hint=run<4?(s>-.65&&!run?'S　뒤로 물러나 도움닫기 거리 확보':'Shift + W　앞으로 질주'):abs(x)>=1.72?'A / D　중앙으로 이동':s<2.82?'금빛 선에서 Space 로 도약':blocked?'경로 막힘　·　다시 도움닫기':'Space　지금 뛰세요!'
+ const dash=touch?(touchRun?'W 유지　·　금빛 구간에서 점프':'W 누른 채 질주 한 번'):'Shift + W　앞으로 질주'
+ hint=run<4?(s>-.65&&!run?'S　뒤로 물러나 도움닫기 거리 확보':dash):abs(x)>=1.72?'A / D　중앙으로 이동':s<2.82?'금빛 선에서 Space 로 도약':blocked?'경로 막힘　·　다시 도움닫기':'Space　지금 뛰세요!'
+ if(touchRun)$('touchJump').classList.toggle('ready',run>=4&&abs(x)<1.72&&s>=2.82&&!blocked)
  mood='도움닫기　'+min(100,Math.floor(run/4*100))+'%'
  if(danger){
    danger.blocked=blocked
    mood+=(blocked?'　경로 막힘!':'　통과 가능')
  }
  if(!jump())return
+ setTouchRun(false)
  const reason=run<4?'도움닫기가 짧았어요. 뒤로 물러나 4m 이상 질주하세요.':
    s<2.82?'너무 일찍 뛰었어요. 금빛 구간까지 달리세요.':
    s>4.16?'늦게 뛰었어요. 금빛 구간을 지나기 전에 도약하세요.':
@@ -3251,7 +3306,7 @@ function course(dt,dx,dz){
  }}
  }
  if(type==='run'||type==='stealth'){
- hint=type==='run'?'Shift + W　질주　·　A / D　방향　·　Space　틈 건너뛰기':'울음이 들리면 멈추세요　·　W 이동　·　Space 점프'
+ hint=type==='run'?(touch?'W 유지　·　질주 한 번　·　Space 도약':'Shift + W　질주　·　A / D　방향　·　Space　틈 건너뛰기'):'울음이 들리면 멈추세요　·　W 이동　·　Space 점프'
  let a=floorIdx(s),stealth=type==='stealth',per=L===20?3.8:4.6,cyc=t%per,loud=cyc>per-1.42
  if(stealth){let p=objects[0];p.position.x=3.5*sin(t*1.37);p.position.z=-s-4
  if(cyc<per-1.41&&cyc>=per-1.41-dt)note(330,660,.22,1)
@@ -3357,7 +3412,16 @@ function step(dt){
  x=clamp(x+dx*dd*(type==='log'&&s>4&&s<end?.3:1),-4.35,4.35)
  let before=s;s=clamp(s+dz*dd,-6.3,end+3)
  if(before>=end)s=max(end,s)
- if(type==='cliff'){run=dz>0&&key('ShiftLeft')?run+dd:0}
+ if(type==='cliff'){
+   // Allow one last step while changing buttons. Count only real distance
+   // toward the 4 m run-up and keep the normal lane and wind checks.
+   if(touchRun&&dz>0&&before<=4.16&&s>4.16&&run+(4.16-before)>=4&&ledgeTime<.2-1e-6){
+     s=4.16;ledgeTime+=dt
+   }
+   if(dz>0&&key('ShiftLeft'))run+=touchRun?s-before:dd
+   else if(!hit('touchLaunch'))run=0
+ }
+ if(touchRun&&s>=end)setTouchRun(false)
  if(before<end){
  if(['rope','croc','bounce','raft'].includes(type))s=min(s,3.8)
  if(type==='cliff'&&s>4.16&&!jump()){fail('절벽 끝에서 발을 헛디뎠습니다.');return}
@@ -3488,10 +3552,20 @@ function animateExplorer(dt,time){
      }else{reach=2.84;spread=.06;flex=.24}
      thigh=hip*.84+drift+.08*a;bend=kneeAngle*.85+.04*a
    }
-   if(wet){reach=beat;flex=.74;spread=.31+.29*sin(beat);thigh=.37*sin(beat);bend=.52+.44*cos(beat)}
+   let twist=0
+   if(wet){
+     // Forward is -Z. Pull toward the hip underwater, then lift the elbow
+     // outward on recovery. Keep the original flutter kick and cadence.
+     const kick=sin(beat),recovery=max(0,kick)
+     flex=.14+.68*kick*kick+.76*recovery
+     reach=-beat-.32-.43*flex
+     spread=.12+.48*recovery
+     twist=-a*.87*recovery
+     thigh=.37*kick;bend=.52+.44*cos(beat)
+   }
    if(mode==='rescue'||mode==='epilogue'){reach=j?.56:1.05;flex=.71;spread=.3;thigh=.13;bend=.26}
    const idle=walking&&!balance?(1-walkWeight):0
-   arm.rotation.set(reach,0,(spread+.083*idle)*a,'ZXY');elbow.rotation.x=flex
+   arm.rotation.set(reach,twist,(spread+.083*idle)*a,wet?'XZY':'ZXY');elbow.rotation.x=flex
    // Settle into a slightly asymmetrical stance when the player stops.
    const stance=.212*idle
    leg.rotation.set(thigh+a*.039*idle,-a*stance*.59,a*stance,'ZXY');knee.rotation.x=-bend
