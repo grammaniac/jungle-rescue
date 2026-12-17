@@ -15,6 +15,8 @@ jobs:
       - run: node scripts/release.mjs --check
       - run: node tests/wild.mjs
       - run: node tests/game.mjs
+      - run: node tests/rewards.mjs
+      - run: node tests/heart.mjs
       - run: node tests/atlas.mjs
       - run: node tests/camp.mjs
       - run: node tests/opening.mjs
