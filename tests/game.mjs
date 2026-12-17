@@ -498,6 +498,7 @@ function verify(){
   closeGallery()
   assert.equal(JSON.stringify(localStorage),result)
   console.log('PASS: all 29 animated gallery entries, wraparound and record retention')
+  bonds.enabled=false // This block verifies unconditional death and chapter resets.
   let retry
   modal=(label,title,info,actions)=>retry=actions[0][1]
   for(let n of [3,8,13,19,24,29]){
@@ -510,6 +511,7 @@ function verify(){
     assert.equal(+localStorage.jungleStage,n-n%5)
   }
   console.log('PASS: 30 stages, ending and 6 chapter resets')
+  bonds.enabled=true
   const changeQuality=value=>{
     settings()
     const {jungleStage,jungleStars}=localStorage

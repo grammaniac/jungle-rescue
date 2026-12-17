@@ -23,7 +23,14 @@ export function readProfile(p){
  if(['auto','low','high'].includes(p.opts?.quality))opts.quality=p.opts.quality
  const keys=p.opts?.bindings
  if(Array.isArray(keys)&&keys.length===actions.length&&keys.every(validKey)&&new Set(keys).size===keys.length)opts.bindings=keys.slice()
- return {format:p.format,current:p.current,unlocked:p.unlocked,complete:p.complete,
+ const b=p.bonds
+ const bonds=b&&typeof b==='object'?{
+   spent:int(b.spent,63)?b.spent:0,badges:int(b.badges,63)?b.badges:0,
+   secrets:int(b.secrets,7)?b.secrets:0,enabled:b.enabled!==false,
+   charm:[0,4,6,9,19,26].includes(b.charm)&&p.s[b.charm]?b.charm:-1,
+   next:Array.isArray(b.next)&&b.next.length===6&&b.next.every(v=>int(v,4))?b.next.slice():Array(6).fill(0)
+ }:undefined
+ return {...(bonds?{bonds}:{}),format:p.format,current:p.current,unlocked:p.unlocked,complete:p.complete,
    s:p.s.slice(),f:p.f.slice(),t:p.t.slice(),opts}
 }
 export function journal(storage,desktop){
