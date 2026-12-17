@@ -20,6 +20,7 @@ export function readProfile(p){
    const v=p.opts?.[k]
    if(Number.isFinite(v)&&v>=0&&v<=1)opts[k]=v
  }
+ if(['adventure','explore','survival'].includes(p.opts?.difficulty))opts.difficulty=p.opts.difficulty
  if(['auto','low','high'].includes(p.opts?.quality))opts.quality=p.opts.quality
  let keys=p.opts?.bindings
  // Migrate nine-button saves without stealing a custom Q binding.
@@ -31,6 +32,7 @@ export function readProfile(p){
  const b=p.bonds
  const bonds=b&&typeof b==='object'?{
    spent:int(b.spent,63)?b.spent:0,badges:int(b.badges,63)?b.badges:0,
+   gold:int(b.gold,63)?b.gold:0,
    secrets:int(b.secrets,7)?b.secrets:0,enabled:b.enabled!==false,
    charm:[0,4,6,9,19,26].includes(b.charm)&&p.s[b.charm]?b.charm:-1,
    next:Array.isArray(b.next)&&b.next.length===6&&b.next.every(v=>int(v,4))?b.next.slice():Array(6).fill(0)

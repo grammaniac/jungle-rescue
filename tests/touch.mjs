@@ -1,18 +1,6 @@
-import {makeHead} from '../portrait.js'
-import {createExplorer,posePortrait} from '../explorer.js'
-import * as Heart from '../heart.js'
-import {createOpening} from '../opening.js'
-import {orangutan,contactCloud} from '../canopy.js'
-import {swimPath,mouth,buoy} from '../wild.js'
-import {actions,names,validKey,readProfile,journal,controllerState} from '../camp.js'
-import {makeVine} from '../vine.js'
-import {sampleMotion} from '../motion.js'
 // Run with node tests/touch.mjs (Node.js 22+). Use the shipped Three.js scene
 // and projection math with a stub renderer. No GPU or browser required.
-import * as T from '../three.js'
-import {createForest} from '../forest.js'
-import {story,fieldNotes} from '../story.js'
-import vm from 'node:vm'
+import {runGame} from './support/game-vm.mjs'
 import fs from 'node:fs'
 import assert from 'node:assert/strict'
 
@@ -33,10 +21,9 @@ for(const [tag,k] of html.matchAll(/<button [^>]*data-k="([^"]+)"/g)){
 const document={getElementById:id=>nodes[id]??=element(),createElement:element,
   addEventListener:(k,f)=>listeners[k]=f,querySelectorAll:()=>Object.values(buttons),
   elementFromPoint:(x,y)=>x===50&&y===105?buttons.Space:buttons.ShiftLeft}
-const context={makeHead,createExplorer,posePortrait,Heart,createOpening,orangutan,contactCloud,swimPath,mouth,buoy,actions,names,validKey,readProfile,journal,controllerState,makeVine,sampleMotion,story,fieldNotes,createForest,T,assert,document,console,window:{},localStorage:{},matchMedia:()=>({matches:true}),
+const context={assert,document,console,window:{},localStorage:{},matchMedia:()=>({matches:true}),
   navigator:{},requestAnimationFrame:noop,addEventListener:(k,f)=>listeners[k]=f,listeners,buttons}
-const source=fs.readFileSync(new URL('../game.js',import.meta.url),'utf8')
-vm.runInNewContext(source.replace(/^import .*$/gm, '')+'\n;('+verify.toString()+')()',context)
+runGame(context,verify)
 function verify(){
   renderer={render(){}}
   cam=new T.PerspectiveCamera(55,16/9,.08,115)

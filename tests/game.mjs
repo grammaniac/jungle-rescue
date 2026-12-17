@@ -1,23 +1,10 @@
-import {makeHead} from '../portrait.js'
-import {createExplorer,posePortrait} from '../explorer.js'
-import * as Heart from '../heart.js'
-import {createOpening} from '../opening.js'
-import {orangutan,contactCloud} from '../canopy.js'
-import {swimPath,mouth,buoy} from '../wild.js'
-import {actions,names,validKey,readProfile,journal,controllerState} from '../camp.js'
-import {makeVine} from '../vine.js'
-import {sampleMotion} from '../motion.js'
 // Run with node tests/game.mjs (Node.js 22+). Use the shipped Three.js scene
 // and projection math with a stub renderer. No GPU or browser required.
-import * as T from '../three.js'
-import {createForest} from '../forest.js'
-import {story,fieldNotes} from '../story.js'
-import vm from 'node:vm'
-import fs from 'node:fs'
+import {runGame} from './support/game-vm.mjs'
 import assert from 'node:assert/strict'
 
 const noop=()=>{}, nodes={}, listeners={}, pad={dataset:{k:'Space'}}
-const element=()=>({style:{},getContext:noop,append:noop,classList:{toggle:noop,remove:noop},
+const element=()=>({style:{},getContext:noop,append:noop,classList:{toggle:noop,remove:noop,add:noop},
   setAttribute(k,v){this[k]=v},focus(){document.activeElement=this}})
 const document={getElementById:id=>nodes[id]??=element(),createElement:element,
   addEventListener:(k,f)=>listeners[k]=f,querySelectorAll:()=>[pad]}
@@ -25,10 +12,9 @@ const document={getElementById:id=>nodes[id]??=element(),createElement:element,
 let rng=493
 const gameMath=Object.create(Math)
 gameMath.random=()=>((rng=rng*16807%2147483647)/2147483647)
-const context={makeHead,createExplorer,posePortrait,Heart,createOpening,orangutan,contactCloud,swimPath,mouth,buoy,actions,names,validKey,readProfile,journal,controllerState,makeVine,sampleMotion,story,fieldNotes,createForest,Math:gameMath,T,assert,document,console,window:{},localStorage:{},matchMedia:()=>({matches:false}),
+const context={Math:gameMath,assert,document,console,window:{},localStorage:{},matchMedia:()=>({matches:false}),
   navigator:{},requestAnimationFrame:noop,addEventListener:(k,f)=>listeners[k]=f,listeners,pad}
-const source=fs.readFileSync(new URL('../game.js',import.meta.url),'utf8')
-vm.runInNewContext(source.replace(/^import .*$/gm, '')+'\n;('+verify.toString()+')()',context)
+runGame(context,verify)
 function verify(){
   renderer={render:(scene,camera)=>{scene.updateMatrixWorld();camera.updateMatrixWorld()}}
   cam=new T.PerspectiveCamera(55,16/9,.08,115)
@@ -96,9 +82,13 @@ function verify(){
   assert.match($('play').innerHTML,/이어하기 · STAGE 13/)
   start(1);win();assert.equal(+localStorage.jungleStage,12)
   start(3);fail('replay');assert.equal(+localStorage.jungleStage,12)
+  start(12);fail('adventure')
+  assert.equal(+localStorage.jungleStage,12)
+  menu();selectDifficulty('survival')
   start(10);assert.equal(+localStorage.jungleStage,12)
   fail('current chapter');assert.equal(+localStorage.jungleStage,10)
-  console.log('PASS: replay preserves Stage 13 and death in chapter three resets to 11')
+  menu();selectDifficulty('adventure')
+  console.log('PASS: replay and adventure preserve Stage 13, survival resets to Stage 11')
   // Reset the simulated profile for the first chapter unlock test.
   unlocked=current=0;save()
   for(const trigger of [()=>tap('Space',' '),()=>tap('KeyE','e'),()=>tap('KeyE','ㄷ'),
@@ -426,7 +416,7 @@ function verify(){
     assert(s>=end&&mode==='play','hold to breathe at '+hz+' Hz')
   }
   console.log('PASS: swimming head contact, early press, touch, held E, missed ring and 30/60/120 Hz swim')
-  start(15);s=6
+  start(19);s=6
   const until=(predicate,n=320)=>{
     for(let i=0;!predicate()&&i<n;i++)frame()
     assert(predicate(),[s,t,timer,mode,hint].join(' '))
@@ -520,7 +510,8 @@ function verify(){
   closeGallery()
   assert.equal(JSON.stringify(localStorage),result)
   console.log('PASS: all 29 animated gallery entries, wraparound and record retention')
-  bonds.enabled=false // This block verifies unconditional death and chapter resets.
+  menu();selectDifficulty('survival') // No animal rescue, failure resets the chapter.
+  assert.equal(difficulty,'survival')
   let retry
   modal=(label,title,info,actions)=>retry=actions[0][1]
   for(let n of [3,8,13,19,24,29]){
@@ -532,8 +523,8 @@ function verify(){
     if(L!==n-n%5||phase!==0)throw Error('retry '+n)
     assert.equal(+localStorage.jungleStage,n-n%5)
   }
-  console.log('PASS: 30 stages, ending and 6 chapter resets')
-  bonds.enabled=true
+  console.log('PASS: 30 stages, ending and 6 survival chapter resets')
+  menu();selectDifficulty('adventure')
   const changeQuality=value=>{
     settings()
     const {jungleStage,jungleStars}=localStorage

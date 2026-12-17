@@ -1,23 +1,10 @@
-import {makeHead} from '../portrait.js'
-import {createExplorer,posePortrait} from '../explorer.js'
-import * as Heart from '../heart.js'
-import {createOpening} from '../opening.js'
-import {orangutan,contactCloud} from '../canopy.js'
-import {swimPath,mouth,buoy} from '../wild.js'
-import {actions,names,validKey,readProfile,journal,controllerState} from '../camp.js'
-import {makeVine} from '../vine.js'
-import {sampleMotion} from '../motion.js'
 // Run with node tests/rewards.mjs (Node.js 22+). Use the shipped Three.js scene
 // and projection math with a stub renderer. No GPU or browser required.
-import * as T from '../three.js'
-import {createForest} from '../forest.js'
-import {story,fieldNotes} from '../story.js'
-import vm from 'node:vm'
-import fs from 'node:fs'
+import {runGame} from './support/game-vm.mjs'
 import assert from 'node:assert/strict'
 
 const noop=()=>{}, nodes={}, listeners={}, pad={dataset:{k:'Space'}}
-const element=()=>({style:{},getContext:noop,append:noop,classList:{toggle:noop,remove:noop},
+const element=()=>({style:{},getContext:noop,append:noop,classList:{toggle:noop,remove:noop,add:noop},
   setAttribute(k,v){this[k]=v},focus(){document.activeElement=this}})
 const document={getElementById:id=>nodes[id]??=element(),createElement:element,
   addEventListener:(k,f)=>listeners[k]=f,querySelectorAll:()=>[pad]}
@@ -25,10 +12,9 @@ const document={getElementById:id=>nodes[id]??=element(),createElement:element,
 let rng=493
 const gameMath=Object.create(Math)
 gameMath.random=()=>((rng=rng*16807%2147483647)/2147483647)
-const context={makeHead,createExplorer,posePortrait,Heart,createOpening,orangutan,contactCloud,swimPath,mouth,buoy,actions,names,validKey,readProfile,journal,controllerState,makeVine,sampleMotion,story,fieldNotes,createForest,Math:gameMath,T,assert,document,console,window:{},localStorage:{},matchMedia:()=>({matches:false}),
+const context={Math:gameMath,assert,document,console,window:{},localStorage:{},matchMedia:()=>({matches:false}),
   navigator:{},requestAnimationFrame:noop,addEventListener:(k,f)=>listeners[k]=f,listeners,pad}
-const source=fs.readFileSync(new URL('../game.js',import.meta.url),'utf8')
-vm.runInNewContext(source.replace(/^import .*$/gm, '')+'\n;('+verify.toString()+')()',context)
+runGame(context,verify)
 function verify(){
   renderer={render:(scene,camera)=>{scene.updateMatrixWorld();camera.updateMatrixWorld()}}
   cam=new T.PerspectiveCamera(55,16/9,.08,115)
@@ -52,10 +38,12 @@ function verify(){
   const stored=journal(localStorage).load()
   restore(stored);start(1)
   x=4;s=3;pressE()
-  assert.equal(mode,'death');assert.equal(current,0)
-  assert.equal(bonds.spent,0)
+  assert.equal(mode,'death');assert.equal(current,1)
+  assert.equal(bonds.spent,1)
+  const afterDefeat=journal(localStorage).load()
+  assert.equal(afterDefeat.current,1);assert.equal(afterDefeat.bonds.spent,1)
   assert(stars[0]);assert.equal(fails[1],1)
-  console.log('PASS: old save, first reward, pause during recovery, grip, persisted charge, chapter reset')
+  console.log('PASS: old save, first reward, pause during recovery, grip, persisted charge across adventure failure')
   // Only the first visit creates the flying leaf. Its rig must never overwrite
   // the target vector that holds the trunk against the player's moving palm.
   for(const side of [-1,1]){

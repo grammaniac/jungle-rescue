@@ -1,6 +1,6 @@
 // Run after changing this version. Keep static module URLs for older browsers.
 import {readFileSync,writeFileSync} from 'node:fs'
-const version='10.1'
+const version='15.0'
 for(const file of ['index.html','game.js','forest.js']){
   const url=new URL('../'+file,import.meta.url)
   const source=readFileSync(url,'utf8')

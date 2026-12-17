@@ -79,10 +79,6 @@ kbd{display:inline-block;background:#fff2cf19;border:1px solid #fff2cf66;padding
 #toast{bottom:72%;background:#0a251fd9;color:var(--gold)}
 #meter:empty{display:none}
 #meter{position:absolute;bottom:17%;left:50%;transform:translateX(-50%);width:max-content;max-width:94%;background:#021810c9;padding:5px 16px;border-radius:7px;text-align:center;color:var(--gold);font-weight:900}
-#touch{display:none;position:absolute;bottom:12px;left:14px;right:14px;pointer-events:none;justify-content:space-between;align-items:end}
-.pad{display:grid;grid-template-columns:repeat(3,50px);grid-template-rows:repeat(2,50px);gap:5px}
-.pad button{pointer-events:auto;touch-action:none;border:1px solid #fff9;background:#04261cb5;border-radius:50%;font-size:14px;padding:0}
-@media(pointer:coarse){#touch{display:flex}#prompt{bottom:25%}#meter{bottom:39%}}
 @media(max-aspect-ratio:1/1){#home{font-size:min(2.1vw,1.33vh);top:57%;left:8%}#menu{background-position:85% center;background-image:linear-gradient(90deg,#00150fa6,transparent),url(cover.webp)}#tools{top:16px;gap:6px}.round{width:37px;height:37px;font-size:14px}#level{top:16px}#level small{font-size:12px}#level b{font-size:11px}#prompt{max-width:92%;width:max-content;min-width:0}#level strong{font-size:17px}}
 @media(max-height:520px){.round{width:34px;height:34px;font-size:14px}#level strong{font-size:17px}#level small{font-size:12px}#bars{margin:5px 0}#prompt{bottom:4%;max-width:45vw;padding:8px}#meter{bottom:31%;font-size:14px}#tips,#opts{bottom:2%}}
 #view:focus{outline:none}
@@ -249,12 +245,119 @@ body.calm #prompt.now{animation:none}
 @media(max-width:480px){#heart{top:63px}}
 @media(max-height:400px){#heart strong{display:none}}
 
+#touch{
+ --pad:clamp(44px,13.5vw,50px);
+ --action:clamp(52px,15.5vw,61px);
+ --stick:clamp(110px,32vmin,136px);
+ display:none;position:absolute;bottom:max(13px,env(safe-area-inset-bottom));
+ left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));
+ pointer-events:none;justify-content:space-between;align-items:end;touch-action:none
+}
+#touch *{touch-action:none;-webkit-touch-callout:none}
+#touch button{pointer-events:auto;border:1px solid #fff2c789;background:#04261cd9;border-radius:50%;font-size:14px;padding:0;box-shadow:inset 0 1px 6px #d4ffef23,0 2px 9px #001a1480;transition:background .12s}
+#touch button:hover{transform:none}
+#touch button:active{background:#10704eec;color:#fff8ca;border-color:#ffe997}
+#steering{display:grid;justify-items:center;gap:7px}
+#touch #moveToggle{padding:0 11px;gap:6px;height:32px;font-size:12px;border-radius:19px;background:#011f19bf}
+#moveToggle:before{content:'⇄';color:var(--gold);font-size:16px;line-height:1}
+#stickBase{
+ pointer-events:auto;position:relative;width:var(--stick);height:var(--stick);border-radius:50%;border:1px solid #ffedb981;
+ background:radial-gradient(circle,#00120dcf 18%,#04281a85 49%,#051d16a8 50%);
+ box-shadow:inset 0 0 18px #93dfc53b,0 2px 9px #001a1480
+}
+#stickBase svg{position:absolute;inset:4%;width:92%;height:92%;color:#fff1bbc9;pointer-events:none}
+#stickKnob{
+ position:absolute;inset:30%;border-radius:50%;pointer-events:none;
+ background:radial-gradient(circle at 50% 20%,#74b692,#23634c 68%,#0d372e);
+ border:2px solid #fff4cb;box-shadow:0 3px 8px #021c18aa,inset 0 0 0 3px #06332869;
+ transition:transform .12s ease-out
+}
+#stickBase[data-held="1"]{border-color:#ffd76d}
+#stickBase[data-held="1"] #stickKnob{background:radial-gradient(circle at 50% 20%,#ffeaa1,#dc9528);transition:none}
+.pad{display:grid;grid-template-columns:repeat(3,var(--pad));grid-template-rows:repeat(2,var(--pad));gap:5px}
+#verbs{grid-template-columns:repeat(2,var(--action));grid-template-rows:repeat(2,var(--action));gap:8px}
+#verbs button{font-size:15px}
+/* A cache can reveal an extra action mid-run. Keep sprint and jump aligned
+   at the same coordinates throughout the swipe. */
+#touchSprint{grid-area:1 / 2}
+#touchJump{grid-area:2 / 2}
+#touchFight{grid-area:1 / 1}
+#touchAct,#touchFight:has(~ #touchAct[hidden]){grid-area:2 / 1}
+#touchJump[hidden] ~ #touchAct{grid-column:2}
+@media(pointer:coarse),(any-pointer:coarse){
+ #touch{display:flex}
+ #hud #jumpNow{display:none}
+ #hud #prompt,#hud[data-course] #prompt,#hud #meter{max-width:clamp(125px,calc(100vw - 360px),50vw);bottom:max(5%,env(safe-area-inset-bottom))}
+ #hud #meter{bottom:25%}
+}
+@media(max-height:400px){#touch{--stick:105px;--action:52px}}
+@media(orientation:portrait) and (any-pointer:coarse),(orientation:portrait) and (pointer:coarse){
+ #hud #prompt,#hud[data-course] #prompt{bottom:calc(max(13px,env(safe-area-inset-bottom)) + clamp(156px,32vmin + 44px,180px));max-width:91vw;padding:8px 14px;font-size:15px}
+ #hud #meter,#hud[data-course] #gauge{top:max(116px,17%);bottom:auto;max-width:90vw}
+ #hud #meter{font-size:14px}
+}
+#difficulty{color:var(--milk);background:#10342d;border:1px solid #ffe39688;border-radius:6px;padding:7px 10px;font:inherit}
+#ranges{display:grid;grid-template-columns:repeat(6,1fr)}
+@media(max-width:570px){#ranges{grid-template-columns:repeat(3,1fr)}}
+.testLog{font-size:15px;color:var(--milk);line-height:1.65;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.testLog section,.testScore{background:#031c18a8;border:1px solid var(--line);border-radius:10px;padding:12px;margin:12px 0 8px}
+.testLog section{text-align:left}
+.testLog header,.testScore{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px}
+.testLog header{padding-bottom:6px;border-bottom:1px solid var(--line);margin-bottom:6px}
+.testLog b,.testLog header{color:var(--gold)}
+.testScore{justify-content:space-around;padding:10px 5px}
+.testScore b{display:block;font-size:17px}
+.testReason,.testNote{margin:7px 0;font-size:14px;color:#ffc68c}
+.testNote{color:#c2dbce}
+.panel:has(.trailMap,.trailBook){width:min(94vw,550px);padding:24px clamp(14px,4vw,30px) 18px}
+.panel:has(.trailMap,.trailBook) h2{margin-bottom:9px;font-size:25px}
+.trailMap,.trailBook{--mint:#86edcb;text-align:left;font-size:15px;line-height:1.46;overflow-wrap:anywhere}
+.trailHead,.trailHead div,.trailMap nav,.trailMap nav button,.trailLinks,.trailCall,.trailScene{display:flex;align-items:center}
+.trailHead{justify-content:space-between;gap:6px}
+.trailHead button{font:29px/1 Georgia;width:44px;height:46px;color:var(--gold);flex-shrink:0}
+.trailHead div,.trailMap nav button,.trailScene{flex-direction:column}
+.trailHead div{text-align:center}
+.trailHead small{color:var(--gold);font:700 12px/1.7 Georgia;letter-spacing:1px}
+.trailHead b{font-size:17px}
+.trailMap nav{gap:5px;margin:10px 0 8px}
+.trailMap nav button{flex:1;min-width:0;position:relative;border:1px solid #edda9d36;background:#031f1b77;color:#e9e8cd;border-radius:8px;gap:3px;padding:7px 0;font:bold 18px/1.1 Georgia}
+.trailMap nav small{font:11px/1.3 sans-serif;color:var(--gold);letter-spacing:1px}
+.trailMap nav button[aria-pressed=true]{background:#ffdc86;color:#212e1c;border-color:#ffedbe}
+.trailMap nav button[aria-pressed=true] small{color:#5c4010}
+.trailMap nav button[aria-current]::after{position:absolute;content:'';width:8px;height:8px;background:var(--mint);top:5px;right:5px;border:1px solid #154031;border-radius:50%}
+.trailScene{position:relative;isolation:isolate;overflow:hidden;align-items:flex-start;justify-content:center;padding:13px 15px;min-height:78px;border-radius:9px;background:linear-gradient(124deg,#072720 18%,#286856 72%,#bdaf6d)}
+.trailScene svg{position:absolute;right:0;bottom:0;width:220px;height:78px;stroke:none;z-index:-2}
+.trailScene::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#082920 10%,#0829209c 50%,transparent 84%)}
+.trailScene strong{font-size:18px;text-shadow:0 2px 3px #081912}
+.trailScene span{font-size:13px;color:#f9d98e;margin-top:4px}
+.trailMap ol{padding:0;list-style:none;margin:9px 0}
+.trailMap li{display:flex;gap:12px;align-items:flex-start;position:relative;padding:9px 10px;border-radius:8px}
+.trailMap li:not(:last-child)::after{content:'';position:absolute;top:39px;bottom:-9px;left:24px;border-left:1px dashed #e1d59566}
+.trailMap li>span{width:30px;height:30px;flex-shrink:0;display:grid;place-items:center;border-radius:50%;border:1px solid #b6c99869;color:#c2d8a7}
+.trailMap li>div{flex:1;line-height:30px;font-weight:700}
+.trailMap li>div>b{font-size:12px;color:#c2d8a7;margin-right:6px}
+.trailMap li[aria-current]{background:#62dfa313;box-shadow:inset 0 0 0 1px #86edcb55}
+.trailMap li[aria-current]>span{background:var(--mint);color:#0c3527}
+.trailMap li[aria-current]>div>b,.trailMap .trailDone>span{color:var(--mint)}
+.trailMap em{display:inline-block;vertical-align:middle;font:700 11px/1.6 sans-serif;white-space:nowrap;border-radius:4px;background:var(--mint);color:#0c3527;padding:0 5px;margin:0 0 2px 8px}
+.trailSkill{display:grid;grid-template-columns:3em 1fr;gap:5px;font-size:13px;line-height:1.55;color:#d0dece;font-weight:400;margin-top:4px}
+.trailSkill b{color:#ffda81}
+.trailCall{gap:10px;font-size:14px;color:#d5e9da;background:#051f1b88;padding:10px 12px;border-radius:8px}
+.trailCall svg,.trailLinks svg{color:var(--mint);flex-shrink:0}
+.trailCall kbd{padding:1px 6px}
+.trailLinks{gap:6px;margin-top:6px;justify-content:space-between}
+.trailLinks button{color:#f5dba6;min-height:44px;gap:7px;font-size:14px;padding:0 7px}
+.trailBook h3{margin:14px 0 4px;font-size:16px;color:var(--mint)}
+.trailBook .trailSkill{padding:9px 3px;font-size:15px;border-bottom:1px solid #d5e9da26}
+@media(max-width:420px){.trailMap li{font-size:14px;gap:9px}.trailHead b{font-size:15px}.trailLinks button{font-size:13px}.trailMap li>div{line-height:26px}.trailScene strong{font-size:16px}}
+
+#trailStatus{color:#ffe59e}
 </style></head>
 <body>
 <canvas id="view" tabindex="0" aria-label="게임 화면"></canvas>
 <div id="menu" class="full">
 <canvas id="motes"></canvas>
-<span id="release">V 10.1</span><div id="home">
+<span id="release">V 15.0</span><div id="home">
 <div class="brand">
 <div class="english"><i></i>HEART OF THE JUNGLE<i></i></div>
 <h1 class="logo">밀림의<span>심장</span></h1>
@@ -286,7 +389,25 @@ body.calm #prompt.now{animation:none}
 <div id="toast" hidden></div><div id="meter"></div>
 <div id="gauge" hidden><span id="gaugeLabel"></span><div class="rail"><i id="zone"></i><b id="pin"></b></div></div><div id="prompt"></div>
 <button id="jumpNow" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19h5m8 0h5M5 15Q12 -6 19 15" stroke-dasharray="2 3"/><circle cx="12" cy="6" r="2.6" fill="currentColor"/></svg><span id="jumpLabel">점프</span></button>
-<div id="touch"><div class="pad"><i></i><button data-k="KeyW">▲</button><i></i><button data-k="KeyA">◀</button><button data-k="KeyS">▼</button><button data-k="KeyD">▶</button></div><div class="pad"><i></i><button id="touchSprint" data-k="ShiftLeft">질주</button><button data-k="KeyJ">반격</button><i></i><button id="touchJump" data-k="Space">점프</button><button id="touchAct" data-k="KeyE">잡기</button></div></div>
+<div id="touch">
+ <div id="steering">
+  <button id="moveToggle">방향키</button>
+  <div id="stickBase" aria-label="이동 조이스틱" role="group">
+   <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M45 7l5-5 5 5M93 45l5 5-5 5M45 93l5 5 5-5M7 45l-5 5 5 5"/></svg>
+   <i id="stickKnob"></i>
+  </div>
+  <div class="pad" id="arrows" hidden>
+   <i></i><button data-k="KeyW" aria-label="앞으로">▲</button><i></i>
+   <button data-k="KeyA" aria-label="왼쪽">◀</button><button data-k="KeyS" aria-label="뒤로">▼</button><button data-k="KeyD" aria-label="오른쪽">▶</button>
+  </div>
+ </div>
+ <div class="pad" id="verbs">
+  <button id="touchSprint" data-k="ShiftLeft">질주</button>
+  <button id="touchFight" data-k="KeyJ">반격</button>
+  <button id="touchJump" data-k="Space">점프</button>
+  <button id="touchAct" data-k="KeyE">잡기</button>
+ </div>
+</div>
 </div>
 <div id="scene" class="full" hidden>
  <div id="slate"><div id="sceneNo"></div><h2 id="sceneName"></h2></div>
@@ -324,5 +445,5 @@ body.calm #prompt.now{animation:none}
 <div id="tools"><button class="round" id="sound"></button><button class="round" id="full"></button><button class="round" id="pause" hidden></button></div>
 <div id="loading" class="full" role="status" hidden>밀림을 준비하는 중…</div>
 <div id="modal" class="full" hidden><div class="panel" id="panel"></div></div>
-<script type=module src="game.js?v=10.1"></script>
+<script type=module src="game.js?v=15.0"></script>
 </body></html>

@@ -112,7 +112,10 @@ export function orangutan({T,world,group,oval,batch,mesh},variant){
  patch(jaw,lip,0,-.104,.441,.65,.124,.12)
  batch(jaw);batch(face)
  const smooth=a=>a<=0?0:a>=1?1:a*a*(3-2*a)
+ // The rescue scene positions the snare, darts and open hands on these joints.
+ root.joints={torso,skull,jaw,eyes,arms}
  root.pose=(time,phase,walk,side,kick,retreat)=>{
+   torso.position.x=torso.position.z=0
    const stride=sin(time*8.6)*walk,bob=sin(time*3.8)
    const wind=smooth((phase-.56)/.62)*(1-smooth((phase-1.57)/.21))
    const strike=smooth((phase-1.54)/.24)*(1-smooth((phase-1.83)/.61))

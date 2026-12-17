@@ -1,11 +1,12 @@
-import {waterField,makeBursts} from './wild.js?v=10.1'
-import {makeOptics,lighting} from './optics.js?v=10.1'
+import {waterField,makeBursts} from './wild.js?v=15.0'
+import {makeOptics,lighting} from './optics.js?v=15.0'
 // Procedural scenery. World coordinates use negative Z down the course.
 // Materials share one repeatable noise field and the game clock.
 export function createForest(T, scene, level, end, low, garbage, type, preset='high', pipeline) {
  const night=level>=20 && level<25
  const cliff=type==='cliff'
- const gorge=cliff||[10,12].includes(level)
+ const wideBank=type==='delta',trail=wideBank||type==='trek'||type==='partner'
+ const gorge=cliff||!trail&&[10,12].includes(level)
  const swamp=!gorge&&(type==='croc'||type==='swim'||type==='raft'||type==='rope'||level>=5&&level<10)
  const surface=gorge?-11:-.91
  const arena=type==='fight'
@@ -434,7 +435,7 @@ export function createForest(T, scene, level, end, low, garbage, type, preset='h
  }
  for(let [a,b] of [[-8,4],[end,end+10]]){
    block(0,-depth,-(a+b)/2,10.25,depth-.04,b-a,0x4c6735)
-   for(let i=a;i<b;i+=.89){
+   for(let i=a;i<b&&!wideBank&&type!=='partner';i+=.89){
      let split=random()*.72-.36
      for(let j of [-1,1]){
        let radius=1.12+random()*.36
@@ -443,7 +444,7 @@ export function createForest(T, scene, level, end, low, garbage, type, preset='h
    }
    for(let i=0;i<(low?43:65);i++){
      let x=(i%2?1:-1)*(1.6+random()*3.5),z=-a-random()*(b-a)
-     if(level!==0&&Math.abs(x)<(a<0?3.85:2.5))continue
+     if(trail||level!==0&&Math.abs(x)<(a<0?3.85:2.5))continue
      if(i%3===0)rock(x,.1+random()*.22,z,.58+random()*.42,1)
      rosette(x,0,z,.28+random()*.87,low?4:7)
      if(i%9===0)flowers(x,.02,z,.72+random()*.78)
@@ -451,7 +452,7 @@ export function createForest(T, scene, level, end, low, garbage, type, preset='h
    }
    for(let side of [-1,1]){
      let s=a<0?b:a
-     if(level!==0)continue
+     if(trail||level!==0)continue
      for(let i=0;i<5;i++){
        rock(side*(1+i*.92),.03+random()*.17,-s,.86,1.6)
        rosette(side*(1.2+i*.92),.1,-s,1.06)
@@ -464,7 +465,7 @@ export function createForest(T, scene, level, end, low, garbage, type, preset='h
    }
  }
  // The bridge has a worn walking surface and moss along its two edges.
- if(level===0)for(let i=0;i<26;i++){
+ if(!trail&&level===0)for(let i=0;i<26;i++){
    const z=-4-i*.423
    for(let side of [-1,1]){
      let x=side*(.43+random()*.081)
@@ -475,12 +476,13 @@ export function createForest(T, scene, level, end, low, garbage, type, preset='h
  for(let side of [-1,1]){
    for(let j=0;j<(end+19)/2.5;j++){
      let z=4-j*2.5,x=side*(5.5+random()*2.8)
-     let wide=level!==0
+     let wide=trail||level!==0
+     if(wideBank)x+=side*3.4
      if(wide)x+=side*(type==='rope'||arena?2.9:1.66)
      const fallGap=falls&&(side>0&&Math.abs(z+end-1)<3||side<0&&Math.abs(z+end+4)<3)
      if(!fallGap){
        rock(x,.4+random()*1.1,z,2.64,3)
-       if(j%2===0)kapok(side*(wide?9.5:j===6||j===8?9.25:6.9),z,10+random()*5,1+random()*.52)
+       if(j%2===0)kapok(side*(wideBank?11.8:wide?9.5:j===6||j===8?9.25:6.9),z,10+random()*5,1+random()*.52)
        for(let i=0;i<(low?2:3);i++){
          const X=x-side*(1+random()),Z=z+random()*2
          rosette(X,.3,Z,1.42+random())
@@ -494,7 +496,7 @@ export function createForest(T, scene, level, end, low, garbage, type, preset='h
        rock(side*10,random()*6-1,z,4.3,20)
        continue
      }
-     let d=side*((wide?5.79:3.3)+random()*.98)
+     let d=side*((wideBank?9.46:wide?5.79:3.3)+random()*.98)
      rock(d,-.5+random()*.32,z,1.03,1.38)
      rosette(d,-.45,z,1)
      if(j%2)liana(d,9,z,5+random()*2,.27)
@@ -527,7 +529,7 @@ export function createForest(T, scene, level, end, low, garbage, type, preset='h
  // Fine fern pinnae, understory grass and small flowers outside the route.
  for(let side of [-1,1]){
    for(let j=0;j<(low?34:84);j++){
-     const x=side*((level===0?1.47:3.58)+random()*1.52)
+     const x=side*((wideBank?8.7:trail?4.76:level===0?1.47:3.58)+random()*1.52)
      const z=random()<.5?random()*9.8-3.9:-end-random()*7
      const scale=.25+random()*.72
      for(let k=0;k<7;k++){
@@ -794,5 +796,55 @@ export function createForest(T, scene, level, end, low, garbage, type, preset='h
      gl_FragColor=vec4(litSky(haze(rgb*vec3(${tintRGB}),p)),1.);
    }`)
  add(g,grove).layers.enable(1)
+ // Build the walking banks after the route generator has placed its crossings.
+ // Reuse the grove's world-space moss and stone shader on the additional mesh.
+ if(wideBank||type==='partner')update.trail=(banks,steps,width)=>{
+   vertices.length=paint.length=veins.length=info.length=indices.length=0
+   for(let [start,stop] of banks){
+     if(start<0)start=-6
+     const len=stop-start
+     block(0,-1.55,-(start+stop)/2,width*2+.14,1.54,len,0x49662b)
+     for(const sign of [-1,1])for(let i=start+.24;i<stop;i+=.72+random()*.46){
+       const x=sign*(width+.19+random()*.49),d=1.05+random()
+       rock(x,.14+random()*.27,-i,.69+random()*.55,d)
+       rosette(x,.13,-i,d*.98)
+       if(random()<.49)flowers(x,.36,-i,d*.77)
+       if(random()<.16)palm(x,.15,-i,random()*PI*2,2.65)
+       if(random()<.15)liana(x-sign*.65,10,-i,3+random()*4.7,.27)
+     }
+     for(let i=0;i<width*len*1.89;i++){
+       const x=(random()-.5)*width*2,z=-(start+random()*len)
+       if(Math.abs(x)<1.28&&-z<3)continue
+       const r=random()**2*.52+.08
+       if(i%7===0)rock(x,.044+random()*.079,z,r*.6,r*.35)
+       else if(i%4===0)rosette(x,.011,z,r,5)
+       else for(let j=0;j<3;j++){
+         const a=random()*PI*2
+         blade(x,.001,z,a,r*.7,r*.07,r*.61,r*.22,pick(greens),leaf,2)
+       }
+     }
+   }
+   for(const [x,s,a,w] of steps){
+     // Irregular chamfers prevent a repeated straight seam down the path.
+     const u=cos(a),v=sin(a),z=-s
+     const color=pick([0x9a8851,0xbc9b62,0xb19265,0xa48b6c])
+     const r=.38+random()*.04
+     const outline=[[-w,-r+.12],[-w+.08,-r],[w-.1,-r],[w,-r+.11],[w,r-.12],[w-.1,r],[-w+.11,r],[-w,r-.09]]
+     const ring=outline.map(([b,c])=>point(x+u*b+v*c,.044,z-v*b+u*c))
+     for(let j=0;j<8;j++){
+       const P=ring[j],Q=ring[(j+1)%8]
+       tri(P,Q,point(x,.051,z),tint(color),path)
+       quad(P,Q,point(Q[0],-.04,Q[2]),point(P[0],-.04,P[2]),tint(color,.62),stone)
+     }
+     if(random()<.67)rosette(x+u*w,.02,z-v*w,.18+random()*.21,5)
+   }
+   const data=new T.BufferGeometry()
+   data.setIndex(indices)
+   for(const [name,arr,size] of [['position',vertices,3],['albedo',paint,3],['surface',info,2],['vein',veins,2]]){
+     data.setAttribute(name,new T.Float32BufferAttribute(arr,size))
+   }
+   add(data,grove).layers.enable(1)
+   delete update.trail
+ }
  return update
 }

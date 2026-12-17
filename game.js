@@ -1,15 +1,20 @@
-import {makeHead} from './portrait.js?v=10.1'
-import {createExplorer,posePortrait} from './explorer.js?v=10.1'
-import * as Heart from './heart.js?v=10.1'
-import {createOpening} from './opening.js?v=10.1'
-import {orangutan,contactCloud} from './canopy.js?v=10.1'
-import {swimPath,mouth,buoy} from './wild.js?v=10.1'
-import {actions,names,validKey,readProfile,journal,controllerState} from './camp.js?v=10.1'
-import {makeVine} from './vine.js?v=10.1'
-import {sampleMotion} from './motion.js?v=10.1'
-import * as T from './three.js?v=10.1'
-import {createForest} from './forest.js?v=10.1'
-import {story,fieldNotes} from './story.js?v=10.1'
+import {routes,skills,expedition} from './expedition.js?v=15.0'
+import {ascent} from './ascent.js?v=15.0'
+import {pursuit} from './pursuit.js?v=15.0'
+import {epilogue} from './epilogue.js?v=15.0'
+import {fieldJournal} from './journal.js?v=15.0'
+import {makeHead} from './portrait.js?v=15.0'
+import {createExplorer,posePortrait} from './explorer.js?v=15.0'
+import * as Heart from './heart.js?v=15.0'
+import {createOpening} from './opening.js?v=15.0'
+import {orangutan,contactCloud} from './canopy.js?v=15.0'
+import {swimPath,mouth,buoy} from './wild.js?v=15.0'
+import {actions,names,validKey,readProfile,journal,controllerState} from './camp.js?v=15.0'
+import {makeVine} from './vine.js?v=15.0'
+import {sampleMotion} from './motion.js?v=15.0'
+import * as T from './three.js?v=15.0'
+import {createForest} from './forest.js?v=15.0'
+import {story,fieldNotes} from './story.js?v=15.0'
 const $=id=>document.getElementById(id), {sin,cos,PI,sqrt,abs,min,max,random}=Math
 const clamp=(x,l,h)=>max(l,min(x,h)),num=n=>String(n).padStart(2,'0')
 const icons={
@@ -30,7 +35,7 @@ const levels=[
 ['나무 위의 우리','긴팔원숭이','log'],['검은 물 위의 한 줄','천산갑','rope'],['두 개의 저울','뿔새','weight'],['흰 바위의 끝','산양','cliff'],['무너지는 잔교','코끼리','run'],
 ['엇갈린 두 줄','나무늘보','rope'],['물속의 숨구멍','수달','swim'],['이빨 사이로','물왕도마뱀','croc'],['갈대밭의 숨바꼭질','사슴','stealth'],['마지막 울음','회색늑대','croc'],
 ['메아리의 방','과일박쥐','echo'],['바람이 쉬는 틈','독수리','cliff'],['빈 광차의 무게','표범','weight'],['부서지는 손잡이','바위너구리','cliff'],['폭포 뒤의 승강기','눈표범','rope'],
-['첫 번째 포효','말레이곰','fight'],['잠든 숲의 북','안경원숭이','echo'],['등을 내주지 마라','맥','fight'],['꿀빛 나무 꼭대기','비단털원숭이','bounce'],['우두머리의 선택','새끼 오랑우탄','fight'],
+['어미의 올가미','말레이곰','fight'],['잠든 숲의 북','안경원숭이','echo'],['붉은 깃의 마취침','맥','fight'],['꿀빛 나무 꼭대기','비단털원숭이','bounce'],['다래가 기다린다','새끼 오랑우탄','fight'],
 ['수면에 비친 달','홍학','stealth'],['떠내려가는 집','새끼 하마','raft'],['번개가 비춘 세 줄','구름표범','rope'],['두 번 잠기는 방','바다거북','weight'],['역류하는 이빨','물소','croc'],
 ['땅이 울리는 길','어미 코끼리','echo'],['불길보다 먼저','붉은판다','run'],['시계추 아래의 절벽','흑표범','cliff'],['스물아홉 번째 우리','고릴라','rope'],['세 번째 노크','Julia','rope']]
 let L=0,mode='menu',phase=0,unlocked=0,complete=false,current=0,stars=Array(30).fill(0),best=Array(30).fill(0),fails=Array(30).fill(0)
@@ -62,13 +67,13 @@ const friends={
 const encounters=[
  [7,'뚝','그물 풀어 주기','수로 첫 줄의 왼쪽 악어가 입을 닫아 줍니다.'],
  [8,'갈대숲의 늑대','먹이 건네기','경비 늑대가 움직임을 알아채기까지 조금 더 여유가 생깁니다.'],
- [15,'숲의 어른','일으켜 주기','오랑우탄 가족이 다음 전투부터 지켜 줍니다.']
+ [15,'숲의 어른','손바닥 맞대기','오랑우탄 가족이 다음 위기부터 지켜 줍니다.']
 ]
-const newBonds=()=>({spent:0,badges:0,next:Array(6).fill(0),secrets:0,charm:-1,enabled:true})
+const newBonds=()=>({spent:0,badges:0,gold:0,next:Array(6).fill(0),secrets:0,charm:-1,enabled:true})
 let bonds=newBonds(),aid=null,meeting=null,earned=false
 const chapter=()=>Math.floor(L/5)
 const chapterBit=()=>1<<chapter()
-const active=()=>!practice&&bonds.enabled
+const active=()=>!practice&&difficulty!=='survival'&&bonds.enabled
 const hasSecret=i=>!!(bonds.secrets&(1<<i))
 const reunion=()=>bonds.secrets===7&&Object.keys(friends).every(n=>stars[n])
 // Jungle Heart. The wallet belongs to the profile. The effect and found
@@ -85,13 +90,14 @@ function heartGuide(){
  const list=Heart.sites.map(([n,,,,hint],i)=>'<div><b>'+num(n)+'　'+(wallet.found&(1<<i)?'◆ 발견':'◇')+'</b>　'+hint+'</div>').join('')
  const awards=chapters.map((_,i)=>(wallet.medals&(1<<i)?'◆ ':'◇ ')+num(i+1)).join('　')
  modal('HEART OF THE JUNGLE','정글의 심장','<p>보유 '+wallet.count+' / 3　·　숨은 보석 '+progress+' / 9</p>'+
- '<p>장애물 앞이나 통과 중에 '+say('Q')+' 또는 보석 버튼을 누르세요. 앞으로 이동하면 숲이 길을 엽니다. 마지막 미션에서는 한 관문에만 적용됩니다.</p>'+
+ (difficulty==='survival'?'<p>생존 모드에서는 보석을 얻거나 쓸 수 없습니다.</p>':'')+
+ '<p>장애물 앞이나 통과 중에 '+say('Q')+' 또는 보석 버튼을 누르세요. 탐색·동행·등반·추격 구간은 현재 구간을 바로 통과하고, 기존 장애물에서는 앞으로 이동하면 숲이 길을 엽니다. 마지막 미션에서는 한 관문에만 적용됩니다.</p>'+
  '<div class="bonds">'+list+'</div><p>보석이 가득 차면 보물은 그 자리에 남습니다. 같은 단계에서 다섯 번 실패하고 보석이 없으면 친구가 하나를 선물합니다.</p>'+
  '<p>숲의 개척자 · 보석 없이 챕터 완료<br>'+awards+'</p>',[['돌아가기',back]],back)
 }
 function heartHUD(){
  const button=$('heart')
- button.hidden=mode!=='play'||s>=end
+ button.hidden=mode!=='play'||difficulty==='survival'||(!trek&&s>=end)||trek?.leg.kind==='epilogue'||!!trek?.help
  button.disabled=!!magic||!!aid
  const label=magic?'발동 중':practice?'무료 체험':wallet.count+' / 3'
  button.setAttribute('aria-label','정글의 심장　'+label)
@@ -134,9 +140,25 @@ function treasureStep(dt){
  }
 }
 function useHeart(){
- if(mode!=='play'||magic||aid||s>=end)return
+ if(difficulty==='survival'||mode!=='play'||magic||aid||(!trek&&s>=end))return
+ if(trek&&(trek.leg.kind==='epilogue'||trek.rest||trek.help||trek.ready))return
  if(!practice&&!wallet.count){
    msg('보석이 없습니다　·　일시 정지에서 보물 단서 보기')
+   return
+ }
+ if(trek){
+   if(!practice){
+     recordEvent('gem');wallet.count--;wallet.used|=chapterBit();commit()
+   }
+   trek.help=group(world,x,y,s)
+   for(let j=0;j<16;j++){
+     const a=PI*j/8
+     mesh(trek.help,gem,j%2?jade:gold,cos(a)*1.13,j%3*.46,sin(a)*1.13,.18,.41,.18)
+   }
+   glimmer(trek.help,5,0x26ffb4)
+   trek.release=t;clearPlayInput();$('heart').hidden=true
+   trek.p.hint='정글의 심장　·　친구들이 길을 엽니다'
+   chord()
    return
  }
  // A final pair surfaces from below to span the gap at the first bank.
@@ -154,14 +176,18 @@ function useHeart(){
    props:objects.map(o=>({p:(o.p||o).position?.clone(),yaw:(o.p||o).rotation?.y,jaw:o.jaw?.rotation.x})),
    boards:plats.map(p=>p.position.clone())}
  if(!practice){
-   wallet.count--;wallet.used|=chapterBit()
+   recordEvent('gem');wallet.count--;wallet.used|=chapterBit()
    commit()
  }
  // Cancel a pending landing, attack or fall before it can consume an animal rescue.
  setTouchRun(false)
  travel=run=lock=guard=jumpBuffer=vy=timer=combo=0
  hop=null;change('walk');edge.clear()
- if(bout){idx=objects.length;bout.near=bout.stop=bout.pending=0}
+ if(bout){
+   idx=objects.length;bout.near=bout.stop=bout.pending=0
+   if(bout.mother)bout.mother.visible=false
+   for(const animal of objects)for(const knot of animal.bindings||[])knot.visible=false
+ }
  if(type==='cliff'&&field.rim){field.rim.position.y=0;field.rim.rotation.z=0}
  if(type==='swim'){
    $('touchAct').textContent=pads.E='구조'
@@ -251,7 +277,7 @@ function heartCourse(dt){
      if(o.fled!==undefined){o.visible=false;continue}
      pos(o,a.p.x*(1-flee)+d*6.5*flee,0,-a.p.z+3*flee)
      o.rotation.y=a.yaw+d*1.55*flee
-     o.pose?.(t,0,1,1,0,1);o.visible=flee<1
+     o.pose?.(t,0,1,1,0,0);o.visible=flee<1
    }
    break
  case 'raft':
@@ -300,10 +326,57 @@ function heartCourse(dt){
    if(near&&act()){openCage();return}
  }
  $('prompt').hidden=false
+ touchLayout()
  $('prompt').textContent=say(hint)
 }
 
 
+const difficulties={
+ explore:['탐험','실패하면 가까운 지점부터 다시 도전합니다. 숨을 더 오래 참고 천천히 움직입니다.'],
+ adventure:['모험','실패한 단계의 처음부터 다시 도전합니다.'],
+ survival:['생존','실패하면 챕터 첫 단계로 돌아갑니다. 속도가 빨라지고 보석과 자동 구조가 잠깁니다.']
+}
+let difficulty='adventure'
+const modeLabel=()=>difficulties[difficulty][0]
+const modeGuide=()=>difficulties[difficulty][1]
+// Speed assist in older saves remains independent of checkpoint rules.
+const pace=()=>difficulty==='survival'?1.08:min(easy?.8:1,difficulty==='explore'?.82:1)
+function selectDifficulty(name){
+ if(mode!=='menu'||!Object.hasOwn(difficulties,name)||name===difficulty)return
+ difficulty=name
+ // A survival badge requires five clears under the same rules. Changing
+ // modes must never refund a used rescue or erase an earned award.
+ bonds.next.fill(0)
+ saveOpts()
+}
+function beginAttempt(n){
+ if(practice)return
+ current=max(current,n);unlocked=max(unlocked,n/5|0);save()
+}
+function recordDefeat(){
+ const survival=difficulty==='survival'
+ const retry=survival?L-L%5:L
+ if(practice)return L
+ fails[L]++
+ friendGift=!survival&&Heart.rememberLoss(wallet,L)
+ if(survival)restartChapter(L)
+ else bonds.next[chapter()]=0
+ // Replaying a previous chapter must not overwrite a later resume point.
+ if(Math.floor(current/5)===chapter())current=retry
+ save()
+ return retry
+}
+function replayChapter(n,intro=false){
+ const first=n-n%5
+ if(!practice){
+   // Only rewind the chapter whose rescue and medal flags we are resetting.
+   if(Math.floor(current/5)===Math.floor(n/5))current=first
+   restartChapter(first)
+   save()
+ }
+ if(intro)campaign(first)
+ else launch(first)
+}
 function restartChapter(n){
  if(!practice){
    const i=n/5|0
@@ -320,15 +393,17 @@ function finishStage(){
  if(medal)wallet.medals|=chapterBit()
  earned=clean&&!(bonds.spent&chapterBit())&&!(bonds.badges&chapterBit())
  if(earned)bonds.badges|=chapterBit()
+ if(clean&&difficulty==='survival')bonds.gold|=chapterBit()
  restartChapter(L)
 }
 function bondPanel(){
  const back=mode==='pause'?pause:album
  const list=Object.entries(friends).map(([n,[name,title,desc]])=>stars[n]?
    '<div><b>'+name+' · '+title+'</b><br>'+desc+'</div>':'<div>'+num(+n+1)+'단계　'+levels[n][1]+' 구출 시 공개</div>').join('')
- const quests=encounters.map(([n,name,task,perk],i)=>'<div><b>'+num(n+1)+'　'+name+'</b>　'+(hasSecret(i)?'✓<br>'+perk:'<br>'+(i===2?'전투 뒤':'출발지 왼쪽')+' · '+task)+'</div>').join('')
+ const quests=encounters.map(([n,name,task,perk],i)=>'<div><b>'+num(n+1)+'　'+name+'</b>　'+(hasSecret(i)?'✓<br>'+perk:'<br>'+(i===2?'올가미를 푼 뒤':'출발지 왼쪽')+' · '+task)+'</div>').join('')
  const badges=chapters.map((_,i)=>bonds.badges&(1<<i)?'◆ '+num(i+1):'◇ '+num(i+1)).join('　')
- modal('FOREST FRIENDS','숲의 인연','<p>구조는 챕터마다 한 번, 다시 시작하면 회복됩니다.<br>연습에서는 발동하지 않습니다. 도감에서 키링을 고르세요.</p><div class="bonds">'+list+quests+'</div><p>혼자 힘으로 · 구조 도움 없이 챕터 다섯 단계 연속 완료 · 보석 미사용<br>'+badges+'<br><small>여섯 친구와 세 번의 숨은 만남을 모아 특별 엔딩을 여세요.</small></p>',
+ const gold=chapters.map((_,i)=>bonds.gold&(1<<i)?'★ '+num(i+1):'☆ '+num(i+1)).join('　')
+ modal('FOREST FRIENDS','숲의 인연','<p>자동 구조는 챕터마다 한 번입니다. 챕터를 처음부터 시작하면 회복됩니다.<br>연습과 생존에서는 발동하지 않습니다. 도감에서 키링을 고르세요.</p><div class="bonds">'+list+quests+'</div><p>혼자 힘으로 · 구조 도움 없이 챕터 다섯 단계 연속 완료 · 보석 미사용<br>'+badges+'<br>생존 배지 · 생존으로 챕터 전 단계 연속 완료<br>'+gold+'<br><small>여섯 친구와 세 번의 숨은 만남을 모아 특별 엔딩을 여세요.</small></p>',
  [['동물의 도움　'+(bonds.enabled?'켜짐':'꺼짐'),()=>{bonds.enabled=!bonds.enabled;commit();bondPanel();if(mode==='pause')bondStatus()}],['돌아가기',back]],back)
 }
 function bondStatus(){
@@ -352,7 +427,7 @@ function helper(){
 function intervene(){
  const n=helper()
  if(n===undefined)return false
- bonds.spent|=chapterBit()
+ recordEvent('friend');bonds.spent|=chapterBit()
  commit();bondStatus()
  const animal=n===19?orangutan({T,world,group,oval,batch,mesh},1):beast(world,0,0,n)
  const vine=type==='rope'?objects[idx]:null
@@ -485,13 +560,18 @@ function visit(dtVisit){
  if(!meeting||aid||mode!=='play')return
  const {root,token,prop,i,z}=meeting
  if(i===2){
-   if(objects[idx]||t-objects[0].fled<.4)return
+   if(objects[idx]||t-objects[0].fled<1.16)return
    if(!root.visible){
      const elder=objects[0]
      delete elder.fled;elder.visible=true;root.visible=true
      root.add(elder);elder.position.set(0,0,0);elder.rotation.y=.73
    }
-   objects[0].pose(t,0,0,1,hasSecret(i)?0:.83,0)
+   const elder=objects[0]
+   elder.pose(t,0,0,1,0,0)
+   const {arms,skull}=elder.joints
+   arms[1].shoulder.rotation.x=-.75
+   arms[1].elbow.rotation.x=-1.49
+   skull.rotation.x=hasSecret(i)?.24:.075*sin(3*t)
  }
  if(hasSecret(i)){
    root.position.x-=2.8*dtVisit
@@ -526,9 +606,10 @@ $('equip').onclick=()=>{
 }
 
 function menu(){
+ recordEvent('exit','메인 화면');journey=trek=null;afterIntro=-1
  practice=false
  mode='menu';$('menu').hidden=false;$('modal').hidden=true;$('hud').hidden=$('pause').hidden=true
- button('play','play',complete&&current===29?'최종 미션 다시 하기':current?'이어하기 · STAGE '+num(current+1):'게임 시작',()=>prepareStage(()=>enterStage(current)))
+ button('play','play',complete&&current===29?'최종 미션 다시 하기':current?'이어하기 · STAGE '+num(current+1):'게임 시작',()=>prepareStage(()=>campaign(current)))
 }
 let resumeButton=null,awayPause=false
 function modal(label,title,info,actions,close){
@@ -545,7 +626,7 @@ function modal(label,title,info,actions,close){
 function dismiss(){resumeButton=null;awayPause=false;pending=-1;$('modal').hidden=true}
 function chapterList(){
  if(practice)menu()
- modal('CHAPTERS','챕터 선택','<p>실패하면 해당 챕터의 첫 단계로 돌아갑니다.</p>',[['구간 연습　·　숲 / 늪지대 / 절벽 / 붉은 숲',()=>practiceList(),'chapter'],...chapters.map((t,i)=>['<b>'+num(i+1)+'</b> '+t+'<small>'+(i<=unlocked?num(i*5+1)+' – '+num(i*5+5)+'　★ '+stars.slice(i*5,i*5+5).reduce((a,b)=>a+b,0)+'/15':'잠김')+'</small>',i<=unlocked?()=>prepareStage(()=>{restartChapter(i*5);enterStage(i*5)}):null,'chapter'])],dismiss)}
+ modal('CHAPTERS','챕터 선택','<p>'+modeLabel()+'　·　'+modeGuide()+'<br>챕터를 선택하면 첫 단계부터 다시 시작합니다.</p>',[['구간 연습　·　전 30단계와 최종 관문',()=>practiceList(),'chapter'],['여정 지도　·　친구의 능력',()=>routeMap(Math.floor(current/5),chapterList),'chapter'],['플레이 테스트 기록',()=>openJournal(chapterList),'chapter'],...chapters.map((t,i)=>['<b>'+num(i+1)+'</b> '+t+'<small>'+(i<=unlocked?num(i*5+1)+' – '+num(i*5+5)+'　★ '+stars.slice(i*5,i*5+5).reduce((a,b)=>a+b,0)+'/15':'잠김')+'</small>',i<=unlocked?()=>prepareStage(()=>replayChapter(i*5,true)):null,'chapter'])],dismiss)}
 function album(){
  let saved=stars.filter(Boolean).length,sum=stars.reduce((a,b)=>a+b,0)
  modal('RESCUED','동물 도감','<p>구출 '+saved+' / 30　·　★ '+sum+' / 90<br><small>구조한 동물을 눌러 사진과 키링을 만나 보세요.<br>★ 구조 성공　★ 실패 없이　★ 목표 시간 안에</small></p><div class="album"><button class="animal tomCard" id="tomCard"><b>Tom</b> 탐험가 사진관 <small>· 전신과 얼굴</small></button>'+(stars[7]?'<button class="animal tomCard" id="crocCard"><b>악어 뚝</b> 야생 관찰 <small>· 코끝에 나비</small></button>':'')+'<button class="animal gemGuide" id="gemGuide">정글의 심장　·　숨은 보석과 단서　›</button><button class="animal friendBook" id="friendBook">숲의 인연　·　보상과 배지 보기　›</button>'+levels.map(([,name],i)=>stars[i]?'<button class="animal" id="animal'+i+'"><b>'+num(i+1)+'</b> '+(friends[i]?.[0]||name)+'<small>'+rate(stars[i])+'<br>최단 '+best[i].toFixed(1)+'초</small></button>':'<div class="locked"><b>'+num(i+1)+'</b> ???<small>미구출</small></div>').join('')+'</div>',[['확인',dismiss]],dismiss)
@@ -940,7 +1021,11 @@ function endScene(){
  if(!outro&&mode!=='intro')return
  $('scene').hidden=true
  keys.clear();edge.clear()
- if(outro){endingCard();return}
+ if(outro){
+   if(journey&&cinema){enterTrek({name:'숲의 답장',kind:'epilogue',length:20});return}
+   endingCard();return
+ }
+ if(afterIntro>=0){const n=afterIntro;afterIntro=-1;launch(n);return}
  mode='play';marker.visible=true;$('hud').hidden=$('pause').hidden=false
  cam.position.copy(baseView);focusGame();render(1)
 }
@@ -971,31 +1056,39 @@ function farewell(){
  reel=7;beginScene('epilogue',reunion()?'숲이 보낸 답장':'세 번째 노크')
 }
 function endingCard(){
+ $('hud').hidden=$('pause').hidden=true
  mode='won'
  modal('THE END',bondEnding(),'<p>'+(reunion()?'특별 엔딩 · 숲의 인연<br>“우리 신호를 기억한 친구들이 이렇게 많았구나.”<br>':'')+(medal?'◆ 숲의 개척자 · 보석 없이 완료<br>':'')+(earned?'◆ 혼자 힘으로 · 명예 배지 획득<br>':'')+'야생동물 29마리와 Julia를 모두 구했습니다.　★ '+stars.reduce((a,b)=>a+b,0)+' / 90<br>두 사람은 수송선을 멈추고 숲으로 돌아갑니다.</p>',[['챕터 다시 보기',()=>{menu();chapterList()}],['동물 도감',()=>{menu();album()}],['메인 화면',menu]])
 }
 
 function instructions(){
  const back=mode==='pause'?pause:dismiss
- modal('CONTROLS','조작법',(touch?[['▲ ◀ ▼ ▶','이동'],['질주','달리기 · 절벽에서는 한 번 눌러 유지'],['점프','점프 · 회피 · 악어 도약'],['잡기','구조 · 덩굴 · 7단계 숨쉬기'],['반격','육박전 반격'],['Ⅱ','일시 정지 · 화면 오른쪽 위']]:[['W A S D','이동 · 방향키도 사용 가능'],['Shift','누르고 달리기'],['Space','점프 · 회피 · 악어 도약'],['E','1단계 점프 · 구조 · 덩굴 · 숨쉬기'],['J','육박전 반격'],['Esc','일시 정지']]).map(([a,b])=>'<div class="row"><span>'+a.split(' ').map(k=>'<kbd>'+say(k)+'</kbd>').join('')+'</span>'+b+'</div>').join('')+(touch?'<p>통나무·절벽·잔교·불길 추격 구간에서는 ▲를 누른 채 질주를 한 번 누르세요. ▲에서 손을 떼면 질주가 풀립니다. 질주에서 점프로 손가락을 밀어도 뛸 수 있습니다.</p>':'')+'<p>패드　왼쪽 스틱 이동 · RT 질주 · A 점프<br>X 잡기 · B 반격 · Y 초기화 · Start 일시 정지<br>수영 중에는 숨쉬기 버튼을 누른 채 원을 지나세요.<br>전투에서는 회피에 성공한 뒤 반격하세요.<br>정글의 심장　'+say('Q')+' · 화면 보석 버튼 · 패드 LB<br>사망하면 현재 챕터의 첫 단계에서 다시 시작합니다.</p>',[['확인',back]],back)}
+ modal('CONTROLS','조작법',(touch?[['조이스틱','이동 · 방향키로 전환 가능'],['질주','달리기 · 절벽에서는 한 번 눌러 유지'],['점프','점프 · 회피 · 악어 도약'],['잡기','구조 · 덩굴 · 7단계 숨쉬기'],['진정 반격','동물 진정 · 밀렵꾼 반격'],['Ⅱ','일시 정지 · 화면 오른쪽 위']]:[['W A S D','이동 · 방향키도 사용 가능'],['Shift','누르고 달리기'],['Space','점프 · 회피 · 악어 도약'],['E','1단계 점프 · 구조 · 덩굴 · 숨쉬기'],['J','동물 진정 · 밀렵꾼 반격'],['Esc','일시 정지']]).map(([a,b])=>'<div class="row"><span>'+a.split(' ').map(k=>'<kbd>'+say(k)+'</kbd>').join('')+'</span>'+b+'</div>').join('')+(touch?'<p>조이스틱을 밀어 이동하고 위쪽 전환 버튼으로 방향키를 선택할 수 있습니다. 앞으로 이동하며 질주를 한 번 누르고 점프로 밀어도 됩니다.</p>':'')+'<p>탐색 구간에서 표식 곁으로 이동한 뒤 '+(touch&&!padActive?'[사용]':say('E'))+'로 조사하세요. 친구의 표식에서는 '+(touch&&!padActive?'[호출]':say('J'))+'로 호출하세요.</p><p>패드　왼쪽 스틱 이동 · RT 질주 · A 점프<br>X 잡기 · B 진정 / 반격 · Y 초기화 · Start 일시 정지<br>수영 중에는 숨쉬기 버튼을 누른 채 원을 지나세요.<br>회피 후 16·18단계에서는 진정, 20단계에서는 반격하세요.<br>정글의 심장　'+say('Q')+' · 화면 보석 버튼 · 패드 LB<br>'+modeLabel()+'　·　'+modeGuide()+'</p>',[['확인',back]],back)}
 function clearPlayInput(){
  keys.clear();edge.clear();jumpBuffer=0
- fingersDown.clear();setTouchRun(false)
+ fingersDown.clear();releaseStick();setTouchRun(false)
  if(type==='swim')field.buffer=0
  if(bout)bout.buffer=0
 }
+function restartFromPause(){
+ if(practice)repeatDrill()
+ else if(difficulty==='survival')replayChapter(L)
+ else launch(L)
+}
 function pause(away=false){
  if(!['play','pause'].includes(mode))return
+ if(mode==='play')recordEvent('pause')
  mode='pause';clearPlayInput()
  const info=away===true?'<p>조작 키를 누르면 바로 이어집니다.<br>Enter로 동작 없이 계속할 수 있습니다.</p>':''
- resumeButton=modal('PAUSED','일시 정지','<p>'+num(L+1)+' · '+levels[L][0]+'</p>'+info,
-   [['계속하기',resume],['정글의 심장 · 보물 단서',heartGuide],['숲의 인연',bondPanel],['조작법',instructions],['설정',settings],[practice?'다시 연습':'챕터 처음부터',()=>prepareStage(()=>{restartChapter(L);start(practice?L:L-L%5)})],['메인 화면',menu]],resume)
+ const restart=practice?'다시 연습':difficulty==='survival'?'챕터 처음부터':'단계 처음부터'
+ resumeButton=modal('PAUSED','일시 정지','<p>'+modeLabel()+'　·　'+num(L+1)+' · '+levels[L][0]+'</p>'+info,
+   [['계속하기',resume],...(trek?.leg.kind==='epilogue'?[['엔딩 건너뛰기',endingCard]]:[]),['여정 지도',()=>routeMap()],['정글의 심장 · 보물 단서',heartGuide],['숲의 인연',bondPanel],['조작법',instructions],['설정',settings],['플레이 테스트 기록',()=>openJournal(pause)],[restart,()=>prepareStage(restartFromPause)],['메인 화면',menu]],resume)
  awayPause=away===true
  if(!awayPause)resumeButton.focus?.({preventScroll:true})
 }
 function resume(){
  if(mode!=='pause'||document.hidden)return
- clearPlayInput();dismiss();mode='play';focusGame()
+ recordEvent('resume');clearPlayInput();dismiss();mode='play';focusGame()
 }
 
 function notice(msg){modal('NOTICE','안내','<p>'+msg+'</p>',[['확인',dismiss]],dismiss)}
@@ -1006,7 +1099,18 @@ function saveOpts(){refreshOptions();commit();try{localStorage.jungleFlash=light
 const level=()=>muted?0:.53*volume
 function settings(){
  const back=mode==='pause'?pause:dismiss
- modal('SETTINGS','설정','<label class="row"><span>그래픽 품질<small>재질과 반사는 다음 단계부터 적용</small></span><select id="quality"><option value="auto">자동</option><option value="high">높음 · 4K 재질</option><option value="low">절전</option></select></label><label class="row">챕터 영상<input id="cinema" type="checkbox"></label><label class="row">번개 빛 효과<input id="lightning" type="checkbox"></label><label class="row">음량<input id="vol" type="range" min="0" max="100" value="'+Math.round(volume*100)+'"></label>'+[['music','음악',music],['ambient','밀림 환경음',ambient],['effects','효과음',effects]].map(([id,name,value])=>'<label class="row">'+name+'<input type="range" id="'+id+'" min="0" max="100" value="'+Math.round(value*100)+'"></label>').join('')+'<label class="row"><span>쉬움 모드<small>게임 속도를 80%로 늦춥니다</small></span><input id="easy" type="checkbox"'+(easy?' checked':'')+'></label>',[['조작과 접근성',options],...(mode==='menu'?[['기록 관리',records]]:[]),['확인',back]],back)
+ const choices=Object.entries(difficulties).map(([key,[label]])=>'<option value="'+key+'">'+label+'</option>').join('')
+ const rules='<label class="row"><span>난이도<small id="rules"></small>'+(mode==='menu'?'':'<small>메인 화면 설정에서 변경할 수 있습니다.</small>')+'</span><select id="difficulty">'+choices+'</select></label>'
+ modal('SETTINGS','설정',rules+'<label class="row"><span>그래픽 품질<small>재질과 반사는 다음 단계부터 적용</small></span><select id="quality"><option value="auto">자동</option><option value="high">높음 · 4K 재질</option><option value="low">절전</option></select></label><label class="row">챕터 영상<input id="cinema" type="checkbox"></label><label class="row">번개 빛 효과<input id="lightning" type="checkbox"></label><label class="row">음량<input id="vol" type="range" min="0" max="100" value="'+Math.round(volume*100)+'"></label>'+[['music','음악',music],['ambient','밀림 환경음',ambient],['effects','효과음',effects]].map(([id,name,value])=>'<label class="row">'+name+'<input type="range" id="'+id+'" min="0" max="100" value="'+Math.round(value*100)+'"></label>').join('')+'<label class="row"><span>속도 도움<small>게임 속도를 80%로 늦춥니다. 생존에서는 꺼집니다.</small></span><input id="easy" type="checkbox"'+(easy?' checked':'')+'></label>',[['조작과 접근성',options],...(mode==='menu'?[['기록 관리',records]]:[]),['확인',back]],back)
+ function showRules(){
+   $('difficulty').value=difficulty
+   $('rules').textContent=modeGuide()
+   $('easy').disabled=difficulty==='survival'
+   $('easy').checked=easy&&!$('easy').disabled
+ }
+ $('difficulty').disabled=mode!=='menu'
+ $('difficulty').onchange=e=>{selectDifficulty(e.target.value);showRules()}
+ showRules()
  $('music').oninput=e=>{music=+e.target.value/100;saveOpts()}
  $('ambient').oninput=e=>{ambient=+e.target.value/100;saveOpts()}
  $('effects').oninput=e=>{effects=+e.target.value/100;saveOpts()}
@@ -1032,13 +1136,13 @@ function initBook(){
 }
 function snapshot(){
  return {format:'jungle-7',current,unlocked,complete,bonds,hearts:wallet,s:stars,t:best,f:fails,
-   opts:{cinema,lightning,muted,easy,quality,volume,music,ambient,effects,calm,buzz,large,bindings}}
+   opts:{cinema,lightning,muted,easy,difficulty,quality,volume,music,ambient,effects,calm,buzz,large,bindings}}
 }
 function restore(p){
  current=p.current;unlocked=p.unlocked;complete=p.complete
  stars=p.s;best=p.t;fails=p.f;bonds=p.bonds||newBonds();wallet=p.hearts||Heart.fresh()
- const o={...snapshot().opts,...p.opts}
- ;({cinema,lightning,muted,easy,quality,volume,music,ambient,effects,calm,buzz,large,bindings}=o)
+ const o={...snapshot().opts,difficulty:'adventure',...p.opts}
+ ;({cinema,lightning,muted,easy,difficulty,quality,volume,music,ambient,effects,calm,buzz,large,bindings}=o)
  refreshOptions()
 }
 function refreshOptions(){
@@ -1059,7 +1163,7 @@ function commit(){
 }
 function records(){
  const old=book.previous()
- modal('TOM   /   JULIA','기록 관리','<p>이어하기　STAGE '+num(current+1)+'　·　★ '+stars.reduce((a,b)=>a+b,0)+'<br>웹과 PC 사이의 진행 상황과 설정을 파일로 옮깁니다.</p>',[
+ modal('TOM   /   JULIA','기록 관리','<p>'+modeLabel()+'　·　이어하기　STAGE '+num(current+1)+'　·　★ '+stars.reduce((a,b)=>a+b,0)+'<br>웹과 PC 사이의 진행 상황과 설정을 파일로 옮깁니다.</p>',[
    ['기록 파일 내보내기',()=>{
      const a=document.createElement('a')
      a.href=URL.createObjectURL(new Blob([JSON.stringify(snapshot())],{type:'application/json'}))
@@ -1071,7 +1175,7 @@ function records(){
    ['돌아가기',settings]],settings)
 }
 function confirmProfile(p){
- modal('RESTORE','기록을 교체할까요?','<p>STAGE '+num(p.current+1)+'　·　★ '+p.s.reduce((a,b)=>a+b,0)+'<br>현재 진행 상황과 설정이 바뀝니다.</p>',[
+ modal('RESTORE','기록을 교체할까요?','<p>'+difficulties[p.opts.difficulty||'adventure'][0]+'　·　STAGE '+num(p.current+1)+'　·　★ '+p.s.reduce((a,b)=>a+b,0)+'<br>현재 진행 상황과 설정이 바뀝니다.</p>',[
    ['이 기록 사용',()=>{commit();restore(p);save();saveOpts();if(renderer?.setSize)resize();menu()}],['취소',records]],records)
 }
 $('import').onchange=async e=>{
@@ -1081,7 +1185,7 @@ $('import').onchange=async e=>{
    if(file.size>16384)throw Error()
    const data=readProfile(JSON.parse(await file.text()))
    if(mode==='menu')confirmProfile(data)
- }catch{notice('유효한 V7~V9 기록 파일이 아닙니다. 기존 기록은 유지됩니다.')}
+ }catch{notice('유효한 V7~V15 기록 파일이 아닙니다. 기존 기록은 유지됩니다.')}
 }
 function options(){
  const back=settings
@@ -1108,16 +1212,39 @@ function bindKey(e){
  bindings[pending]=k;pending=-1;saveOpts();options()
 }
 function keyLabel(code){return code.replace(/^Key|^Digit/,'').replace('ShiftLeft','Shift')}
+let drillFull=false,drillGate=-1,drillArea=-1
+const gates=['덩굴','악어 수로','절벽','Julia의 신호']
 function practiceList(chapter=0){
  const first=chapter*5
- modal('FIELD TRAINING','구간 연습','<p>보석을 무료로 체험할 수 있습니다. 진행과 별점은 바뀌지 않습니다.</p><div id="ranges">'+['숲','늪지대','절벽','붉은 숲'].map((label,i)=>'<button id="range'+i+'" aria-pressed="'+(i===chapter)+'">'+label+'</button>').join('')+'</div>',
- levels.slice(first,first+5).map(([title],i)=>[num(first+i+1)+'　'+title,()=>prepareStage(()=>{practice=true;start(first+i)})]),chapterList)
- for(let i=0;i<4;i++)$('range'+i).onclick=()=>{practiceList(i);$('range'+i).focus()}
+ const help=difficulty==='survival'?'생존에서는 보석을 쓸 수 없습니다.':'보석을 무료로 써 볼 수 있습니다.'
+ const regions=['숲','늪지대','절벽','붉은 숲','밤의 강','감시탑']
+ modal('FIELD TRAINING','구간 연습','<p>'+modeLabel()+'　·　'+help+'<br>진행과 별점은 바뀌지 않습니다.</p><div id="ranges">'+regions.map((label,i)=>'<button id="range'+i+'" aria-pressed="'+(i===chapter)+'">'+label+'</button>').join('')+'</div>',
+ levels.slice(first,first+5).map(([title],i)=>[num(first+i+1)+'　'+title,()=>practiceChoice(first+i)]),chapterList)
+ for(let i=0;i<regions.length;i++)$('range'+i).onclick=()=>{practiceList(i);$('range'+i).focus()}
 }
+function practiceChoice(n){
+ const train=(full,gate=-1)=>()=>prepareStage(()=>startDrill(n,full,gate))
+ const actions=[['단계 처음부터',train(true)]]
+ if(n===29)gates.forEach((name,i)=>actions.push([num(i+1)+' 관문　·　'+name,train(false,i)]))
+ else actions.push(['장애물부터',train(false)])
+ routes[n].forEach((leg,i)=>{
+   if(typeof leg!=='number')actions.push([num(i+1)+' 구간　·　'+leg.name,()=>prepareStage(()=>startDrill(n,false,-1,i))])
+ })
+ modal('FIELD TRAINING',num(n+1)+'　'+levels[n][0],'<p>연습을 시작할 위치를 선택하세요.</p>',actions,()=>practiceList(Math.floor(n/5)))
+}
+function startDrill(n,full,gate=-1,area=-1){
+ drillArea=area
+ practice=true;drillFull=full;drillGate=gate
+ clock=0
+ if(full||area>=0)launch(n,max(0,area))
+ else start(n,max(0,gate))
+}
+function repeatDrill(){startDrill(L,drillFull,drillGate,drillArea)}
 function drillResult(cleared){
  mode='retry'
- modal('FIELD TRAINING',cleared?'연습 성공':'다시 해 보세요','<p>'+ (cleared?levels[L][1]+' 구출　·　'+clock.toFixed(1)+'초':resetMsg)+'</p>',[
-   ['같은 단계 연습',()=>prepareStage(()=>start(L))],
+ const detail=drillArea>=0?routes[L][drillArea].name+' 통과':drillGate<0?levels[L][1]+' 구출':gates[drillGate]+' 통과'
+ modal('FIELD TRAINING',cleared?'연습 성공':'다시 해 보세요','<p>'+ (cleared?detail+'　·　'+(journey?.time??clock).toFixed(1)+'초':resetMsg)+'</p>',[
+   ['같은 구간 연습',()=>prepareStage(repeatDrill)],
    ['연습 단계 선택',()=>practiceList(Math.floor(L/5))],['메인 화면',menu]],menu)
 }
 
@@ -1203,7 +1330,7 @@ function weather(time){
 let pulseAt=0,pulseIndex=0
 function soundtrack(){
  if(!ac||mode!=='play'||muted||!music){pulseAt=0;return}
- const danger=state==='hang'||state==='swing'||(type==='run'&&timer>0)||type==='fight'||type==='croc'
+ const danger=trek?.leg.kind==='pursuit'||state==='hang'||state==='swing'||(type==='run'&&timer>0)||type==='fight'||type==='croc'
  const root=[146.83,110,130.81,98,123.47,146.83][Math.floor(L/5)]
  const tick=danger?.218:.286
  if(pulseAt<ac.currentTime)pulseAt=ac.currentTime+.028
@@ -1433,7 +1560,7 @@ function landscape(){
  world.add(new T.HemisphereLight(night?0x99cfff:0xfff5d5,0xb1a588,night?1.55:1.9))
  sun=new T.DirectionalLight(night?0x8ebaff:0xffe199,night?2:2.35);pos(sun,-12,21,4);world.add(sun)
  land=group(world)
- forest=createForest(T,world,L,end,lowDetail(),garbage,type,quality,pipeline)
+ forest=createForest(T,world,L,end,lowDetail(),garbage,trek?.leg.kind==='survey'?'delta':trek?.leg.team?'partner':type,quality,pipeline)
  water=forest.water
  let geo=new T.BufferGeometry(),points=[]
  for(let i=0;i<340;i++)points.push(rand()*22-11,rand()*10,-rand()*(end+17))
@@ -2118,8 +2245,101 @@ const gameKeys=new Set(actions)
 // A sprint belongs to the current forward touch, never to the next one.
 const fingersDown=new Map()
 let touchRun=false,slidToJump=false,ledgeTime=0
-const key=k=>keys.has(k)||fingersDown.has(k)||(k==='ShiftLeft'&&touchRun)
+const key=k=>keys.has(k)||fingersDown.has(k)||stickKey(k)||(k==='ShiftLeft'&&touchRun)
 const hit=k=>edge.has(k),act=()=>hit('KeyE'),jump=()=>hit('Space')
+// The stick has a radial dead zone and a narrow cardinal snap for logs and
+// run-ups. A second thumb is independent and keeps the sprint / swipe assist.
+const thumbStick={pointer:null,x:0,z:0}
+const stickKey=k=>k==='KeyW'?thumbStick.z>0:k==='KeyS'?thumbStick.z<0:k==='KeyD'?thumbStick.x>0:k==='KeyA'&&thumbStick.x<0
+function moveStick(axis){
+ if(thumbStick.pointer!==null)return thumbStick[axis]
+ return axis==='x'?+key('KeyD')-key('KeyA'):+key('KeyW')-key('KeyS')
+}
+const base=$('stickBase'),knob=$('stickKnob')
+function releaseStick(e){
+ if(thumbStick.pointer===null||e&&thumbStick.pointer!==e.pointerId)return
+ thumbStick.pointer=null;thumbStick.x=thumbStick.z=0
+ base.setAttribute('data-held','0')
+ knob.style.transform=''
+ setTouchRun(false)
+}
+function steer(e){
+ if(thumbStick.pointer!==e.pointerId)return
+ let a=e.clientX-thumbStick.cx,b=thumbStick.cy-e.clientY
+ const r=Math.hypot(a,b),len=clamp((r/thumbStick.radius-.14)/.86,0,1)
+ if(abs(a)<.16*r)a=0
+ if(abs(b)<.16*r)b=0
+ const scale=len/(Math.hypot(a,b)||1)
+ thumbStick.x=a*scale;thumbStick.z=b*scale
+ knob.style.transform='translate('+thumbStick.x*thumbStick.radius+'px,'+(-thumbStick.z*thumbStick.radius)+'px)'
+ if(thumbStick.z<=0)setTouchRun(false)
+ else if(fingersDown.has('ShiftLeft')&&canTouchRun())setTouchRun(true)
+}
+base.onpointerdown=e=>{
+ e.preventDefault()
+ if(mode!=='play'||thumbStick.pointer!==null||base.hidden)return
+ const rect=base.getBoundingClientRect()
+ if(!rect.width)return
+ touch=true;padActive=false
+ thumbStick.cx=rect.left+rect.width*.5;thumbStick.cy=rect.top+rect.height*.5
+ thumbStick.radius=rect.width*.33;thumbStick.pointer=e.pointerId
+ try{base.setPointerCapture?.(e.pointerId)}catch{}
+ base.setAttribute('data-held','1')
+ steer(e)
+}
+base.onpointermove=steer
+base.onpointerup=base.onpointercancel=base.onlostpointercapture=releaseStick
+function steering(useArrows){
+ base.hidden=useArrows
+ $('arrows').hidden=!useArrows
+ $('moveToggle').textContent=useArrows?'조이스틱':'방향키'
+ $('moveToggle').setAttribute('aria-label',(useArrows?'조이스틱':'방향키')+'로 전환')
+}
+let arrowPreference=false
+try{arrowPreference=localStorage.getItem('jungleSteering')==='arrows'}catch{}
+steering(arrowPreference)
+$('moveToggle').onclick=()=>{
+ releaseStick()
+ for(const code of ['KeyW','KeyA','KeyS','KeyD'])fingersDown.delete(code)
+ setTouchRun(false)
+ steering(!base.hidden)
+ try{localStorage.setItem('jungleSteering',base.hidden?'arrows':'stick')}catch{}
+ focusGame()
+}
+
+// Keep the action labels and the button names in prompts in sync. Touching
+// a hidden cache or approaching a cage can change the available verbs mid-stage.
+function touchLayout(kind=type){
+ const partner=kind==='partner',trekMode=partner||kind==='trek',finish=!trekMode&&s>=end&&state==='walk'
+ const course=trekMode?'trek':finish?'finish':magic?'heart':kind
+ const item=!trekMode&&!magic&&!finish&&cache?.near&&!cache.claimed?cache.kind:null
+ const climb=course==='cliff'&&state==='hang'
+ const fight=course==='fight'&&objects[idx]
+ const sprint=!climb&&['cliff','log','run','trek','stealth','swim','heart'].includes(course)
+ const jump=!climb&&(['cliff','log','run','trek','stealth','croc','bounce','echo','weight'].includes(course)||fight||item==='jump')
+ const verb=finish?(L===29&&phase<3?'통과':'구조'):climb?'오르기':
+   item==='mine'?'발굴':item==='chest'?'노크':item&&item!=='jump'?'조사':
+   course==='trek'?'사용':course==='swim'?'숨쉬기':course==='rope'?'잡기':
+   course==='raft'&&!sub?'타기':course==='weight'||course==='echo'?'선택':
+   /\bE\b/.test(hint)?'살피기':''
+ const space=course==='echo'?'재생':course==='weight'?'초기화':course==='fight'?'회피':'점프'
+ const label=course==='log'&&travel?'점프 중':space
+ pads.E=verb||'잡기';pads.Space=space
+ function button(id,show,text){
+   const b=$(id)
+   if(b.hidden!==!show){
+     b.hidden=!show
+     // A disappearing button can lose pointer capture before pointerup.
+     if(!show&&b.dataset)fingersDown.delete(b.dataset.k)
+   }
+   if(text&&b.textContent!==text)b.textContent=text
+ }
+ button('touchSprint',sprint)
+ button('touchJump',jump,label)
+ if(partner)pads.J='호출'
+ button('touchFight',partner||fight,pads.J)
+ button('touchAct',verb,verb)
+}
 function setTouchRun(on){
  if(!on)ledgeTime=0
  if(touchRun===on)return
@@ -2129,9 +2349,9 @@ function setTouchRun(on){
  if(!on)$('touchJump').classList.remove('ready')
 }
 function canTouchRun(){
- return mode==='play'&&state==='walk'&&!magic&&!aid&&s<end&&
-   (type==='cliff'||type==='log'||type==='run')&&
-   fingersDown.has('KeyW')&&!key('KeyS')
+ return mode==='play'&&state==='walk'&&!magic&&!aid&&(type==='trek'||s<end)&&
+   (type==='cliff'||type==='log'||type==='run'||type==='trek')&&
+   (fingersDown.has('KeyW')||thumbStick.z>0)&&!key('KeyS')
 }
 function focusGame(){$('view').focus?.({preventScroll:true})}
 function jumpStatus(flying){
@@ -2288,11 +2508,11 @@ document.addEventListener('visibilitychange',()=>{
 function lowDetail(){return quality==='low'||(quality==='auto'&&(software||matchMedia('(pointer:coarse)').matches))}
 function resize(){
  if(!renderer)return
- cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<1?72:55;cam.updateProjectionMatrix()
+ cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<1?72+6*ease((.78-cam.aspect)/.32):55;cam.updateProjectionMatrix()
  const [w,h]=quality==='high'?[2160,1440]:software?[780,500]:lowDetail()?[1280,800]:[1650,1050]
  renderer.setPixelRatio(min(devicePixelRatio,w/innerWidth,h/innerHeight)*(quality==='auto'?frameScale:1));renderer.setSize(innerWidth,innerHeight,false)
 }
-addEventListener('resize',resize)
+addEventListener('resize',()=>{releaseStick();resize()})
 function msg(txt,time=1.9){$('toast').hidden=false;$('toast').textContent=txt;flash=time}
 const glowPad=(x,s,w=2)=>box(land,gold,x,.09,s,w,.06,.1)
 function plank(x,s,w,l,h=0){
@@ -2367,7 +2587,37 @@ function ape(i){
  const p=orangutan({T,world,group,oval,batch,mesh},L===15?0:i+1)
  pos(p,i?2.64:-1.6,0,9.2+i*3.2)
  groundShadow(p,0,0,2.91,1.86)
- p.hp=2;hpTotal+=p.hp;objects.push(p)
+ // Each wrist has a separate restraint. A loose cord and a red-fletched
+ // tranquiliser dart are readable even while the animal is moving.
+ p.bindings=p.joints.arms.map(({elbow},j)=>{
+   const knot=group(elbow,0,-.52),side=j?1:-1
+   if(L===15){
+     const torus=new T.TorusGeometry(.301,.046,8,28)
+     garbage.push(torus)
+     for(let k=-1;k<=1;k++)mesh(knot,torus,k===0?0x654126:0xebbc68,0,k*.078,0).rotation.x=PI*.5+.06*k
+     box(knot,0x594128,0,0,-.29,.25,.25,.13)
+     box(knot,gold,0,0,-.35,.19,.17,.09)
+     const path=new T.CatmullRomCurve3([new T.Vector3(0,0,.36),new T.Vector3(.25*side,-.14,.31),
+       new T.Vector3(.44*side,-.41,.19),new T.Vector3(.34*side,-.7,.14)])
+     const cord=new T.TubeGeometry(path,17,.038,7,false)
+     garbage.push(cord)
+     mesh(knot,cord,0xe1a04f,0,0,0)
+   }else{
+     const dart=group(knot,side*.12,0,-.14)
+     dart.rotation.y=side*.57;dart.rotation.x=.32
+     stick(dart,0xffedba,0,0,0,0,0,-.64,.052)
+     stick(dart,0x38413f,0,0,-.12,0,0,-.31,.087)
+     for(let k=0;k<4;k++){
+       const fin=group(dart)
+       fin.rotation.z=k*PI/2
+       oval(fin,0xdc2631,0,.074,-.58,.044,.119,.27).rotation.x=-.44
+       oval(fin,0xffc545,0,.117,-.674,.047,.081,.076)
+     }
+   }
+   batch(knot)
+   return knot
+ })
+ p.freed=0;hpTotal+=p.bindings.length;objects.push(p)
 }
 // At stage 20 the poachers guard the captured orangutan.
 function poacher(i){
@@ -2376,7 +2626,7 @@ function poacher(i){
  mesh(b,tube,hat,0,2.07,0,1,.06,1);mesh(b,tube,hat,0,2.2,0,.52,.26,.52)
  for(let a of [-1,1])oval(b,0x24170e,a*.11,1.8,.23,.08,.1,.06)
  p.arms=[p.limbs[0],p.limbs[2]]
- for(let arm of p.arms)box(arm,0x4a2c17,0,-1.08,.1,.16,.85,.16)
+ p.clubs=p.arms.map(arm=>box(arm,0x4a2c17,0,-1.08,.1,.16,.85,.16))
  p.hp=boss?4:2;hpTotal+=p.hp;objects.push(p)
 }
 function curvedWood(points,radius,color){
@@ -2527,7 +2777,12 @@ function build(){
  glowPad(0,3.5,7)
  }else if(type==='fight'){
  beginBout()
- bout.fx=contactCloud(T,world,garbage,forest.clock)
+ if(!bout.care){
+   bout.fx=contactCloud(T,world,garbage,forest.clock)
+   bout.mother=orangutan({T,world,group,oval,batch,mesh},0)
+   groundShadow(bout.mother,0,0,2.91,1.86)
+   bout.mother.visible=false
+ }
  for(let i=0;i<goal;i++)(L===19?poacher:ape)(i)
  }else if(['weight','echo'].includes(type)){
  for(let i=0;i<3;i++){
@@ -2631,18 +2886,20 @@ function setupRenderer(){
  return true
 }
 function disposeScene(){
+ trek=null
  field={};bout=null;magic=cache=aid=meeting=null;friendGift=false;$('toast').classList.remove('gift')
  garbage.forEach(g=>g.dispose());garbage=[]
  forest=world=hero=shadow=exhibit=cage=captive=door=marker=water=mist=sun=land=fire=null
  fauna=[];objects=[];plats=[];target=null;hop=null
 }
-function start(n,part=0){
+function start(n,part=0,attached=false){
+ if(!attached){recordEvent('exit');journey=null}
  if(!setupRenderer())return
  disposeScene()
  samples=elapsed=pulseAt=pulseIndex=0;nextStorm=1.64;bolt=-10;rumble=-1
  urgent=false;if(!part)clock=0
  L=n;phase=part
- if(!practice){current=max(current,L);unlocked=max(unlocked,L/5|0);save()}
+ beginAttempt(L)
  type=L===29?['rope','croc','cliff','echo'][phase]:levels[L][2]
  goal=type==='rope'?([1,5,14,22,28,29].includes(L)?[1,2,2,3,3,2][[1,5,14,22,28,29].indexOf(L)]:1):type==='croc'?(L===7?3:L===24?8:6):type==='fight'?(L===15?1:L===17?2:3):0
  end=({rope:4+10*goal,croc:4+3*(goal+1),cliff:11.4,run:22.2,stealth:22.2,raft:27,swim:23,bounce:19,log:15})[type]||16
@@ -2652,20 +2909,20 @@ function start(n,part=0){
  if(friends[bonds.charm]&&stars[bonds.charm])charm(hero,bonds.charm)
  placeMeeting()
  const site=Heart.findSite(L,wallet)
- if(!practice&&site!==null)cache=Heart.treasure(heartKit(),site)
+ if(!practice&&difficulty!=='survival'&&site!==null)cache=Heart.treasure(heartKit(),site)
  shadow=mesh(world,tube,new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{lift:{value:0}},
   vertexShader:'varying vec2 q; void main(){ q=position.xz*2.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
   fragmentShader:'varying vec2 q;uniform float lift;void main(){gl_FragColor=vec4(.016,.045,.036,.69*(1.-smoothstep(.08,1.,dot(q,q)))/(1.+lift));}'}),0,.08,0,1.12,.016,.72);garbage.push(shadow.material)
  $('hud').hidden=$('pause').hidden=false;$('menu').hidden=true;dismiss()
- $('level').innerHTML='<b>'+(practice?'연습　/　':'')+'CH. '+num(1+Math.floor(L/5))+'　 /　 STAGE '+num(L+1)+'</b><div id="bars">'+Array.from({length:5},(_,i)=>'<i class="'+(i<=L%5?'lit':'')+'"></i>').join('')+'</div><strong>'+levels[L][0]+'</strong><small>◇　'+levels[L][1]+' 구출'+(L===29?'　'+(phase+1)+' / 4':'')+'</small><div id="bond" hidden></div>'
+ $('level').innerHTML='<b>'+(practice?'연습　/　':'')+'CH. '+num(1+Math.floor(L/5))+'　 /　 STAGE '+num(L+1)+'</b><div id="bars">'+Array.from({length:5},(_,i)=>'<i class="'+(i<=L%5?'lit':'')+'"></i>').join('')+'</div><strong>'+levels[L][0]+'</strong><small>◇　'+levels[L][1]+(journey?.legs[journey.i+1]&&L!==29?' 우리 열기':' 구출')+(L===29?'　'+(phase+1)+' / 4':journey?'　'+(journey.i+1)+' / '+journey.legs.length:'')+'</small><div id="bond" hidden></div>'
  bondStatus()
  clearPlayInput();mode='play';$('toast').hidden=true;heartHUD()
- pads.E=type==='swim'?'숨쉬기':'잡기';pads.Space=type==='fight'?'회피':'점프'
+ pads.E=type==='swim'?'숨쉬기':'잡기';pads.Space=type==='fight'?'회피':'점프';pads.J=L===15||L===17?'진정':'반격'
  $('hud').setAttribute('data-course',type)
  $('touchAct').textContent=pads.E
- jumpBuffer=0;$('jumpNow').hidden=type!=='log';jumpStatus(false);focusGame()
+ jumpBuffer=0;$('jumpNow').hidden=type!=='log';jumpStatus(false);touchLayout(type);focusGame()
  if(practice)msg('연습　·　진행 상황과 별점이 바뀌지 않습니다')
- else if(!part&&L%5===0)msg('사망 시 '+num(L+1)+'단계부터 다시 시작합니다',2.1)
+ else if(!part&&L%5===0)msg(modeLabel()+'　·　'+modeGuide(),3.2)
  if(L===29)msg(['첫 번째 관문 · 덩굴','두 번째 관문 · 악어 수로','세 번째 관문 · 절벽','마지막 관문 · Julia의 신호'][phase])
  step(0);render(1)
 }
@@ -2675,22 +2932,20 @@ function fail(reason,how='fall'){
  if(magic||aid||intervene())return
  clearPlayInput()
  $('heart').hidden=true
- if(!practice){
- restartChapter(L)
- fails[L]++
- friendGift=Heart.rememberLoss(wallet,L)
- // Retrying still starts the failed chapter. Keep a later chapter's resume point.
- if(Math.floor(current/5)===Math.floor(L/5))current=L-L%5
- save()}
+ recordEvent('fail',reason);retryStage=recordDefeat()
+ fallback=!practice&&difficulty==='explore'?obstacleCheckpoint():null
  $('prompt').classList.remove('now')
  $('gauge').hidden=true;$('jumpNow').hidden=true;mode='death';$('meter').textContent='';$('prompt').hidden=false;resetMsg=reason;change(how);$('prompt').textContent=reason;$('toast').hidden=true
  if(how==='fall'){scream();if(forest.gorge)noise(647,.54,1.19,.09,.43)}
  else if(how==='wet'){
    if(forest.flow)impact(x,max(4.18,s))
    else splash()
+ }else if(how==='retreat'){
+   note(392,330,.13,.47);note(294,220,.11,.64,.23)
  }else crash()
 }
 function dying(dt){
+ if(state==='retreat')s-=dt*max(0,1.5-st*1.4)
  if(state==='fall'){
    if(forest.gorge){
      const before=y
@@ -2703,16 +2958,101 @@ function dying(dt){
    }else{y=max(-10,y-12*st*dt);if(st>=1.22&&st-dt<1.22)crash()}
  }
  if(state==='wet'){y-=dt*2.6;if(s<=4)s=min(4.78,s+4*dt)}
- if(st>1.85){if(practice){drillResult(false);return}mode='retry';let n=L-L%5
- modal('CHAPTER   '+num(n/5+1),'구조 실패','<p>'+resetMsg+(friendGift?'<br>◆ 숲의 친구가 정글의 심장을 선물했습니다. 다음 도전에서 사용할 수 있어요.':'')+'<br>이 챕터의 첫 단계인 '+num(n+1)+'단계로 돌아갑니다.</p>',[['다시 도전',()=>prepareStage(()=>start(n))],['메인 화면',menu]])}
+ if(st<=1.85)return
+ if(practice){drillResult(false);return}
+ mode='retry'
+ const where=fallback?fallback.label:difficulty==='survival'?'챕터 첫 단계 · '+num(retryStage+1)+'단계':num(retryStage+1)+'단계 처음'
+ const gift=friendGift?'<br>◆ 숲의 친구가 정글의 심장을 선물했습니다. 다음 도전에서 사용할 수 있어요.':''
+ modal('CHAPTER   '+num(chapter()+1)+'　/　'+modeLabel(),'구조 실패','<p>'+resetMsg+gift+'<br>다시 시작할 위치　·　'+where+'</p>',[
+   ['다시 도전',()=>prepareStage(()=>fallback?resumeObstacle(fallback):launch(retryStage))],
+   ['이 장애물 연습',()=>prepareStage(()=>startDrill(L,false,L===29?phase:-1))],['메인 화면',menu]])
+}
+// Only the immediate retry uses a checkpoint. Persisted profiles always resume
+// at a stage boundary. Store indices, never references into a disposed scene.
+let retryStage=0,fallback=null
+function obstacleCheckpoint(){
+ const point={level:L,gate:phase,elapsed:clock,label:L===29?gates[phase]+' 관문':'장애물 앞'}
+ if(type==='swim'&&field.lastAir){
+   point.air=objects.indexOf(field.lastAir);point.label=(point.air+1)+'번째 숨구멍'
+ }else if(type==='rope'&&state==='swing'){
+   point.vine=idx;point.label=(idx+1)+'번째 덩굴'
+ }else if(type==='croc'&&idx>0&&target){
+   point.head=objects.indexOf(target);point.label=idx+'번째 악어'
+ }else if(type==='bounce'&&idx>0&&idx<=objects.length){
+   point.branch=idx;point.label=idx+'번째 가지'
+ }else if(type==='log'&&s>=hurdles[0]+.7){
+   point.log=true;point.label='첫 가시덩굴 너머'
+ }else if((type==='run'||type==='stealth')&&floorIdx(s)>0){
+   // The current plank may already have collapsed. Respawn on its predecessor.
+   point.plank=floorIdx(s)-1;point.label=(point.plank+1)+'번째 발판'
+ }else if(type==='raft'&&sub===1){
+   for(let i=0;i<objects.length;i++)if(s>=-objects[i].position.z+1.15)point.rock=i
+   if(point.rock>=0)point.label=(point.rock+1)+'번째 바위 너머'
+ }else if((type==='echo'||type==='weight')&&idx>=route.length){
+   point.bridge=true;point.label='열린 다리 입구'
+ }else if(type==='cliff')point.label='절벽 도움닫기 지점'
+ return point
+}
+function resumeObstacle(point){
+ if(journey){journey.time=0;recordEvent('start')}
+ start(point.level,point.gate,!!journey)
+ if(mode!=='play')return
+ // Keep time spent making progress, so a shortcut cannot set a speed record.
+ clock=point.elapsed
+ s=type==='cliff'?-2.4:2.6
+ if(point.air>=0){
+   const ring=field.lastAir=objects[point.air]
+   x=ring.position.x;s=-ring.position.z;lock=.65
+ }else if(point.vine>=0){
+   idx=point.vine;change('swing')
+ }else if(point.head>=0){
+   target=objects[point.head];idx=Math.floor(point.head/2)+1
+   // Resume at the beginning of a closed-jaw interval on the same head.
+   t=(3.25-target.offset%3.2)/crocRate()
+   change('head')
+ }else if(point.branch){
+   idx=point.branch
+   const b=objects[idx-1]
+   x=b.position.x;s=-b.position.z
+ }else if(point.log){
+   s=hurdles[0]+.7
+ }else if(point.plank>=0){
+   const p=plats[point.plank]
+   x=p.position.x;s=-p.position.z
+ }else if(point.rock>=0){
+   sub=1;s=-objects[point.rock].position.z+1.15
+ }else if(point.bridge){
+   idx=route.length;target.position.y=0
+ }
+ step(0);render(1)
+ // Wait while the player moves their thumb from the retry button to the controls.
+ field.waitingForInput=true
+ msg(point.label+'　·　준비되면 이동하거나 행동 버튼을 누르세요')
 }
 // Target times are generous estimates per obstacle type, scaled by each stage's length.
 function par(){return L===29?75:({log:9,rope:7+5*goal,croc:6+3.2*goal,cliff:11,run:7,stealth:14,echo:8+2.6*route.length,weight:8+5*route.length,fight:6+3.2*hpTotal,raft:13,swim:13,bounce:9})[type]}
 function openCage(){
+ if(practice&&drillGate>=0){win();return}
+ if(journey&&journey.i+1<journey.legs.length){
+   if(L===29){nextArea();return}
+   // Open the door before leaving the enclosure. Score only once the animal
+   // is safe, so a retry or tab close during an escort never skips a level.
+   journey.releasing=true;journey.targetTime=par()
+   clearPlayInput()
+   $('gauge').hidden=$('heart').hidden=$('jumpNow').hidden=true
+   $('meter').textContent='';$('prompt').hidden=false
+   $('prompt').textContent='우리가 열렸어요　·　다음은 '+journey.legs[journey.i+1].name
+   if(!practice&&L===4&&!stars[4]){
+     field.gift=giftLeaf(world,0,0,0,.77);field.gift.visible=false
+   }
+   mode='rescue';change('rescue');chord();voice(L)
+   return
+ }
  if(L===29&&phase<3)start(L,phase+1)
  else win()
 }
 function win(){
+ recordEvent('clear')
  clearPlayInput()
  $('heart').hidden=true
  $('gauge').hidden=true;$('meter').textContent=''
@@ -2720,7 +3060,7 @@ function win(){
  // The second star needs a pass with no failure on this stage since it was last cleared.
  if(practice){mode='rescue';change('rescue');chord();voice(L);$('prompt').textContent='연습 성공';return}
  const firstGift=!stars[L]&&friends[L]
- if(L===4&&!stars[4]){
+ if(!trek&&L===4&&!stars[4]){
    field.gift=giftLeaf(world,0,0,0,.77)
    field.gift.visible=false
  }
@@ -2730,12 +3070,12 @@ function win(){
  }
  wallet.misses[L]=0
  finishStage()
- let n=1+!fails[L]+(clock<=par());fails[L]=0
+ let n=1+!fails[L]+(clock<=(journey?.targetTime??par()));fails[L]=0
  if(!best[L]||clock<best[L])best[L]=clock
  stars[L]=max(stars[L],n)
  // Commit the next checkpoint before the rescue animation or a possible reload.
  current=max(current,min(L+1,29));unlocked=max(unlocked,Math.floor(current/5));save()
- $('prompt').classList.remove('now');$('jumpNow').hidden=true;mode='rescue';change('rescue');chord();if(L<29)voice(L);$('prompt').textContent=levels[L][1]+' 구출 성공!　'+rate(n)+'　'+clock.toFixed(1)+'초'
+ $('prompt').classList.remove('now');$('jumpNow').hidden=true;mode='rescue';change('rescue');chord();if(L<29)voice(L);$('prompt').textContent=levels[L][1]+' 구출 성공!　'+rate(n)+'　'+(journey?.time??clock).toFixed(1)+'초'
 }
 function success(dt){
  door.position.y=min(2.6,st*3.5);marker.visible=false
@@ -2757,14 +3097,23 @@ function success(dt){
    }
    $('prompt').textContent=st<1.9?'콩이가 코를 내밉니다.':st<2.22?'똑.':st<2.76?'똑, 똑…':'똑, 똑… 똑!'
  }
- if(st>(L===4?3:2)){
+ if(L===19){
+   reuniteApes(dir)
+   if(st>=2.1&&st-dt<2.1)for(const [i,f] of [392,494,587].entries())note(f,f,.13,.54,i*.158)
+ }
+ if(st>(L===4?3:L===19?3.26:2)){
+   if(journey?.releasing){journey.releasing=false;nextArea();return}
+   stageEnd()
+ }
+}
+function stageEnd(){
  if(practice){drillResult(true);return}
  mode='won'
  if(L===29){farewell();return}
  if(L%5===4){
- modal('CHAPTER COMPLETE','챕터 '+num((L+1)/5)+' 완료','<p>'+['코끼리 우리 아래에서 강 하류로 이어지는 수송 지도를 찾았습니다.','늑대가 무리로 돌아가자 숨겨진 동굴이 드러납니다.','폭포 너머로 Julia를 태운 승강기가 사라집니다.','밀렵꾼 우두머리가 달아나자 새끼 오랑우탄이 무리의 품으로 돌아갑니다.','수송 명부 끝에 Julia의 이름과 감시탑의 번호가 적혀 있습니다.'][(L-4)/5]+'<br>이번 챕터　★ '+stars.slice(L-4,L+1).reduce((a,b)=>a+b,0)+' / 15'+(medal?'<br>◆ 숲의 개척자 · 보석 없이 완료':'')+(earned?'<br>◆ 혼자 힘으로 · 명예 배지 획득':'')+'</p>',[['다음 챕터 시작',()=>prepareStage(()=>enterStage(L+1))],['메인 화면',menu]])}
- else prepareStage(()=>L===28?enterStage(29):start(L+1))
- }}
+ modal('CHAPTER COMPLETE','챕터 '+num((L+1)/5)+' 완료','<p>'+['코끼리 우리 아래에서 강 하류로 이어지는 수송 지도를 찾았습니다.','늑대가 무리로 돌아가자 숨겨진 동굴이 드러납니다.','폭포 너머로 Julia를 태운 승강기가 사라집니다.','밀렵꾼 우두머리가 달아나자 새끼 오랑우탄이 무리의 품으로 돌아갑니다.','수송 명부 끝에 Julia의 이름과 감시탑의 번호가 적혀 있습니다.'][(L-4)/5]+'<br>이번 챕터　★ '+stars.slice(L-4,L+1).reduce((a,b)=>a+b,0)+' / 15'+(medal?'<br>◆ 숲의 개척자 · 보석 없이 완료':'')+(earned?'<br>◆ 혼자 힘으로 · 명예 배지 획득':'')+'</p>',[['다음 챕터 시작',()=>prepareStage(()=>campaign(L+1))],['메인 화면',menu]])}
+ else prepareStage(()=>campaign(L+1))
+}
 function leap(X,Z,duration,height,done,Y=0){hop={X,Z,duration,height,done,Y,x,s,y};change('hop');noise(750,.18,.31);note(160,320,.065,.15)}
 function airborne(){
  let h=hop,f=min(1,st/h.duration);x=h.x+(h.X-h.x)*f;s=h.s+(h.Z-h.s)*f;y=h.y+(h.Y-h.y)*f+4*h.height*f*(1-f)
@@ -2811,8 +3160,12 @@ function vines(dt){
  }
  }
 }
-function crocs(dt,dx){
+function crocRate(){
  const rate=L===7?.68:L===9?.8:L===24?.97:.91
+ return difficulty==='explore'?rate*.82:rate
+}
+function crocs(dt,dx){
+ const rate=crocRate(),hold=difficulty==='explore'?2.25:1.65
  for(const o of objects){
    const {p,pose}=o
    swimPath(o,t,pose)
@@ -2844,7 +3197,7 @@ function crocs(dt,dx){
  if(s>=end||state==='hop')return
  if(state==='head'){
    x=target.p.position.x;s=-target.p.position.z;y=target.p.position.y+.5
-   if(target.open||st>1.65){fail(target.open?'악어가 입을 벌렸습니다.':'악어가 잠수했습니다. 다음 머리로 바로 이동하세요.','wet');return}
+   if(target.open||st>hold){fail(target.open?'악어가 입을 벌렸습니다.':'악어가 잠수했습니다. 다음 머리로 바로 이동하세요.','wet');return}
  }
  if(s<2.4){hint='W　금빛 선에 접근하세요';return}
  const side=dx<0?0:dx>0?1:x>0?1:0
@@ -2857,7 +3210,7 @@ function crocs(dt,dx){
  hint=dest?'A / D　방향 선택　 Space　도약':'Space　마지막 둑으로 점프'
  mood=dest&&protectedHead(dest)?'뚝의 약속 · 왼쪽 안전':dest?(side?'오른쪽　':'왼쪽　')+(dest.open?'입이 열렸습니다':dest.warn?'곧 열립니다!':'입을 닫았습니다'):''
  if(state==='head'){
-   const remaining=protectedHead(target)?1.65-st:min(1.65-st,(2.35-(t*rate+target.offset)%3.2)/rate)
+   const remaining=protectedHead(target)?hold-st:min(hold-st,(2.35-(t*rate+target.offset)%3.2)/rate)
    mood+=(dest?'　·　':'')+'발밑 '+max(0,remaining).toFixed(1)+'초'
  }
  if(jump()){
@@ -2876,11 +3229,11 @@ function crocs(dt,dx){
    },spot.y+.5)
  }
 }
-// The contact beat is shared by both actors, the camera and the sound mix.
-// Stage 20 uses the same timing but the poachers have a different rig.
+// The dodge rhythm is shared, but only poachers take damage and trigger hit effects.
 let bout
 function beginBout(){
  bout={side:L===17?-1:1,dodged:false,perfect:false,buffer:0,
+   care:L!==19,relief:-3,alarm:-3,shield:false,
    pending:0,stop:0,impact:-3,damage:-3,miss:-3,chain:0,near:0}
 }
 function fightSound(power,hurt=false){
@@ -2899,8 +3252,107 @@ function roar(side){
  note(173,62,.22,.51,.14,'triangle')
  noise(582,.74,.39,.12,3.8,side*.37)
 }
+// Tom steadies one arm, takes the loose end, then lets the animal withdraw.
+// Freeze obstacle time during the action. No hit stop, punches or recoil.
+function tend(o,dt){
+ const q=bout,side=q.side,j=side>0?1:0,knot=o.bindings[j]
+ q.pending=max(0,q.pending-dt)
+ const elapsed=q.duration-q.pending
+ const reach=ease(elapsed/.33),trust=o.freed===1?ease((elapsed-.64)/.36):0
+ const release=ease((elapsed-.39)/.39),relax=ease(q.pending/.31)
+ q.hand=reach*relax
+ q.trust=trust*relax
+ o.pose(t,0,0,side,0,0)
+ const {arms,skull,eyes,jaw,torso}=o.joints
+ const {shoulder,elbow,hand}=arms[j]
+ torso.rotation.x+=.11*reach
+ shoulder.rotation.set(-1.16-.18*q.hand,-.41*side,.05*side,'YXZ')
+ elbow.rotation.x=-.41-.43*q.trust
+ hand.rotation.x=-.19-.77*q.trust
+ skull.rotation.x=.13*reach+.25*sin(PI*trust)
+ jaw.rotation.x=-.15
+ for(const eye of eyes)eye.scale.y*=1-.88*sin(PI*trust)
+ if(L===15){
+   knot.position.y=-.52-release*.77
+   knot.scale.setScalar((1+.32*release)*(1-ease((release-.72)/.28)))
+ }else{
+   knot.position.z=.59*release
+   knot.position.x=side*.34*release
+   knot.scale.setScalar(1-ease((release-.57)/.43))
+ }
+ if(elapsed>=.5&&knot.visible){
+   // A short plucked chord marks the cord slipping or the dart sliding free.
+   if(elapsed-dt<.5){
+     note(587,587,.11,.27,0,'triangle');note(880,880,.085,.48,.12)
+   }
+   if(release>=1)knot.visible=false
+ }
+ hint=trust?'가만히 손을 맞댑니다':L===15?'매듭을 천천히 풀고 있어요':'마취침을 조심히 뽑고 있어요'
+ if(q.pending)return
+ knot.visible=false
+ o.freed++
+ q.relief=t;q.side*=-1;q.dodged=q.perfect=false
+ timer=guard=q.buffer=0
+ if(o.freed<2){hint='반대쪽 팔을 살피세요';return}
+ leavePath(o)
+ for(const [i,f] of [392,494,587].entries())note(f,f,.094,.41,i*.147)
+ msg(objects[idx]?'한 마리 더 있어요. 붉은 깃을 찾아보세요.':meeting?'어미가 숲길 왼쪽에서 기다립니다.':'무리가 안심하고 길을 비켜 줍니다.',1.7)
+}
+function leavePath(o){
+ o.fled=t;o.exitX=o.position.x;o.exitZ=o.position.z
+ o.exitSide=x>0?-1:1
+ idx++
+}
+// The snare-free mother takes a club from the leader. Her intervention
+// protects against one missed dodge, even without the optional bond.
+function familyGuard(){
+ const q=bout,m=q.mother,boss=objects[2]
+ if(boss.hp===2&&q.arrival===undefined){
+   q.arrival=t;q.shield=active()&&!(bonds.spent&chapterBit());q.flank=x<0?1:-1
+   msg(q.shield?'다래의 어미가 한 번 막아 줍니다!':'다래의 어미가 몽둥이를 빼앗습니다!',2.2)
+   note(294,392,.17,.28);note(440,587,.14,.38,.17)
+ }
+ if(q.arrival===undefined)return
+ if(!active())q.shield=false
+ const age=t-q.arrival,run=ease(age/.72),side=q.flank
+ const block=1-ease((t-(q.protectedAt??-3))/.72)
+ const back=ease((age-.92)/.8)
+ const exit=ease((t-(boss.fled??t))/1.15)
+ m.visible=exit<1
+ pos(m,x+side*(5.1-3.38*run+1.41*back-1.36*block+exit*2),0,s+1.68+back*.34-block*.44+exit*4)
+ m.rotation.y=-side*(1.5-.95*back+.24*block)
+ m.pose(t,0,1-run+exit,side,0,0)
+ const arm=m.joints.arms[side>0?1:0]
+ arm.shoulder.rotation.x-=1.26*max(run-back,block)
+ if(run===1)boss.clubs[side>0?0:1].visible=false
+}
+function reuniteApes(dir){
+ const m=bout.mother,arrive=ease((st-.34)/1.55),embrace=ease((st-1.74)/.73)
+ m.visible=true;m.scale.setScalar(.86)
+ pos(m,dir*(4.76-3.12*arrive),0,end+2.11)
+ m.rotation.y=-dir*(1.3-.98*arrive)
+ m.pose(t,0,1-arrive,dir,0,0)
+ const {torso,skull,arms,eyes}=m.joints
+ torso.position.y-=.23*embrace
+ torso.rotation.x+=.37*embrace
+ skull.rotation.x=.42*embrace
+ for(const eye of eyes)eye.scale.y*=1-.85*embrace
+ for(const [i,{shoulder,elbow}] of arms.entries()){
+   shoulder.rotation.x-=.29*embrace
+   shoulder.rotation.y=-(i?1:-1)*.82*embrace
+   elbow.rotation.x-=.88*embrace
+ }
+ // Nuzzle, then turn back towards Tom for the cub's signature wave.
+ const wave=ease((st-2.08)/.8)
+ captive.rotation.y+=dir*(1.19*embrace-1.74*wave)
+ captive.position.z+=.078*wave
+ skull.rotation.x-=.21*wave
+ skull.rotation.z+=dir*.12*wave
+ $('prompt').textContent=st<1.7?'다래가 어미를 발견했어요!':'다래가 어미 품에 안겼습니다.'
+}
 function fight(dt){
  const q=bout,enemy=objects[idx]
+ if(q.mother)familyGuard()
  for(const o of objects){
    if(o.fled!==undefined){
      const u=(t-o.fled)/1.16
@@ -2908,7 +3360,7 @@ function fight(dt){
      o.position.z=o.exitZ-ease(u)*3.4
      o.rotation.y=(L===19?PI:0)+o.exitSide*2.39*ease((u-.14)/.44)
      o.visible=u<1
-     o.pose?.(t,0,1,q.side,1-ease(u/.36),1)
+     o.pose?.(t,0,1,q.side,0,0)
    }else if(o!==enemy)o.pose?.(t,0,0,1,0,0)
  }
  if(!enemy){lock=max(0,lock-dt);hint='길이 열렸습니다　·　우리로 이동하세요';return}
@@ -2920,8 +3372,9 @@ function fight(dt){
  lock=max(0,lock-dt);guard=max(0,guard-dt)
  if(approach){
    enemy.position.z+=dt*2.94
-   hint=L===19?'다가오는 밀렵꾼을 기다리세요':'어깨가 올라가는 쪽을 살피세요'
+   hint=L===19?'다가오는 밀렵꾼을 기다리세요':L===15?'팔을 피한 뒤 올가미를 풀어 주세요':'팔을 피한 뒤 붉은 마취침을 뽑아 주세요'
  }else if(q.pending>0){
+   if(q.care){tend(enemy,dt);return}
    q.pending=max(0,q.pending-dt)
    hint='반격 중'
    if(!q.pending){
@@ -2936,10 +3389,8 @@ function fight(dt){
      timer=guard=q.buffer=0;q.dodged=false
      q.side*=-1
      if(out){
-       enemy.fled=t;enemy.exitX=enemy.position.x;enemy.exitZ=enemy.position.z
-       enemy.exitSide=x>0?-1:1
-       idx++
-       if(!objects[idx])msg(L===19?'밀렵꾼들이 달아났습니다!':'오랑우탄이 길을 열어 줍니다!')
+       leavePath(enemy)
+       if(!objects[idx])msg('밀렵꾼들이 달아났습니다!')
      }
    }
  }else{
@@ -2959,27 +3410,43 @@ function fight(dt){
    }
    if(before<1.78&&timer>=1.78){
      if(!q.dodged){
-       life--;q.chain=0;q.damage=t;q.stop=calm?0:.049
-       q.fx.emit(t,x,1.51,s+.12,-q.side,.78,true)
-       fightSound(.86,true)
-       if(!life){fail(L===19?'밀렵꾼에게 붙잡혔습니다.':'오랑우탄의 공격에 쓰러졌습니다.','hit');return}
+       if(q.care){
+         life--;q.alarm=t;guard=.35
+         if(!life){fail('무리가 놀라 숲길에서 물러났습니다.','retreat');return}
+       }else if(q.shield){
+         q.shield=false;q.protectedAt=t
+         bonds.spent|=chapterBit();commit();bondStatus()
+         msg('어미가 앞을 막아 줬어요!',1.4)
+         note(587,784,.15,.38)
+       }else{
+         life--;q.chain=0;q.damage=t;q.stop=calm?0:.049
+         q.fx.emit(t,x,1.51,s+.12,-q.side,.78,true)
+         fightSound(.86,true)
+         if(!life){fail('밀렵꾼에게 붙잡혔습니다.','hit');return}
+       }
      }else{
        q.miss=t
        note(220,q.perfect?872:475,.13,.16)
      }
    }
    q.buffer=max(0,q.buffer-dt)
-   if(hit('KeyJ')&&q.dodged&&timer>=1.63&&before<2.73)q.buffer=.17
+   if((hit('KeyJ')||q.care&&key('KeyJ'))&&q.dodged&&timer>=1.63&&before<2.73)q.buffer=.17
    if(timer>=1.78&&q.buffer>0&&q.dodged){
-     lock=.37;q.pending=.105;q.buffer=guard=0
+     q.buffer=guard=0
+     if(q.care){
+       q.pending=q.duration=enemy.freed?1.52:.91
+       tend(enemy,0);return
+     }
+     lock=.37;q.pending=.105
      noise(1103,.47,.111,0,.59,q.side*.29)
    }
-   if(timer>2.8){timer=guard=q.buffer=0;q.dodged=q.perfect=false;q.chain=0;q.side*=-1}
+   if(timer>2.8){timer=guard=q.buffer=0;q.dodged=q.perfect=false;q.chain=0;if(!q.care)q.side*=-1}
    hint=timer<1.02?'팔이 올라오면 회피 준비':timer<1.78?(q.dodged?'회피 중':'Space　지금 회피!'):
+     q.care?(!q.dodged?'물러서서 다음 기회를 기다리세요':L===15?'J　지금 올가미 풀기':'J　지금 마취침 뽑기'):
      !q.dodged?'다음 공격에 대비하세요':timer<2.73?(q.perfect?'J　완벽 회피 · 반격!':'J　지금 반격!'):'다음 공격에 대비하세요'
  }
  const since=t-(enemy.kicked??-2),kick=1-ease(since/.39)
- if(enemy.hp>0){
+ if(q.care||enemy.hp>0){
    if(kick)enemy.position.z-=dt*4.2*kick
    if(enemy.pose)enemy.pose(t,timer,approach?1:0,kick?enemy.lastSide:q.side,kick,0)
    else{
@@ -3108,6 +3575,8 @@ function brace(){
 function crosswind(time){
  return 4.5*sin(time*1.8)
 }
+const gripLimit=()=>(L===3?2.3:1.65)+(difficulty==='explore'?1:0)
+const breathLimit=()=>difficulty==='explore'?6:4
 function cliff(dt){
  const danger=objects[0],shift=L===13||L===27
  if(danger){
@@ -3177,7 +3646,7 @@ function cliff(dt){
  chips(x,.098,s,13)
  leap(x,dst,duration,gravity*duration*duration/8,()=>{
    if(good){
-     change('hang');timer=L===3?2.3:1.65
+     change('hang');timer=gripLimit()
      chips(x,-.42,end-.78,34);note(270,120);rumblePad()
    }else{
      if(collision){x+=Math.sign(cos(t*1.8))*.39;noise(125,.83,.39)}
@@ -3198,7 +3667,16 @@ function guidance(){
  $('gauge').hidden=true
  if(bout&&mode==='play'&&objects[idx]){
    const q=bout,counter=timer>=1.78&&q.dodged
-   const meter='♥ '.repeat(life)+'  '+(idx+1)+' / '+goal+'  '+'◆'.repeat(objects[idx].hp)
+   const health='♥ '.repeat(life)+'  '
+   if(q.care){
+     const task=L===15?'올가미 ':'마취침 ',n=idx*2+objects[idx].freed
+     const label=health+task+n+' / '+(2*goal)
+     const cue=t-q.alarm<.72?'놀람':t-q.relief<.62?'안심':q.dodged?'회피':''
+     if(q.pending)gauge(label+'　진정 중',1-q.pending/q.duration,0,1,true)
+     else gauge(label+'　'+cue,timer/2.8,(counter?1.78:1.02)/2.8,(counter?2.73:1.78)/2.8,counter?timer<2.73:timer>=1.02&&timer<1.78)
+     return
+   }
+   const meter=health+(idx+1)+' / '+goal+'  '+'◆'.repeat(objects[idx].hp)+(q.shield?'　보호':'')
    const result=t-q.damage<.51?'피격':t-q.impact<.62?(q.chain>1?q.chain+'연속 반격':'명중'):q.dodged?(q.perfect?'완벽 회피':'회피'):''
    const open=counter?1.78:1.02,close=counter?2.73:1.78
    gauge(meter+'　'+result,timer/2.8,open/2.8,close/2.8,timer>=open&&timer<close)
@@ -3210,16 +3688,16 @@ function guidance(){
    return
  }
  if(type==='swim'&&mode==='play'&&s>4&&s<end){
-   const oxygen=clamp(1-timer/4,0,1)
-   gauge((lock?'충전 완료  ':'남은 숨  ')+(oxygen*4).toFixed(1)+'초',oxygen,0,oxygen,oxygen>.3)
+   const oxygen=clamp(1-timer/breathLimit(),0,1)
+   gauge((lock?'충전 완료  ':'남은 숨  ')+(oxygen*breathLimit()).toFixed(1)+'초',oxygen,0,oxygen,oxygen>.3)
    return
  }
  if((L>4&&type!=='cliff')||s>=end||mode!=='play')return
  if(L===0&&state==='walk'&&s>3.1){
    const next=hurdles.find(z=>z>s)
    if(travel){
-     const ahead=key('KeyW')?1:key('KeyS')?-1:0
-     const predicted=s+ahead*travel*(key('ShiftLeft')?7.4:4.18)/(key('KeyA')||key('KeyD')?Math.SQRT2:1)
+     const ahead=moveStick('z')
+     const predicted=s+ahead*travel*(key('ShiftLeft')?7.4:4.18)/(thumbStick.pointer===null&&(key('KeyA')||key('KeyD'))?Math.SQRT2:1)
      const clear=!hurdles.some(z=>abs(z-predicted)<.38)&&abs(x)<=.63
      gauge(clear?'착지 예상 지점 안전':'착지 위치 조정',1-travel/.8,0,1,clear)
    }else if(next){
@@ -3239,7 +3717,7 @@ function guidance(){
    if(run<4)gauge('도움닫기　'+min(4,run).toFixed(1)+' / 4 m'+path,run/4,.88,1)
    else gauge(abs(x)>=1.72?'중앙으로 이동':'금빛 구간에서 도약'+path,(s+2)/6.16,4.82/6.16,1,s>=2.82&&abs(x)<1.72&&!danger?.blocked)
  }else if(type==='cliff'&&state==='hang'){
-   const gripTime=L===3?2.3:1.65
+   const gripTime=gripLimit()
    gauge('남은 악력　'+max(0,timer).toFixed(1)+'초',timer/gripTime,0,clamp(timer/gripTime,0,1),timer>.8)
  }else if(L===4&&timer&&s>4){
    const i=floorIdx(s),remain=1.375+i*.47-timer
@@ -3281,7 +3759,7 @@ function breathe(dt){
    ring.scale.setScalar(ready?1.055+.026*sin(t*8):1)
  }
  hint=lock>0?'숨 충전 완료　·　앞으로 이동':air?'E　지금 숨 쉬기!':'황금 원을 향해 E 를 누른 채 이동'
- if(timer>=4)fail('숨이 다했습니다. 황금 원에 다가갈 때부터 E를 누르고 계세요.','wet')
+ if(timer>=breathLimit())fail('숨이 다했습니다. 황금 원에 다가갈 때부터 E를 누르고 계세요.','wet')
 }
 const matAir=new T.MeshBasicMaterial({color:0x50ffcf})
 
@@ -3388,6 +3866,12 @@ function impact(x,s,strength=1){
  splash()
 }
 function step(dt){
+ if(journey&&mode==='play')journey.time+=dt/pace()
+ if(trek){stepTrek(dt);return}
+ if(mode==='play'&&field?.waitingForInput){
+   if(!keys.size&&!fingersDown.size&&!edge.size&&!thumbStick.x&&!thumbStick.z)return
+   field.waitingForInput=false;flash=0
+ }
  if(aid&&mode==='play'){advanceAid(dt);return}
  if(mode==='play'&&hit('KeyQ'))useHeart()
  if(magic&&mode==='play'&&!calm&&magic.age<.19)dt*=.57
@@ -3401,14 +3885,14 @@ function step(dt){
  if(mode==='death'){dying(dt);return}
  if(mode==='rescue'){success(dt);return}
  if(mode==='play')clock+=dt
- let dx=+key('KeyD')-key('KeyA'),dz=+key('KeyW')-key('KeyS'),speed=key('ShiftLeft')?7.4:4.18
+ let dx=moveStick('x'),dz=moveStick('z'),speed=key('ShiftLeft')?7.4:4.18
  hint='';mood=''
  if(magic){heartCourse(dt);return}
  if(state==='hop')airborne()
  if(aid||mode!=='play')return
  let moving=false
- if(state==='walk'&&!(type==='raft'&&sub===1)&&!(type==='bounce'&&idx>0&&s<end)){
- let dd=dt*speed/(dx&&dz?1.414:1);if(type==='swim'&&s>4&&s<end)dd*=.54
+ if(state==='walk'&&!(bout?.care&&bout.pending)&&!(type==='raft'&&sub===1)&&!(type==='bounce'&&idx>0&&s<end)){
+ let dd=dt*speed/(thumbStick.pointer===null&&dx&&dz?1.414:1);if(type==='swim'&&s>4&&s<end)dd*=.54
  x=clamp(x+dx*dd*(type==='log'&&s>4&&s<end?.3:1),-4.35,4.35)
  let before=s;s=clamp(s+dz*dd,-6.3,end+3)
  if(before>=end)s=max(end,s)
@@ -3421,7 +3905,7 @@ function step(dt){
    if(dz>0&&key('ShiftLeft'))run+=touchRun?s-before:dd
    else if(!hit('touchLaunch'))run=0
  }
- if(touchRun&&s>=end)setTouchRun(false)
+ if(touchRun&&type!=='trek'&&s>=end)setTouchRun(false)
  if(before<end){
  if(['rope','croc','bounce','raft'].includes(type))s=min(s,3.8)
  if(type==='cliff'&&s>4.16&&!jump()){fail('절벽 끝에서 발을 헛디뎠습니다.');return}
@@ -3431,7 +3915,7 @@ function step(dt){
  if(type==='fight'&&objects[idx])s=min(s,6.9)
  }
  moving=!!(dz||dx);y=0
- if(moving&&!travel){let old=anim;anim+=dt*speed*2.3;if(Math.floor(old/PI)!==Math.floor(anim/PI))noise(type==="swim"?680:320,.23,.15,0,1,cos(anim)*.32)}
+ if(moving&&!travel){let old=anim;anim+=dt*speed*2.3*(thumbStick.pointer===null?1:Math.hypot(dx,dz));if(Math.floor(old/PI)!==Math.floor(anim/PI))noise(type==="swim"?680:320,.23,.15,0,1,cos(anim)*.32)}
  if(type==='log'){
  // Keep forward and sideways control in flight. Only the landing tests balance.
  if(!travel && (jumpBuffer>0 || jump() || (act() && !nearCage())))takeOff()
@@ -3461,6 +3945,7 @@ function step(dt){
  hint=near?'E　'+(L===29&&phase<3?'다음 관문으로':levels[L][1]+' 구출'):'황금 표식의 우리로 이동하세요'
  if(near&&act()){openCage();return}
  }
+ touchLayout()
  let shown=say(hint);if($('prompt').textContent!==shown)$('prompt').textContent=shown
  // Timing cues ("지금 …!") flash and, on phones, buzz once.
  let now=/지금|!$/.test(hint);if(now&&!urgent)rumblePad()
@@ -3536,7 +4021,15 @@ function animateExplorer(dt,time){
      bend+=(kneeAngle-bend)*walkWeight*.91
    }
    if(balance){reach=-.14-k*.23;spread=1.32+.24*a*sin(time*3);flex=.29}
-   if((fight||hit)&&mode==='play'){
+   if(fight&&bout.care&&mode==='play'){
+     const offer=bout.pending?bout.hand:0,trust=bout.pending?bout.trust:0
+     const near=a===bout.side
+     reach=.33+offer*(near?.93:.61)+trust*.13
+     flex=.86-offer*(near?.45:.21)+trust*.54
+     spread=.41-offer*(near?.18:.54)
+     h.palms[j].rotation.y=a*(1.16+.37*offer)
+     thigh+=.13+j*.15;bend+=.26+j*.12
+   }else if((fight||hit)&&mode==='play'){
      const active=a===(bout.pending?bout.side:-bout.side)
      reach=.36+hit*(active?1.21:-.54)+hurt*.24
      flex=1.91-hit*(active?1.86:.22)-hurt*.84;spread=.21+hurt*.37
@@ -3605,7 +4098,8 @@ function rideVine(){
  hero.position.add(hero.gripOffset)
 }
 function render(dt){
- bout?.fx.update(t)
+ if(trek){renderTrek(dt);return}
+ bout?.fx?.update(t)
  forest.bursts?.update(t)
  forest.flow?.upload()
  pos(hero,x,y,s)
@@ -3615,6 +4109,16 @@ function render(dt){
      // Plant the lower foot, including during the weight transfer of a dodge.
      const ground=min(...hero.feet.map(foot=>foot.localToWorld(palm.set(0,-.092,-.06)).y))
      hero.body.position.y+=.035-ground
+   }
+   if(bout.care&&bout.pending&&!magic){
+     // Align the selected joint in world space as Tom shifts weight.
+     const animal=objects[idx],j=bout.side>0?1:0
+     const {arms,torso}=animal.joints
+     const point=hero.bends[2*j].localToWorld(palm.set(0,-.392,0))
+     torso.position.x=torso.position.z=0
+     const target=arms[j].elbow.localToWorld(frameAim.set(0,-.52-.21*bout.trust,.24))
+     torso.position.x=clamp(point.x-target.x,-.43,.43)*bout.hand
+     torso.position.z=clamp(point.z-target.z,-.44,.44)*bout.hand
    }
    if(bout.anchor){
      const fist=hero.bends[bout.side<0?2:0]
@@ -3628,7 +4132,7 @@ function render(dt){
    if(cache&&!cache.claimed)cache.pose(t)
    if(magic)magic.show(magic.age,x,y,s,magic.start)
    const h=$('heart')
-   if(h.hidden!==(s>=end)||h.disabled!==!!(magic||aid)||$('heartKey').textContent!==(padActive?'LB':touch?'사용':keyLabel(bindings[actions.indexOf('KeyQ')])))heartHUD()
+   if(h.hidden!==(difficulty==='survival'||s>=end)||h.disabled!==!!(magic||aid)||$('heartKey').textContent!==(padActive?'LB':touch?'사용':keyLabel(bindings[actions.indexOf('KeyQ')])))heartHUD()
    if(magic&&field.beacon)field.beacon.visible=false
  }
  if(hero.charm)hero.charm.rotation.z=.17+.43*sin(anim+.3)*hero.speed+.09*sin(t*3.4)
@@ -3685,7 +4189,7 @@ function render(dt){
  const wetTarget=movingWater||state==='wet'?1:forest.rainRate*.48
  hero.wet+=(wetTarget-hero.wet)*(1-Math.exp(-dt*(wetTarget>hero.wet?6:.21)))
  forest.optics.uniforms.damp.value=hero.wet
- const grip=(state==='hang'||state==='swing'||bout&&mode==='play')?1:mode==='rescue'?(L===4?.41*ease((st-2.76)/.18):.08):.57
+ const grip=(state==='hang'||state==='swing'||bout&&!bout.care&&mode==='play')?1:bout?.care&&mode==='play'?.05:mode==='rescue'?(L===4?.41*ease((st-2.76)/.18):.08):.57
  const speed=hero.speed
  hero.finish(t,grip,mode==='rescue'?.74:0,max(speed,grip===1?.87:0),min(1,speed*.78+(state==='swing'?.72:0)+(hero.air?.32:0)+.09))
  const supported=magic&&state==='walk'&&type!=='swim'
@@ -3746,7 +4250,7 @@ function render(dt){
    cy+=u*2.6;cz-=u*.9;lookS-=u*.84;lookY-=u*1.23
  }
  if(bout&&mode==='play'){
-   const q=bout,u=objects[idx]?q.near:1-ease((t-q.impact)/.84)
+   const q=bout,u=objects[idx]?q.near:1-ease((t-max(q.impact,q.relief))/.84)
    const shake=calm?0:1-ease((t-max(q.impact,q.damage))/.25)
    const punch=calm?0:1-ease((t-q.impact)/.4)
    const dir=-clamp((x-1.7)/1.55,-1,1)
@@ -3766,6 +4270,14 @@ function render(dt){
    const close=1-ease((s-.15)/3.3)
    side+=(.74-side)*close;cy+=(1.9-cy)*close;cz+=(3.83-cz)*close
    lookY+=(1.04-lookY)*close;lookS+=(s+1.27-lookS)*close
+ }
+ // Pull up and back on narrow screens. Keep the crossing centered so the
+ // opposite bank and both paths stay in frame above the player's thumbs.
+ if(cam.aspect<1&&!bout&&mode==='play'){
+   const u=ease((1-cam.aspect)/.56)
+   side*=1-.74*u
+   cz+=u*(top||over?2.6:1.9)
+   cy+=u*(top||over?2:state==='hang'?.48:1.31)
  }
  let targetPos=frameEye.set(x*.73+side,cy+h,-s+cz)
  if(bout){
@@ -3814,7 +4326,7 @@ function loop(now){
  if(mode==='intro'||mode==='epilogue'){if(!document.hidden)direct(dt);requestAnimationFrame(loop);return}
  if(mode==='menu')fireflies(now*.001)
  if(['play','rescue','death'].includes(mode)){
-   const d=dt*(easy?.8:1),count=max(1,Math.ceil(d*120-1e-6))
+   const d=dt*(mode==='play'?pace():1),count=max(1,Math.ceil(d*120-1e-6))
    // Consume a press exactly once while integrating slow frames in small steps.
    for(let i=0;i<count;i++){
      const before=mode
@@ -3825,6 +4337,239 @@ function loop(now){
  }
  requestAnimationFrame(loop)
 }
+// Each expedition holds the current section, total play time and a separate
+// obstacle clock. V10 records and speed stars still compare like for like.
+let journey=null,trek=null,afterIntro=-1,notebook
+function journalUI(){
+ return notebook??=fieldJournal({document,store,modal,dismiss,menu})
+}
+function openJournal(back){journalUI().open(back)}
+function recordEvent(event,reason=''){
+ if(!journey||practice)return
+ const j=journey
+ if(j.finished&&event!=='start')return
+ const area=j.legs[j.i]
+ journalUI().log(event,{stage:j.n+1,area:area?.name||levels[j.n][0]+(j.n===29?' '+(area+1)+'관문':''),
+   difficulty,device:padActive?'gamepad':touch?'touch':'keyboard',seconds:j.time,reason,practice})
+ j.finished=['clear','fail','exit'].includes(event)
+}
+function campaign(n){
+ if(cinema&&(n%5===0||n===29)){
+   enterStage(n)
+   if(mode==='intro')afterIntro=n
+ }else launch(n)
+}
+function launch(n,first=0){
+ recordEvent('exit','단계 다시 시작')
+ journey={n,legs:routes[n],i:first,time:0,elapsed:0}
+ clock=0
+ recordEvent('start')
+ loadArea()
+}
+function loadArea(){
+ const j=journey,leg=j.legs[j.i]
+ recordEvent('enter')
+ if(typeof leg==='number'){
+   start(j.n,leg,true)
+   if(mode==='play')clock=j.elapsed
+ }else enterTrek(leg)
+}
+function nextArea(){
+ journey.elapsed=clock
+ journey.i++
+ loadArea()
+}
+function enterTrek(leg){
+ if(!setupRenderer())return
+ clearPlayInput();disposeScene()
+ L=journey.n;phase=0;end=leg.length
+ const reunion=leg.kind==='epilogue'
+ if(!reunion)beginAttempt(L)
+ samples=elapsed=pulseAt=pulseIndex=0;nextStorm=1.64;bolt=-10;rumble=-1
+ type='trek';state='walk';hint=mood=''
+ t=st=anim=x=y=v=vy=run=flash=lock=travel=guard=timer=idx=0;s=1
+ const p={x:0,y:0,s:1,yaw:0,moving:false,air:false,progress:0,hint:'',status:''}
+ const tr=trek={leg,p,ready:false,hearts:difficulty==='survival'?1:difficulty==='explore'?5:3,rest:0}
+ landscape()
+ hero=explorer()
+ if(friends[bonds.charm]&&stars[bonds.charm])charm(hero,bonds.charm)
+ shadow=groundShadow(world,0,1,1.44,.87)
+ const done=()=>{if(trek===tr&&!tr.rest)tr.ready=true}
+ function hurt(reason,restore){
+   if(trek!==tr||tr.ready||tr.rest)return
+   if(tr.shield>0){restore?.();return}
+   --tr.hearts
+   tr.reason=reason;tr.restore=restore;tr.rest=.84
+   clearPlayInput()
+   noise(430,.4,.34);note(238,76,.22,.52);rumblePad()
+   msg(reason,.85)
+ }
+ const make=leg.kind==='ascent'?ascent:leg.kind==='pursuit'?pursuit:reunion?epilogue:expedition
+ const kit={T,world,hero,group,mesh,box,oval,stick,batch,garbage,glimmer,gem,cone,tube,note,noise,msg,groundShadow,beast,human,voice,croc,
+   level:L+1,difficulty,seed:73+L*113+journey.i*17,variant:leg.variant??0,calm,length:end,done,hurt,p,section:leg,terrain:forest.trail}
+ tr.action=make(kit)
+ mode='play';dismiss();$('menu').hidden=true
+ $('hud').hidden=$('pause').hidden=false
+ $('gauge').hidden=$('heart').hidden=$('jumpNow').hidden=$('toast').hidden=true
+ $('prompt').hidden=false;$('prompt').classList.remove('now');$('meter').textContent=''
+ $('hud').setAttribute('data-course','trek')
+ const bars=journey.legs.map((_,i)=>'<i class="'+(i<=journey.i?'lit':'')+'"></i>').join('')
+ $('level').innerHTML='<b>'+(practice?'연습　':'')+(reunion?'EPILOGUE':'STAGE '+num(L+1)+'　 /　 '+(journey.i+1)+' of '+journey.legs.length)+'</b><div id="bars">'+bars+'</div><strong>'+leg.name+'</strong><small id="trailStatus"></small><div id="bond" hidden></div>'
+ pads.E='사용';pads.Space='점프'
+ touchLayout(leg.team?'partner':'trek');focusGame();heartHUD()
+ stepTrek(0);renderTrek(1)
+}
+function stepTrek(dt){
+ const tr=trek,p=tr.p
+ t+=dt;st+=dt;flash-=dt
+ if(mode==='rescue'){
+   if(st>2.24)stageEnd()
+   return
+ }
+ if(flash<0)$('toast').hidden=true
+ tr.shield=max(0,(tr.shield||0)-dt)
+ if(tr.rest>0){
+   tr.rest=max(0,tr.rest-dt)
+   if(tr.rest)return
+   if(!tr.hearts){
+     resetMsg=tr.reason
+     if(practice){drillResult(false);return}
+     recordEvent('fail',resetMsg)
+     const retry=recordDefeat(),nearby=difficulty==='explore'
+     mode='retry'
+     modal('STAGE '+num(L+1)+'　/　'+modeLabel(),'구조 실패','<p>'+resetMsg+(friendGift?'<br>◆ 친구가 정글의 심장을 선물했어요.':'')+'<br>'+(nearby?tr.leg.name+'에서 이어갑니다.':num(retry+1)+'단계부터 다시 도전합니다.')+'</p>',[
+       ['다시 도전',()=>prepareStage(()=>{
+         if(!nearby)return launch(retry)
+         journey.time=0;recordEvent('start');tr.hearts=5;tr.shield=1.5;tr.restore?.();dismiss();mode='play';clearPlayInput();focusGame()
+       })],['단계 연습',()=>prepareStage(()=>startDrill(L,true))],['메인 화면',menu]])
+     return
+   }
+   tr.shield=1.25;tr.restore?.()
+ }
+ if(hit('KeyQ'))useHeart()
+ if(tr.help){
+   const u=clamp((t-tr.release)/1.33,0,1)
+   tr.help.rotation.y=u*PI*2
+   tr.help.position.y=p.y+u*1.86
+   tr.help.scale.setScalar(.1+sin(PI*u)*1.45)
+   if(u<1)return
+   tr.ready=true
+ }
+ const dx=moveStick('x'),dz=moveStick('z'),d=max(1,Math.hypot(dx,dz))
+ if(!tr.ready)tr.action.step(dt,{dx:dx/d,dz:dz/d,sprint:key('ShiftLeft'),jump:jump(),act:act(),hold:key('KeyE'),call:hit('KeyJ')})
+ if(tr.ready){
+   clearPlayInput();if(journey.i+1<journey.legs.length)chord()
+   if(tr.leg.kind==='epilogue'){endingCard();return}
+   if(practice&&drillArea>=0){drillResult(true);return}
+   if(journey.i+1<journey.legs.length){nextArea();return}
+   clock=journey.elapsed
+   p.moving=false;hero.moving=false
+   win();return
+ }
+ x=p.x;y=p.y;s=p.s;travel=p.air?.4:0
+ hero.moving=p.moving
+ if(p.moving)anim+=dt*(key('ShiftLeft')?13:9)
+}
+function renderTrek(dt){
+ const tr=trek,p=tr.p
+ pos(hero,p.x,p.y,p.s)
+ animateExplorer(dt,t);hero.rotation.y=p.yaw
+ tr.action.pose?.(hero,dt)
+ hero.finish(t,p.air?.7:.12,tr.leg.kind==='epilogue'?.64:.05,hero.speed,hero.speed*.8)
+ shadow.visible=p.shadow!==false&&!p.air&&p.y<.55;pos(shadow,p.x,.092,p.s)
+ tr.action.view(cam,dt)
+ weather(t);forest.clock.value=t;mist.position.y=sin(t)*.34
+ forest.optics.draw(renderer,cam,water,0,clamp(p.progress,0,1))
+ const state=tr.leg.kind==='epilogue'?'':'♥ '.repeat(tr.hearts)+'　'
+ const label=state+(p.status||Math.round(p.progress*100)+'%')
+ if($('trailStatus').textContent!==label)$('trailStatus').textContent=label
+ if(mode==='rescue')return
+ const prompt=say(touch&&!padActive&&!base.hidden?p.hint.replace('W A S D　이동','조이스틱으로 이동'):p.hint||'W　앞으로 이동')
+ if($('prompt').textContent!==prompt)$('prompt').textContent=prompt
+}
+
+
+// Read-only itinerary. Browsing another chapter must not move the checkpoint,
+// enter practice, change the active controls or consume a companion rescue.
+// Read-only itinerary. Browsing another chapter must not move the checkpoint,
+// enter practice, change the active controls or consume a companion rescue.
+function routeMap(ch=chapter(),back=mode==='pause'?pause:chapterList,selected,focus){
+ const paused=mode==='pause',home=paused?L:current
+ const first=ch*5,n=selected??(Math.floor(home/5)===ch?home:first)
+ const route=routes[n],here=home===n
+ const [name,target,type]=levels[n]
+ const gateNames=['덩굴','악어','절벽','메아리']
+ const obstacles={log:'통나무 넘기',rope:'덩굴 건너기',weight:'저울 맞추기',cliff:'절벽 도약',run:'질주',
+   swim:'잠수',croc:'악어 건너기',stealth:'잠입',echo:'메아리 따라 하기',bounce:'가지 도약',raft:'뗏목 조종',
+   fight:n===15?'어미의 올가미 풀기':n===17?'마취침 뽑기':'밀렵꾼과 대결'}
+ const core=route.indexOf(n===29?phase:0)
+ const epilogue=paused&&trek?.leg?.kind==='epilogue'
+ const at=!here||epilogue?-1:paused?(journey?.i??Math.max(0,core)):complete?-1:0
+ const legName=leg=>typeof leg==='number'?(n===29?gateNames[leg]:obstacles[type]):leg.name
+ const position=epilogue&&here?'에필로그':paused&&at>=0?'현재 '+(at+1)+' / '+route.length+'　·　'+legName(route[at]):target+' 구출　·　'+route.length+'구간'
+ const call=touch&&!padActive?'호출':say('J')
+ const paw='<path d="M5 17c0-2 2-3 3-5 2-3 6-3 8 0 1 2 3 3 3 5s-1 4-4 3l-3-1-3 1c-3 1-4-1-4-3Z"/><ellipse cx="4" cy="10" rx="1.5" ry="2"/><ellipse cx="9" cy="5" rx="1.5" ry="2.4"/><ellipse cx="15" cy="5" rx="1.5" ry="2.4"/><ellipse cx="20" cy="10" rx="1.5" ry="2"/>'
+ const symbols={
+   partner:paw,ascent:'<path d="M2 20 12 3l10 17ZM8 10l3 2 3-2 3 2"/>',
+   survey:'<circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6M8 10h4m-2-2v4"/>',
+   pursuit:'<path d="m5 5 7 7-7 7m8-14 7 7-7 7"/>',
+   gate:'<path d="M5 21V9a7 7 0 1 1 14 0v12H5ZM12 8l3 4-3 4-3-4Z"/>',
+   done:'<path d="m4 12 5 5L20 6"/>'
+ }
+ const svg=k=>'<svg aria-hidden="true" viewBox="0 0 24 24">'+symbols[k]+'</svg>'
+ const allies=[...new Set(route.flatMap(section=>section.team||[]))]
+ const skill=i=>'<div class="trailSkill"><b>'+skills[i][0]+'</b><span>'+skills[i][1]+'</span></div>'
+ const callHint='<div class="trailCall">'+svg('partner')+'<span>동행 구간의 표식에서 <kbd>'+call+'</kbd> 버튼으로 친구를 불러 보세요.</span></div>'
+ function companions(){
+   const ids=[...allies,...Object.keys(skills).map(Number).filter(id=>!allies.includes(id))]
+   const header=allies.length?'<h3>'+num(n+1)+'단계 동행</h3>':''
+   const lines=ids.map((id,i)=>(i===allies.length?'<h3>숲의 친구들</h3>':'')+skill(id)).join('')
+   const close=()=>routeMap(ch,back,n,'trailHelp')
+   modal('COMPANIONS','동행 능력','<div class="trailBook">'+callHint+header+lines+'</div>',[['여정 지도로',close]],close)
+ }
+ const chooser=levels.slice(first,first+5).map(([title],i)=>{
+   const k=first+i
+   return '<button id="trailStage'+i+'" aria-label="'+(k+1)+'단계 '+title+' · 별 '+stars[k]+'개" aria-pressed="'+(n===k)+'"'+
+     (k===home?' aria-current="step"':'')+'>'+num(k+1)+'<small>'+rate(stars[k])+'</small></button>'
+ }).join('')
+ const title='<div class="trailHead"><button id="trailPrev" aria-label="이전 챕터">‹</button><div><small>CH. '+num(ch+1)+'　/　06'+
+   (ch>unlocked?'　·　잠김':'')+'</small><b>'+chapters[ch]+'</b></div><button id="trailNext" aria-label="다음 챕터">›</button></div>'
+ const stage='<div class="trailScene"><svg viewBox="0 0 220 78" aria-hidden="true">'+
+   '<circle cx="162" cy="29" r="18" fill="#ffdf8b"/><path fill="#497762" d="M0 78 61 44 77 45 125 13 144 40 179 32 220 7V78Z"/>'+
+   '<path fill="#204c41" d="M0 78 79 57 107 28 148 59 182 39 220 57V78Z"/>'+
+   '<path fill="#0a3029" d="M27 78 104 63 147 69 184 47 199 46 220 34V78Z"/>'+
+   '<path stroke="#f3dc9d" d="M133 23q4 0 5 3 1-4 5-4m-31-12q3 0 5 3 1-4 5-4"/></svg>'+
+   '<strong>'+name+'</strong><span>'+position+'</span></div>'
+ const timeline=route.map((leg,i)=>{
+   const gate=typeof leg==='number',kind=gate?'gate':leg.kind
+   const prefix=gate?(n===29?(leg+1)+'관문':'관문'):kind==='ascent'?'등반':kind==='survey'?'조사':
+     kind==='pursuit'?['추격','탈출','호위'][leg.variant]:'동행'
+   const label=legName(leg)
+   const done=i<at||(!here||at<0)&&stars[n]>0
+   const tag=i===at?'<em>'+(paused?'현재':'시작')+'</em>':''
+   const team=leg.team?leg.team.map(skill).join(''):''
+   return '<li'+(i===at?' aria-current="step"':done?' class="trailDone"':'')+'><span>'+svg(done?'done':kind)+'</span>'+
+     '<div><b>'+prefix+'</b> '+label+tag+team+'</div></li>'
+ }).join('')
+ const info='<div class="trailMap">'+title+'<nav aria-label="단계 선택">'+chooser+'</nav>'+stage+
+   '<ol aria-label="구간 순서">'+timeline+'</ol>'+(allies.length?callHint:'')+
+   '<div class="trailLinks"><button id="trailHelp">'+svg('partner')+'동행 능력</button>'+
+   (!here?'<button id="trailHome">'+icon('map')+(paused?'현재 위치':'저장 위치')+'</button>':'')+'</div></div>'
+ modal('EXPEDITION','여정 지도',info,[[paused?'일시 정지 메뉴로':'챕터 선택으로',back]],back)
+ for(const [id,d] of [['trailPrev',-1],['trailNext',1]]){
+   const button=$(id)
+   button.disabled=!chapters[ch+d]
+   button.onclick=()=>routeMap(ch+d,back,undefined,chapters[ch+2*d]?id:d<0?'trailNext':'trailPrev')
+ }
+ for(let i=0;i<5;i++){
+   const id='trailStage'+i
+   $(id).onclick=()=>routeMap(ch,back,first+i,id)
+ }
+ $('trailHelp').onclick=companions
+ if(!here)$('trailHome').onclick=()=>routeMap(Math.floor(home/5),back,home,'trailStage'+home%5)
+ if(focus)$(focus).focus?.({preventScroll:true})
+}
+
 function boot(){
  initBook()
  menu();requestAnimationFrame(loop)

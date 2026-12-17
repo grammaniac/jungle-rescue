@@ -22,3 +22,12 @@ jobs:
       - run: node tests/atlas.mjs
       - run: node tests/camp.mjs
       - run: node tests/opening.mjs
+      - run: node tests/modes.mjs
+      - run: node tests/joystick.mjs
+      - run: node tests/peace.mjs
+      - run: node tests/journal.mjs
+      - run: node tests/ascent.mjs
+      - run: node tests/pursuit.mjs
+      - run: node tests/epilogue.mjs
+      - run: node tests/route-map.mjs
+      - run: node tests/expedition.mjs
