@@ -1,0 +1,12 @@
+# Local tools and release builds
+/node_modules/
+/dist/
+/desktop/web/
+/Jungle*.zip
+/Jungle*.html
+__pycache__/
+*.pyc
+.DS_Store
+.env
+.env.*
+!.env.example

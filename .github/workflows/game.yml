@@ -31,3 +31,5 @@ jobs:
       - run: node tests/epilogue.mjs
       - run: node tests/route-map.mjs
       - run: node tests/expedition.mjs
+      - run: python3 scripts/offline.py
+      - run: node tests/offline.mjs

@@ -1,6 +1,8 @@
 # 밀림의 심장 · Heart of the Jungle
 
-[웹에서 게임 시작](https://jungle-heart-rescue.grammaniac875562.chatgpt.site/)
+[웹에서 게임 시작](https://jungle-heart-rescue.grammaniac875562.chatgpt.site/) · [릴리스와 다운로드](https://github.com/grammaniac/jungle-rescue/releases) · [개발 및 협업 가이드](CONTRIBUTING.md)
+
+**공식 개발 브랜치** [`main`](https://github.com/grammaniac/jungle-rescue/tree/main)　·　[버전별 소스](https://github.com/grammaniac/jungle-rescue/tags)　·　[자동 테스트](https://github.com/grammaniac/jungle-rescue/actions/workflows/game.yml?query=branch%3Amain)
 
 Tom이 야생동물 29마리와 Julia를 구하는 3D 어드벤처입니다. 6개 챕터에 5단계씩, 총 30단계입니다. 구조 후 호위나 탈출이 있는 단계는 안전 지점에 도착하면 다음 단계가 저장됩니다.
 
@@ -193,23 +195,25 @@ Windows 10/11 x64 시험판은 압축을 푼 뒤 `Jungle.exe`를 실행합니다
 
 ## 실행과 테스트
 
+- 단일 HTML은 `python3 scripts/offline.py`로 제작하고 `node tests/offline.mjs`로 확인합니다. 이전 버전은 [태그](https://github.com/grammaniac/jungle-rescue/tags)에서, V10의 초기 구상은 [캐릭터 기획안](docs/V10-Characters-KO.md)에서 확인할 수 있습니다.
+
 - 배포 버전은 `scripts/release.mjs`에서 바꾸고 `node scripts/release.mjs`를 실행합니다. 메뉴와 모든 모듈 주소의 일치 여부는 `node scripts/release.mjs --check`로 확인합니다.
 - `node tests/atlas.mjs`는 품질별 텍스처 요청과 4K 로드 실패 시 대체 경로를 검사합니다.
 - 브라우저 검사는 별도로 `npm install --no-save --package-lock=false playwright`, `npx playwright install chromium`으로 준비합니다. 저장소 루트에서 `python3 -m http.server 8080 --bind 127.0.0.1`을 실행한 뒤 다른 터미널에서 `node tests/smoke.mjs`를 실행하세요. 세 품질에서 각각 30단계를 시작하고 오류, 빈 화면, 재질 요청을 검사합니다. 소프트웨어 렌더러에서는 자동 설정이 절전 경로를 사용합니다.
-- 저장소 루트에서 `python3 -m http.server 8000`을 실행하고 http://localhost:8000 에 접속합니다. WebGL 2 지원이 필요합니다. 파일로 직접 여는 경우에는 별도로 배포하는 단일 파일 Jungle.html을 사용합니다.
+- 저장소 루트에서 `python3 -m http.server 8000 --bind 127.0.0.1`을 실행하고 http://localhost:8000 에 접속합니다. WebGL 2 지원이 필요합니다. 파일로 직접 여는 경우에는 별도로 배포하는 단일 파일 Jungle-V15.0.html을 사용합니다.
 - Node.js 22.7 이상에서 `node tests/game.mjs`를 실행합니다. 게임 로직과 Three.js 좌표를 사용해 입력, 점프, 30단계, 엔딩, 사망 후 재시작과 기록 저장, 영상 건너뛰기, 날씨, 음향 값과 3D 도감을 검사합니다. 브라우저와 GPU를 대체한 테스트이므로 화면과 소리는 별도로 점검해야 합니다.
 
 ## 조작
 
 - WASD나 방향키로 이동합니다. Shift를 누르면 달립니다. Esc로 일시 정지합니다.
-- 1단계에서는 W로 전진하다 금색 안내가 나오면 Space 또는 화면의 점프 버튼으로 가시덩굴을 넘습니다. E도 점프에 쓸 수 있습니다. 우리 앞에서 E를 누르면 구조합니다.
+- 1단계에서 금빛 표식 두 곳을 조사한 뒤 통나무 길에서 W로 전진하다 금색 안내가 나오면 Space 또는 화면의 점프 버튼으로 가시덩굴을 넘습니다. E도 점프에 쓸 수 있습니다. 우리 앞에서 E를 누르면 구조합니다.
 - 덩굴이 다가올 때 E 또는 잡기 버튼으로 잡습니다. 여러 줄이 있으면 안내에 맞춰 갈아탑니다. 마지막 덩굴이 반대편 둑에 닿으면 자동으로 착지합니다. 악어를 건널 때는 A와 D로 방향을 정하고 입을 닫은 머리로 Space를 눌러 도약합니다.
 - 절벽에서는 S로 물러난 뒤 Shift와 W로 달려 금빛 선에서 Space를 누릅니다. 매달린 뒤에는 안내에 따라 A로 옮겨 잡거나 E로 올라갑니다.
 - 무게 퍼즐에서는 발판 위에서 E로 추를 올리고 내립니다. Space를 누르면 추를 모두 내립니다. 소리 기억 퍼즐에서는 Space로 순서를 다시 듣습니다.
-- 오랑우탄과 밀렵꾼을 상대할 때는 Space로 회피하고 J로 반격합니다.
+- Space로 회피한 후 J로 오랑우탄을 진정시키거나 밀렵꾼에게 반격합니다. 친구 표식 옆에서는 J로 동물을 부릅니다.
 
 ## 기록과 설정
 
-설정에서 음량과 쉬움 모드를 고릅니다. 쉬움 모드는 게임 내 시간의 흐름을 80%로 늦춥니다. 구조 성공, 실패 없는 성공, 목표 시간 이내 성공마다 별을 하나씩 받습니다. 동물 도감은 최고 별점과 게임 내 최단 시간을 각각 표시합니다. 기록과 설정은 브라우저 로컬 저장소에 남습니다.
+메인 화면 설정에서 난이도와 음량을 고릅니다. 모험과 탐험에서는 속도 보조도 선택할 수 있습니다. 구조 성공, 실패 없는 성공, 목표 시간 이내 성공마다 별을 하나씩 받습니다. 동물 도감은 최고 별점과 게임 내 최단 시간을 각각 표시합니다. 기록과 설정은 브라우저 로컬 저장소에 남습니다.
 
 Three.js r170의 MIT 라이선스는 THREE-LICENSE.txt에, 타이틀에 사용한 Black Han Sans 글꼴 라이선스는 OFL.txt에 있습니다.
