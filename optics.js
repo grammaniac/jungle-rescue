@@ -59,7 +59,7 @@ const actorVS=`
    gl_Position=projectionMatrix*viewMatrix*p;
  }`
 const actorFS=lighting+`
- uniform float rain,night,lightning;
+ uniform float rain,night,lightning,damp;
  varying float fabric;
  varying vec3 pigment,normalW,pt,local;
  float grain(vec2 v){
@@ -70,6 +70,7 @@ const actorFS=lighting+`
  void main(){
    if(reflected>.5&&pt.y<surfaceY)discard;
    vec3 n=normalize(normalW);
+   if(fabric>8.5&&!gl_FrontFacing)n=-n;
    vec3 view=normalize(cameraPosition-pt);
    vec3 h=normalize(view+solar);
    float facing=max(0.,dot(n,view));
@@ -77,7 +78,33 @@ const actorFS=lighting+`
    float shine=0.;
    vec3 c=pigment;
    vec2 q=local.xy+local.z*vec2(.53,.61);
-   if(fabric>5.5){
+   if(fabric>10.5){
+     // Broken twill catches the light at grazing angles.
+     float weave=.55*sin(q.x*1037.-q.y*816.)+.45*sin(q.y*593.+q.x*680.);
+     c*=.98+.04*weave+.06*(grain(floor(q*391.))-.5);
+     shine=.065;
+   }else if(fabric>9.5){
+     float fleck=grain(floor(q*159.));
+     c*=.96+.084*fleck+.033*sin(q.x*488.+q.y*247.);
+     shine=.039;
+   }else if(fabric>8.5){
+     float fleck=grain(floor(q*275.));
+     c*=.91+.19*fleck;
+     c+=edge*vec3(.093,.047,.021);
+     shine=.12+.12*fleck;
+   }else if(fabric>7.5){
+     float thread=grain(floor(q*vec2(625.,33.)));
+     c*=.87+.26*thread;
+     c+=vec3(.26,.109,.042)*edge;
+     shine=.115+.15*damp;
+   }else if(fabric>6.5){
+     // Warm skin scatter and a broad satin lobe, with a tighter layer on
+     // wet surfaces. Use object-local pores so the texture follows the joint.
+     float pore=grain(floor(q*428.));
+     c*=.97+.055*pore;
+     c+=vec3(.047,.011,.005)*max(0.,-dot(n,solar));
+     shine=.153+.043*pore;
+   }else if(fabric>5.5){
      // Copper guard hairs catch the rim while the undercoat remains dark.
      float stroke=grain(floor(vec2(q.x*261.+3.*sin(q.y*21.),q.y*21.)));
      c*=.81+.32*stroke;
@@ -132,6 +159,25 @@ const actorFS=lighting+`
    // Cool silhouette light for moonlit fur and clothing, softer fill on the deck.
    rgb+=night*(vec3(.057,.066,.075)*(.5+.5*n.y)+step(.5,fabric)*edge*vec3(.21,.29,.35));
    rgb+=lightning*vec3(.32,.41,.55);
+   if(fabric>6.5){
+     vec3 rim=normalize(vec3(-.82,.48,-.58));
+     float grazing=max(0.,dot(n,rim))*pow(1.-facing,1.75);
+     float soft=max(0.,dot(n,normalize(vec3(.56,.71,.47))));
+     vec3 bounce=mix(vec3(1.,.74,.48),vec3(.47,.72,.97),night);
+     float gloss2=max(0.,dot(n,normalize(view+vec3(.72,.92,.19))));
+     if(fabric<7.5){
+       rgb*=.925+.171*n.y;
+       rgb+=c*(.205*soft+.18*max(0.,dot(n,rim)))*bounce;
+       rgb+=vec3(1.,.84,.61)*pow(gloss2,33.)*.166;
+       rgb*=1.-.075*damp;
+       rgb+=damp*(.35*pow(gloss2,71.)+.25*drops*soft)*bounce;
+     }else if(fabric<8.5){
+       rgb+=bounce*(.115+.145*damp)*pow(gloss2,21.);
+     }else if(fabric>10.5){
+       rgb+=c*vec3(.11,.09,.015);
+     }
+     rgb+=bounce*(.63*grazing+.082*edge);
+   }
    float d=length(cameraPosition-pt);
    vec3 haze=mix(vec3(.54,.74,.66),vec3(.19,.38,.56),night);
    gl_FragColor=vec4(mix(rgb,haze,1.-exp(-.00106*d*d)),1.);
@@ -190,7 +236,7 @@ export function makeOptics(T,scene,low,trash,clock,lightning,rain,night,waterY,p
    atlas:u(null),detailed:u(0),solar:u(new T.Vector3(-.54,.82,-.34).normalize()),day:u(1),
    shadeMatrix:u(new T.Matrix4()),shadeDepth:u(null),texel:u(0),
    mirrorMap:u(null),mirrorMatrix:u(new T.Matrix4()),mirrorReady:u(0),
-   wake:u(new T.Vector3(0,0,0)),reflected:u(0),surfaceY:u(waterY),night:u(+night),lightning,rain:u(rain)
+   wake:u(new T.Vector3(0,0,0)),reflected:u(0),surfaceY:u(waterY),night:u(+night),lightning,damp:u(0),rain:u(rain)
  }
  if(!cache.cloth){
    cache.cloth=new T.ShaderMaterial({uniforms,vertexShader:actorVS,fragmentShader:actorFS,side:T.DoubleSide})

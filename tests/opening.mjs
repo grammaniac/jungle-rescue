@@ -1,3 +1,5 @@
+import {makeHead} from '../portrait.js'
+import {createExplorer,posePortrait} from '../explorer.js'
 import * as Heart from '../heart.js'
 // Drive the actual menu handlers with a controllable Web Audio clock.
 import {readFileSync} from 'node:fs'
@@ -36,7 +38,7 @@ const fetch=async path=>{
   return {ok:true,arrayBuffer:async()=>path}
 }
 const code=readFileSync(new URL('../game.js',import.meta.url),'utf8')
-const ctx=vm.createContext({T,Heart,actions,names,validKey,readProfile,journal,controllerState,createOpening,
+const ctx=vm.createContext({T,makeHead,createExplorer,posePortrait,Heart,actions,names,validKey,readProfile,journal,controllerState,createOpening,
   document,AudioContext,window:{AudioContext},console,fetch,localStorage:{},setInterval:noop,
   navigator:{},matchMedia:()=>({matches:false}),addEventListener:noop,requestAnimationFrame:noop})
 const run=src=>vm.runInContext(src,ctx)

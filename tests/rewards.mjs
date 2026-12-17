@@ -1,3 +1,5 @@
+import {makeHead} from '../portrait.js'
+import {createExplorer,posePortrait} from '../explorer.js'
 import * as Heart from '../heart.js'
 import {createOpening} from '../opening.js'
 import {orangutan,contactCloud} from '../canopy.js'
@@ -23,7 +25,7 @@ const document={getElementById:id=>nodes[id]??=element(),createElement:element,
 let rng=493
 const gameMath=Object.create(Math)
 gameMath.random=()=>((rng=rng*16807%2147483647)/2147483647)
-const context={Heart,createOpening,orangutan,contactCloud,swimPath,mouth,buoy,actions,names,validKey,readProfile,journal,controllerState,makeVine,sampleMotion,story,fieldNotes,createForest,Math:gameMath,T,assert,document,console,window:{},localStorage:{},matchMedia:()=>({matches:false}),
+const context={makeHead,createExplorer,posePortrait,Heart,createOpening,orangutan,contactCloud,swimPath,mouth,buoy,actions,names,validKey,readProfile,journal,controllerState,makeVine,sampleMotion,story,fieldNotes,createForest,Math:gameMath,T,assert,document,console,window:{},localStorage:{},matchMedia:()=>({matches:false}),
   navigator:{},requestAnimationFrame:noop,addEventListener:(k,f)=>listeners[k]=f,listeners,pad}
 const source=fs.readFileSync(new URL('../game.js',import.meta.url),'utf8')
 vm.runInNewContext(source.replace(/^import .*$/gm, '')+'\n;('+verify.toString()+')()',context)
@@ -54,6 +56,23 @@ function verify(){
   assert.equal(bonds.spent,0)
   assert(stars[0]);assert.equal(fails[1],1)
   console.log('PASS: old save, first reward, pause during recovery, grip, persisted charge, chapter reset')
+  // Only the first visit creates the flying leaf. Its rig must never overwrite
+  // the target vector that holds the trunk against the player's moving palm.
+  for(const side of [-1,1]){
+    start(4);s=end+1.42;x=side*.24;win()
+    assert.equal(!!field.gift,side===-1)
+    for(const beat of [1.92,2.22,2.76]){
+      step(beat-st);render(1/60)
+      const tip=captive.trunk.localToWorld(new T.Vector3(0,-.719,.47))
+      const hand=hero.palms[0].localToWorld(new T.Vector3(0,-.112,0))
+      assert(tip.distanceTo(hand)<.005)
+      assert(captive.trunk.scale.x<1.63)
+    }
+    step(.22);render(1/60)
+    if(field.gift)assert(field.gift.visible)
+    assert.equal(mode,'rescue')
+  }
+  console.log('PASS: three trunk taps on the palm on either side, with and without the first rescue gift')
   stars.fill(1)
   const rescued=n=>{
     assert.equal(aid?.n,n)

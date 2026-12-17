@@ -1,13 +1,15 @@
-import * as Heart from './heart.js?v=9.3'
-import {createOpening} from './opening.js?v=9.3'
-import {orangutan,contactCloud} from './canopy.js?v=9.3'
-import {swimPath,mouth,buoy} from './wild.js?v=9.3'
-import {actions,names,validKey,readProfile,journal,controllerState} from './camp.js?v=9.3'
-import {makeVine} from './vine.js?v=9.3'
-import {sampleMotion} from './motion.js?v=9.3'
-import * as T from './three.js?v=9.3'
-import {createForest} from './forest.js?v=9.3'
-import {story,fieldNotes} from './story.js?v=9.3'
+import {makeHead} from './portrait.js?v=10.0'
+import {createExplorer,posePortrait} from './explorer.js?v=10.0'
+import * as Heart from './heart.js?v=10.0'
+import {createOpening} from './opening.js?v=10.0'
+import {orangutan,contactCloud} from './canopy.js?v=10.0'
+import {swimPath,mouth,buoy} from './wild.js?v=10.0'
+import {actions,names,validKey,readProfile,journal,controllerState} from './camp.js?v=10.0'
+import {makeVine} from './vine.js?v=10.0'
+import {sampleMotion} from './motion.js?v=10.0'
+import * as T from './three.js?v=10.0'
+import {createForest} from './forest.js?v=10.0'
+import {story,fieldNotes} from './story.js?v=10.0'
 const $=id=>document.getElementById(id), {sin,cos,PI,sqrt,abs,min,max,random}=Math
 const clamp=(x,l,h)=>max(l,min(x,h)),num=n=>String(n).padStart(2,'0')
 const icons={
@@ -437,13 +439,13 @@ function catchPose(){
  }
 }
 function charm(actor,n){
- const anchor=actor.charm=group(actor.body,.326,1.015,-.248)
+ const anchor=actor.charm=group(actor.body,.245,.98,-.154)
  const ring=new T.TorusGeometry(.062,.012,6,18)
  garbage.push(ring)
  mesh(anchor,ring,0xffce57,0,-.055,0)
  const mini=beast(anchor,0,0,n,true)
  mini.position.y=-.35;mini.rotation.y=.28
- mini.scale.setScalar(.185/sizes[n])
+ mini.scale.setScalar(.138/sizes[n])
 }
 function giftLeaf(root,X,Y,Z,r){
  const leaf=group(root,X,Y,Z);leaf.scale.setScalar(r)
@@ -521,15 +523,6 @@ $('equip').onclick=()=>{
  bonds.charm=bonds.charm===selected?-1:selected;commit();galleryCharm()
  note(525,786,.16,.26)
 }
-$('portrait').onclick=()=>{
- // A WebGL canvas may be cleared after presentation. Capture in the draw tick.
- displayAnimal(0)
- const link=document.createElement('a')
- link.download='Jungle-'+num(selected+1)+'.png'
- link.href=$('view').toDataURL('image/png')
- link.click()
-}
-
 
 function menu(){
  practice=false
@@ -554,17 +547,69 @@ function chapterList(){
  modal('CHAPTERS','챕터 선택','<p>실패하면 해당 챕터의 첫 단계로 돌아갑니다.</p>',[['구간 연습　·　숲 / 늪지대 / 절벽 / 붉은 숲',()=>practiceList(),'chapter'],...chapters.map((t,i)=>['<b>'+num(i+1)+'</b> '+t+'<small>'+(i<=unlocked?num(i*5+1)+' – '+num(i*5+5)+'　★ '+stars.slice(i*5,i*5+5).reduce((a,b)=>a+b,0)+'/15':'잠김')+'</small>',i<=unlocked?()=>prepareStage(()=>{restartChapter(i*5);enterStage(i*5)}):null,'chapter'])],dismiss)}
 function album(){
  let saved=stars.filter(Boolean).length,sum=stars.reduce((a,b)=>a+b,0)
- modal('RESCUED','동물 도감','<p>구출 '+saved+' / 30　·　★ '+sum+' / 90<br><small>구조한 동물을 눌러 사진과 키링을 만나 보세요.<br>★ 구조 성공　★ 실패 없이　★ 목표 시간 안에</small></p><div class="album"><button class="animal gemGuide" id="gemGuide">정글의 심장　·　숨은 보석과 단서　›</button><button class="animal friendBook" id="friendBook">숲의 인연　·　보상과 배지 보기　›</button>'+levels.map(([,name],i)=>stars[i]?'<button class="animal" id="animal'+i+'"><b>'+num(i+1)+'</b> '+(friends[i]?.[0]||name)+'<small>'+rate(stars[i])+'<br>최단 '+best[i].toFixed(1)+'초</small></button>':'<div class="locked"><b>'+num(i+1)+'</b> ???<small>미구출</small></div>').join('')+'</div>',[['확인',dismiss]],dismiss)
+ modal('RESCUED','동물 도감','<p>구출 '+saved+' / 30　·　★ '+sum+' / 90<br><small>구조한 동물을 눌러 사진과 키링을 만나 보세요.<br>★ 구조 성공　★ 실패 없이　★ 목표 시간 안에</small></p><div class="album"><button class="animal tomCard" id="tomCard"><b>Tom</b> 탐험가 사진관 <small>· 전신과 얼굴</small></button>'+(stars[7]?'<button class="animal tomCard" id="crocCard"><b>악어 뚝</b> 야생 관찰 <small>· 코끝에 나비</small></button>':'')+'<button class="animal gemGuide" id="gemGuide">정글의 심장　·　숨은 보석과 단서　›</button><button class="animal friendBook" id="friendBook">숲의 인연　·　보상과 배지 보기　›</button>'+levels.map(([,name],i)=>stars[i]?'<button class="animal" id="animal'+i+'"><b>'+num(i+1)+'</b> '+(friends[i]?.[0]||name)+'<small>'+rate(stars[i])+'<br>최단 '+best[i].toFixed(1)+'초</small></button>':'<div class="locked"><b>'+num(i+1)+'</b> ???<small>미구출</small></div>').join('')+'</div>',[['확인',dismiss]],dismiss)
+ if(stars[7])$('crocCard').onclick=()=>gallery(-2)
+ $('tomCard').onclick=()=>gallery(-1)
  $('friendBook').onclick=bondPanel
  $('gemGuide').onclick=heartGuide
  for(let n=0;n<30;n++)if(stars[n]){
    $('animal'+n).onclick=n<29?()=>gallery(n):()=>notice('Julia의 신호는 세 번의 노크였습니다. 감시탑에서 마지막 우리를 열었습니다.')
  }
 }
-// An independent, non-scoring inspection scene. No stage initialization or save.
+// Portraits are separate from the scored stages. Tom's studio is not a rescue.
 let exhibit,fieldAssets,fieldTime=0,angle=0,drag=null,selected=0
+const studio={paused:false,clean:false,detail:false,tall:false,view:0,width:0,height:0}
+// This portrait never registers a platform, consumes a random number or
+// touches the timed jaw movement of the crocodiles in the channel.
+function observeCroc(p,jaw,tail){
+ const root=group(world),fly=group(jaw,0,.84,-1.31),parts=[]
+ fly.name='butterfly';jaw.name='jaw'
+ root.add(p);p.position.y=.59
+ oval(fly,0x23182a,0,0,0,.045,.053,.21)
+ oval(fly,0xffcb55,0,.014,-.089,.057,.053,.056)
+ for(const side of [-1,1]){
+   const eye=group(jaw,side*.382,.304,-.617)
+   oval(eye,0xffc344,0,0,0,.186,.168,.153)
+   const pupil=group(eye,0,0,-.073)
+   pupil.name='pupil'
+   oval(pupil,0x140e0b,0,0,0,.057,.135,.043)
+   oval(pupil,0xfffbe0,.009,.034,-.018,.021,.027,.014)
+   const wing=group(fly)
+   for(const j of [-1,1]){
+     const w=j===1?1:.72
+     oval(wing,0x171838,.123*w*side,0,-j*.064,.27*w,.021,.168*w)
+     oval(wing,j===1?0x22caff:0x3169ff,.111*w*side,0,-j*.064,.213*w,.025,.132*w)
+     oval(wing,0xfef7b1,.175*w*side,0,-j*.077,.036,.029,.048)
+   }
+   batch(wing)
+   stick(fly,0x241624,0,.013,-.09,.063*side,.081,-.135,.009)
+   parts.push({eye,pupil,wing,side})
+ }
+ root.signature='코끝에 나비가 앉자 두 눈이 모인다. 에취!'
+ root.pose=time=>{
+   const t=time%5
+   const ramp=(a,b)=>{const u=clamp((t-a)/(b-a),0,1);return u*u*(3-2*u)}
+   const land=ramp(0,1.42)-ramp(2.81,3.26)
+   const stare=ramp(.82,1.86)-ramp(2.77,3.26)
+   const inhale=ramp(2.12,2.78)-ramp(2.78,2.96)
+   const sneeze=ramp(2.77,2.95)-ramp(2.95,3.38)
+   p.rotation.x=-.077*inhale+.094*sneeze
+   jaw.rotation.x=-.035-.29*inhale+.024*sneeze
+   tail.rotation.y=.119*sin(2*PI*t/5)+.22*sneeze
+   fly.position.set(.62*cos(t*2*PI/5)*(1-land),.284+(.53+.09*sin(4*PI*t))*(1-land),1.31+.15*sneeze)
+   for(const {eye,pupil,wing,side} of parts){
+     eye.scale.y=1-.93*sneeze
+     pupil.position.x=side*(.016-.076*stare)
+     pupil.position.z=.075-.018*stare
+     wing.rotation.z=side*(.61+.49*sin(12*PI*t)*(1-.76*land))
+   }
+ }
+ return root
+}
 function gallery(n){
- if(!stars[n]||n>=29||!setupRenderer())return
+ const tom=n===-1,wild=n===-2
+ if(!tom&&!(wild?stars[7]:n>=0&&n<29&&stars[n]))return
+ if(!setupRenderer())return
  const rebuild=mode!=='gallery'
  if(rebuild)disposeScene()
  else{
@@ -572,57 +617,205 @@ function gallery(n){
    garbage.splice(fieldAssets).forEach(g=>g.dispose())
  }
  selected=n;fieldTime=angle=0;drag=null
+ studio.detail=false
  mode='gallery';dismiss();$('menu').hidden=$('hud').hidden=$('pause').hidden=true
  $('gallery').hidden=false
  if(rebuild){
- world=new T.Scene();world.background=new T.Color(0xfcede0)
- world.fog=new T.FogExp2(0x88d3c8,.028)
- world.add(new T.HemisphereLight(0xfff5d5,0xaec499,1.9))
- forest=createForest(T,world,0,15,lowDetail(),garbage,'log',quality,pipeline)
- fieldAssets=garbage.length
+   world=new T.Scene();world.background=new T.Color(0xfcede0)
+   world.fog=new T.FogExp2(0x88d3c8,.028)
+   world.add(new T.HemisphereLight(0xfff5d5,0xaec499,1.9))
+   forest=createForest(T,world,0,15,lowDetail(),garbage,'log',quality,pipeline)
+   fieldAssets=garbage.length
  }
- fauna=[];exhibit=beast(world,0,0,n)
- groundShadow(exhibit,0,0,sizes[n]*1.57,sizes[n]*1.87)
- $('specimen').textContent=levels[n][1]
- $('specimenNo').textContent='Nº '+num(n+1)+'    /    '+rate(stars[n])+'    ·    '+best[n].toFixed(1)+'초'
+ fauna=[]
+ exhibit=tom?explorer():wild?croc(0,0,true):beast(world,0,0,n)
+ measurePortrait(tom)
+ if(tom){
+   groundShadow(exhibit,0,0,1.48,.81).position.y=.041
+   for(const a of [-1,1]){
+     const contact=groundShadow(exhibit,a*.415,a*.071,.27,.53)
+     contact.position.y=.04
+     contact.rotation.order='YXZ';contact.rotation.y=-a*.48
+   }
+ }else if(wild)groundShadow(exhibit,0,.63,1.89,4.12)
+ else groundShadow(exhibit,0,0,tom?1.56:sizes[n]*1.57,tom?1.25:sizes[n]*1.87)
+ $('specimen').textContent=tom?'Tom':wild?'악어 뚝':levels[n][1]
+ $('specimenNo').textContent=tom?'HEART OF THE JUNGLE':wild?'WILDLIFE    /    STAGE 08':'Nº '+num(n+1)+'    /    '+rate(stars[n])+'    ·    '+best[n].toFixed(1)+'초'
  galleryCharm()
- $('fieldNote').textContent=friends[n]?friends[n][0]+' · '+friends[n][1]+' — '+friends[n][2]:fieldNotes[n]
- $('prev').hidden=$('next').hidden=stars.slice(0,29).filter(Boolean).length<2
+ $('fieldNote').textContent=tom?'어깨 너머로 세 번의 노크가 들린다.':wild?'물길의 파수꾼 뚝도 나비 앞에서는 속수무책이다.':friends[n]?friends[n][0]+' · '+friends[n][1]+' — '+friends[n][2]:fieldNotes[n]
+ $('call').hidden=tom||wild
+ $('detail').hidden=!tom
+ $('detail').textContent='얼굴 보기'
+ $('prev').hidden=$('next').hidden=tom||wild||stars.slice(0,29).filter(Boolean).length<2
+ cleanPortrait(false);pausePortrait(false)
+ chooseFrame(rebuild?cam.aspect<1:studio.tall)
  $('back').focus?.({preventScroll:true})
  displayAnimal(0)
 }
+// Compose against the envelope of a gesture, including wings and tails. A
+// small profile by viewing angle keeps the framing stable while poses change.
+function measurePortrait(tom){
+ studio.height=tom?2.1:max(selected===-2?1.65:sizes[selected]*1.3,new T.Box3().setFromObject(exhibit).max.y)
+ const v=new T.Vector3(),pitch=tom?.036:.14
+ const profile=Array.from({length:24},(_,i)=>{
+   const a=i*PI/12
+   return {x:cos(a),z:sin(a),wide:0,tall:0,left:0,right:0}
+ })
+ for(let i=0;i<(tom?1:16);i++){
+   fieldTime=i*5/16
+   if(tom)posePortrait(exhibit,fieldTime)
+   else exhibit.pose(fieldTime)
+   exhibit.updateMatrixWorld()
+   exhibit.traverse(o=>{
+     if(!o.isMesh||o.geometry.type==='PlaneGeometry')return
+     const g=o.geometry
+     if(!g.boundingBox)g.computeBoundingBox()
+     const a=g.boundingBox.min,b=g.boundingBox.max
+     for(let j=0;j<8;j++){
+       v.set(j&1?a.x:b.x,j&2?a.y:b.y,j&4?a.z:b.z).applyMatrix4(o.matrixWorld)
+       const up=v.y-studio.height*(tom?.5:.46)
+       for(const p of profile){
+         const side=v.x*p.x+v.z*p.z,near=v.z*p.x-v.x*p.z
+         const z=(near+pitch*up)*Math.tan(PI/8)
+         const span=abs(up-pitch*near)+z
+         p.wide=max(p.wide,span,abs(side)*9/16+z)
+         p.tall=max(p.tall,span)
+         p.left=min(p.left,side-z*9/16)
+         p.right=max(p.right,side+z*9/16)
+       }
+     }
+   })
+ }
+ fieldTime=0
+ studio.profile=profile
+}
+function portraitSpan(yaw,tom){
+ const i=(yaw*12/PI%24+24)%24,a=Math.floor(i),f=i-a
+ const p=studio.profile[a],q=studio.profile[(a+1)%24]
+ const mix=k=>p[k]*(1-f)+q[k]*f
+ if(!studio.tall)return {center:0,span:tom?1.31:max(studio.height*.76,1.1*mix('wide'))}
+ const center=clamp((mix('left')+mix('right'))*.5,-.18*studio.height,.18*studio.height)
+ const width=max(center-mix('left'),mix('right')-center)
+ return {center,span:max(tom?1.31:studio.height*.76,1.1*mix('tall'),1.1*width*16/9)}
+}
+function chooseFrame(tall){
+ studio.tall=tall
+ studio.view=0
+ $('frameTall').setAttribute('aria-pressed',String(tall))
+ $('frameWide').setAttribute('aria-pressed',String(!tall))
+}
+function pausePortrait(stopped){
+ studio.paused=stopped
+ $('posePlay').textContent=stopped?'재생':'멈춤'
+ $('posePlay').setAttribute('aria-pressed',String(stopped))
+}
+function cleanPortrait(hide){
+ studio.clean=hide
+ $('gallery').classList.toggle('clean',hide)
+ $('tools').hidden=hide
+ $('spin').setAttribute('aria-label',hide?'화면을 탭해 메뉴 열기':'드래그해 돌려 보기')
+ if(hide)$('spin').focus?.({preventScroll:true})
+}
+function drawPortrait(output=false){
+ const tom=selected===-1,detail=tom&&studio.detail
+ const frame=studio.tall?9/16:16/9
+ const visible=output?frame:cam.aspect
+ const cropH=min(1,visible/frame),cropW=min(1,frame/visible)
+ if(!output&&studio.view!==visible){
+   $('photoFrame').style.width=cropW*100+'%'
+   $('photoFrame').style.height=cropH*100+'%'
+   studio.view=visible
+ }
+ const yaw=angle+(detail?PI-.17:tom?-.09:.39)
+ exhibit.rotation.y=yaw
+ const height=tom?2.1:studio.height
+ const focus=detail?1.58:height*(tom?.5:.46)
+ // Fit the subject to the selected print ratio. Compose the rest of the
+ // screen by extending the same frustum, without stretching or cropping.
+ const {center,span}=detail?{center:0,span:.66}:portraitSpan(yaw,tom)
+ const distance=span/Math.tan(PI/8)
+ const aspect=cam.aspect,fov=cam.fov
+ try{
+   cam.aspect=visible
+   cam.fov=360/PI*Math.atan(Math.tan(PI/8)/cropH)
+   cam.updateProjectionMatrix()
+   cam.position.set(center,focus+distance*(tom?.036:.14),distance)
+   cam.lookAt(center,focus,0)
+   forest.optics.draw(renderer,cam,forest.water,distance,0)
+ }finally{
+   cam.aspect=aspect;cam.fov=fov;cam.updateProjectionMatrix()
+ }
+}
 function displayAnimal(dt){
- fieldTime+=dt;forest.clock.value=fieldTime
- exhibit.pose(fieldTime)
- exhibit.rotation.y=angle+.39+(reduced?0:.19*sin(fieldTime*.73))
- const height=selected===20?2.29:sizes[selected]*(selected===7?1.25:1.67)
- const distance=Math.max(1.95,2.06*height)*(cam.aspect<.8?1.33:1)
- cam.position.set(0,height*.85,distance)
- cam.lookAt(0,height*.38,0)
- forest.optics.draw(renderer,cam,forest.water,distance,0)
+ if(!studio.paused)fieldTime+=dt
+ forest.clock.value=fieldTime
+ if(selected===-1)posePortrait(exhibit,fieldTime)
+ else exhibit.pose(fieldTime)
+ drawPortrait()
 }
 function browse(delta){
+ if(selected<0)return
  for(let j=1;j<29;j++){
    const n=(selected+delta*j+29)%29
    if(stars[n]){gallery(n);break}
  }
 }
 function closeGallery(){
- drag=null;$('gallery').hidden=true;disposeScene();menu();album()
+ drag=null;cleanPortrait(false);$('gallery').hidden=true;disposeScene();menu();album()
 }
 $('back').onclick=closeGallery
 $('prev').onclick=()=>browse(-1)
 $('next').onclick=()=>browse(1)
-$('call').onclick=()=>{audio();voice(selected);$('fieldNote').textContent=fieldNotes[selected]}
+$('call').onclick=()=>{if(selected>=0){audio();voice(selected);$('fieldNote').textContent=fieldNotes[selected]}}
+$('posePlay').onclick=()=>pausePortrait(!studio.paused)
+$('poseReplay').onclick=()=>{
+ fieldTime=0;pausePortrait(false)
+ if(exhibit.signature)$('fieldNote').textContent=exhibit.signature
+}
+$('detail').onclick=()=>{
+ studio.detail=!studio.detail;angle=0
+ $('detail').textContent=studio.detail?'전신 보기':'얼굴 보기'
+}
+$('cleanView').onclick=()=>cleanPortrait(true)
+$('frameTall').onclick=()=>chooseFrame(true)
+$('frameWide').onclick=()=>chooseFrame(false)
+$('portrait').onclick=()=>{
+ if(mode!=='gallery')return
+ const size=renderer.getSize(new T.Vector2()),pixelRatio=renderer.getPixelRatio()
+ const w=studio.tall?1080:1920,h=studio.tall?1920:1080
+ try{
+   // Capture before WebGL clears its drawing buffer, inside the tap gesture.
+   renderer.setDrawingBufferSize(w,h,1)
+   drawPortrait(true)
+   const link=document.createElement('a')
+   link.download='Jungle-'+(selected===-1?'Tom':selected===-2?'Ttuk':num(selected+1))+'-'+w+'x'+h+'.png'
+   link.href=$('view').toDataURL('image/png')
+   if(!link.href.startsWith('data:image/png'))throw Error('Image unavailable')
+   link.click()
+ }catch{
+   $('fieldNote').textContent='사진을 저장하지 못했습니다. 메뉴를 숨기고 화면을 캡처해 보세요.'
+ }finally{
+   renderer.setDrawingBufferSize(size.x,size.y,pixelRatio)
+   drawPortrait()
+ }
+}
 $('spin').onpointerdown=e=>{
- drag=e.clientX
+ drag={start:e.clientX,last:e.clientX}
  $('spin').setPointerCapture?.(e.pointerId)
 }
 $('spin').onpointermove=e=>{
  if(drag===null)return
- angle+=(e.clientX-drag)*.014;drag=e.clientX
+ angle+=(e.clientX-drag.last)*.014;drag.last=e.clientX
 }
-$('spin').onpointerup=$('spin').onpointercancel=$('spin').onlostpointercapture=()=>drag=null
+$('spin').onpointerup=()=>{
+ if(studio.clean&&drag&&abs(drag.start-drag.last)<6)cleanPortrait(false)
+ drag=null
+}
+$('spin').onpointercancel=$('spin').onlostpointercapture=()=>drag=null
+$('spin').onkeydown=e=>{
+ if(studio.clean&&(e.code==='Enter'||e.code==='Space')){e.preventDefault();cleanPortrait(false);$('cleanView').focus?.()}
+}
+
 let reel=0,shot=0,line=-1,baseView,baseAim
 const ease=u=>{u=clamp(u,0,1);return u*u*(3-2*u)}
 // Give the browser a paint before synchronous level construction.
@@ -681,7 +874,7 @@ function direct(dt){
  const q=ease(shot/per-i),z=-end-4.4
  for(const a of fauna)a.pose(shot+a.position.x*.35)
  animateExplorer(dt,shot)
- hero.cloth(shot)
+
  if(outro){
    hero.rotation.y=PI+.12;hero.neck.rotation.y=.07*sin(shot*1.7);hero.body.position.y=.05
    hero.limbs[0].rotation.x=hero.limbs[2].rotation.x=-.14
@@ -728,11 +921,18 @@ function direct(dt){
    cam.position.copy(eye.lerp(baseView,retreat))
    cam.lookAt(frameAim.set(-1.55,1.78,-8.82).lerp(baseAim,retreat))
  }
+ // Start the first chapter with the same silhouette as the title art.
+ if(!outro&&reel===0&&!calm){
+   const retreat=ease((shot-3.55)/3.45)
+   posePortrait(hero,shot)
+   cam.position.copy(frameEye.set(.91-1.21*ease(shot/3.55),1.12+.44*ease(shot/3.55),2.57+.64*ease(shot/3.55)).lerp(baseView,retreat))
+   cam.lookAt(frameAim.set(.087,1.107,0).lerp(baseAim,retreat))
+ }else hero.finish(shot,outro?.1:.49,outro?.72:.08)
  if(calm){
    if(outro){cam.position.set(0,2.4,z+7.1);cam.lookAt(0,1.2,z+1.86)}
    else{cam.position.copy(baseView);cam.lookAt(baseAim)}
  }
- forest.optics.draw(renderer,cam,forest.water,!calm&&i===0?(outro?3.7:5.7):0,s/end)
+ forest.optics.draw(renderer,cam,forest.water,!calm&&i===0?(outro?3.7:reel===0?cam.position.length():5.7):0,s/end)
 }
 function endScene(){
  const outro=mode==='epilogue'
@@ -1238,37 +1438,7 @@ function landscape(){
  geo.setAttribute('position',new T.Float32BufferAttribute(points,3));let pm=new T.PointsMaterial({color:0xffef77,size:.063,transparent:true,opacity:.85})
  mist=new T.Points(geo,pm);world.add(mist);garbage.push(geo,pm)
 }
-// Segmented explorer rig. The elbow and knee pivots are local to their
-// parent and do not affect jump heights, collisions or the grip window.
-// Chapter one. Static objects share the terrain batch. Only moving joints and
-// the position/normal buffers of the cloth change during a frame.
-function addScarf(actor){
- const g=new T.PlaneGeometry(1,1,5,15),a=g.attributes.position
- const dye=[],finish=[]
- for(let i=0;i<a.count;i++){
-   const u=i%6,v=Math.floor(i/6)
-   dye.push(...(v===12||v===14?[1,.73,.25]:u===0||u===5?[.67,.12,.052]:[.95,.255,.065]))
-   finish.push(1)
- }
- g.setAttribute('dye',new T.Float32BufferAttribute(dye,3))
- g.setAttribute('finish',new T.Float32BufferAttribute(finish,1))
- a.setUsage(T.DynamicDrawUsage);garbage.push(g)
- const scarf=new T.Mesh(g,forest.optics.cloth)
- actor.spine.add(scarf);scarf.frustumCulled=false
- actor.cloth=time=>{
-   const flow=actor.speed*.57+(state==='swing'?.57:0)+(actor.air?.36:0)
-   for(let i=0;i<a.count;i++){
-     const u=i%6/5-.5,v=Math.floor(i/6)/15
-     const phase=time*6.3-7*v+u*.85
-     const lift=.44*flow*v*v
-     a.setXYZ(i,-.118-.315*v+u*(.185-.055*v)+.08*v*v*sin(phase),
-       .71-.674*v+lift+.082*v*sin(phase)+u*.06+.12*v**9*abs(u),
-       .155+.132*sin(v*2.4)+v*(.25+.48*flow)+.041*sin(phase+u*2))
-   }
-   a.needsUpdate=true;g.computeVertexNormals()
- }
- actor.cloth(0)
-}
+// Chapter one. Static objects share the terrain batch.
 let field={}
 function glimmer(parent,scale,color){
  const mat=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,
@@ -1373,120 +1543,7 @@ function moveDetails(){
 }
 
 function explorer(){
- const actor=group(world),body=group(actor),torso=group(body)
- const skin=0xb56842,hide=0x502d1d,brass=0xffb93e,hair=0x2d1b17
- const segment=(g,color,a,b,w,d)=>stick(g,color,0,a,0,0,b,0,w,d)
- actor.body=body;actor.limbs=[];actor.bends=[];actor.feet=[];actor.gripOffset=new T.Vector3()
- // Separate spine, gaze and hair pivots keep the hips planted.
- const spine=group(body,0,.91),neck=group(spine,0,.72),head=group(neck,0,-1.63)
- spine.add(torso);torso.position.y=-.91
- actor.spine=spine;actor.neck=neck;actor.speed=0;actor.turn=0;actor.land=0;actor.air=false
- const jacket=skin,trim=0xc69549
- const hairTie=group(neck,0,.2,-.197)
- actor.hair=hairTie
- for(let j=-5;j<=5;j++){
-   const a=j/5
-   const strand=oval(hairTie,j%2?0x3c2116:hair,a*.205,-.206+.031*cos(j),.04*a*a,.129,.59-.082*a*a,.173)
-   strand.rotation.z=.18*a;strand.rotation.x=-.18
-   oval(hairTie,0x2a1913,a*.246,-.377+.043*sin(j),.021,.088,.242,.118).rotation.z=-.22*a
- }
- for(let a of [-1,1]){
-   oval(head,skin,a*.191,1.842,0,.079,.145,.12)
-   oval(head,brass,a*.198,1.78,.02,.052,.065,.05)
-
-   oval(head,hair,a*.085,1.922,.203,.113,.019,.029).rotation.z=a*.09
-   stick(torso,brass,a*.2,1.574,.17,0,1.32,.268,.023)
- }
- oval(head,0xac5630,0,1.832,.22,.071,.081,.069)
- oval(head,0x723524,0,1.769,.225,.105,.017,.014)
- mesh(torso,gem,0x10a598,0,1.32,.267,.138,.177,.064)
- // Leave the back clear for the shoulder strap and the player's charm.
- if(stars[4])giftLeaf(torso,.146,1.428,-.307,.49)
- box(torso,0x78411c,-.247,1.003,-.213,.243,.21,.156)
- box(torso,0xaa5822,-.247,1.05,-.298,.24,.091,.036)
- oval(torso,brass,-.247,1.01,-.324,.049,.049,.029)
- sculpt(torso,jacket,[[.93,.274,.19],[1.02,.306,.208],[1.10,.281,.185],[1.13,.288,.198],
-   [1.16,.279,.19],[1.21,.29,.198],[1.35,.349,.228],[1.46,.395,.241,-.013],[1.542,.416,.203],
-   [1.57,.366,.177],[1.623,.165,.143],[1.633,.116,.122]])
- for(let a of [-1,1]){
-   const shoulder=oval(torso,skin,a*.164,1.403,-.139,.393,.39,.245)
-   shoulder.rotation.z=-a*.35
-   oval(torso,skin,a*.162,1.406,.144,.345,.276,.209).rotation.z=a*.14
-   oval(torso,skin,a*.11,1.542,-.055,.353,.179,.213).rotation.z=-a*.37
- }
- stick(torso,hide,.32,1.55,.164,-.275,1.01,.182,.073)
- stick(torso,hide,.319,1.55,.174,.318,1.572,-.167,.091)
- for(let i=-3;i<4;i++){
-   const a=i*.206
-   oval(torso,trim,.301*sin(a),1.03,.243*cos(a),.025,.024,.02)
- }
- oval(torso,skin,0,1.64,.014,.29,.4,.29)
- sculpt(head,skin,[[1.662,.024,.031,-.101],[1.69,.098,.121,-.085],[1.741,.146,.16,-.057],
-  [1.833,.18,.184,-.041],[1.888,.193,.184,-.029],[1.971,.185,.191,-.023],[2.014,.116,.124]],24)
- for(const a of [-1,1]){
-   oval(head,0xecd6b6,a*.084,1.872,.203,.083,.042,.028)
-   oval(head,0x34251a,a*.084,1.873,.22,.042,.047,.024)
-   oval(head,0xffebbe,a*.08,1.882,.235,.012,.014,.013)
-   for(let i=0;i<7;i++)oval(head,i%2?hair:0x4d2b1c,a*(.119+.012*i),1.973+i*.012,.11-.032*i,.115,.173,.221).rotation.z=a*.41
- }
- oval(head,skin,0,1.852,.206,.055,.134,.075)
- oval(head,hair,0,1.956,-.005,.485,.45,.48)
- for(let i=-3;i<=3;i++){
-   const f=i/3
-   const lock=oval(head,i%2?hair:0x40251a,.196*f,1.8,-.14+.082*f*f,.15,.58-.13*f*f,.215)
-   lock.rotation.z=.3*f;lock.rotation.x=-.25
- }
- oval(torso,hide,0,.91,0,.69,.42,.49)
- mesh(torso,tube,0xdd3315,0,1.015,0,.64,.147,.488)
- mesh(torso,tube,0xf6631b,0,1.059,0,.655,.044,.49).rotation.z=.08
- for(let side of [-1,1]){
-   oval(torso,jacket,side*.237,1.479,-.036,.325,.222,.308)
-   const upper=group(spine,side*.426,.586,0),arm=group(upper),lower=group(upper,0,-.394,0)
-   const thigh=group(body,side*.158,.909,0),trousers=group(thigh),calf=group(thigh,0,-.436,0)
-   actor.limbs.push(upper,thigh);actor.bends.push(lower,calf)
-   sculpt(arm,skin,[[-.433,.055,.068],[-.38,.083,.094],[-.297,.109,.112],[-.24,.128,.138,-.012],
-     [-.163,.126,.115],[-.095,.147,.148],[0,.137,.138],[.058,.099,.106],[.091,.022,.044]],16)
-   oval(arm,skin,side*.022,-.215,.038,.174,.29,.178)
-   oval(arm,jacket,0,.001,0,.302,.21,.32)
-   segment(arm,side===1?0x733a24:0x8b4328,-.155,-.23,.268)
-   segment(arm,brass,-.16,-.18,.28)
-   oval(lower,skin,0,-.104,0,.212,.34,.209)
-   segment(lower,hide,-.132,-.307,.207,true)
-   for(let h of [.15,.26])segment(lower,brass,-h,-h-.024,.212-h*.3)
-   oval(lower,skin,0,-.361,0,.145,.167,.172)
-   for(let j=0;j<4;j++)oval(lower,skin,side*.008,-.416,.047-.033*j,.128,.084,.046)
-   oval(lower,skin,-side*.044,-.379,.066,.073,.132,.084).rotation.z=side*.33
-   sculpt(trousers,0x503326,[[-.452,.096,.111],[-.36,.116,.128],[-.298,.139,.15],
-    [-.22,.154,.157],[-.116,.176,.204],[-.052,.17,.193],[.04,.152,.137]])
-   box(trousers,0x72462b,side*.142,-.211,0,.058,.167,.168)
-   box(trousers,0x473126,side*.147,-.157,0,.063,.067,.177)
-   oval(trousers,trim,side*.184,-.178,0,.018,.026,.026)
-   segment(trousers,0x693c22,-.285,-.359,.34)
-   sculpt(calf,skin,[[-.439,.072,.073],[-.314,.075,.091],[-.166,.106,.124],[-.07,.109,.112],[0,.097,.102]])
-   oval(calf,skin,0,-.16,-.037,.191,.265,.169)
-   for(let j=0;j<2;j++)segment(calf,j?hide:0x8a4329,-.288-j*.038,-.32-j*.038,.178)
-   const ankle=group(calf,0,-.40)
-   actor.feet.push(ankle)
-   oval(ankle,skin,0,-.012,.061,.212,.161,.354)
-   for(let j=0;j<5;j++)oval(ankle,skin,side*(j*.039-.073),-.046,.216-j*.011,.059-.004*j,.074,.118)
-   calf.remove(ankle);batch(ankle)
-   for(const chunk of [arm,lower,trousers,calf])batch(chunk)
-   calf.add(ankle)
- }
- const strap=box(torso,hide,0,1.34,-.244,.125,.967,.052)
- strap.rotation.z=-.78
- box(torso,brass,.137,1.48,-.281,.141,.15,.037).rotation.z=-.78
- box(torso,hide,.137,1.48,-.301,.094,.097,.014).rotation.z=-.78
- actor.sash=group(body,-.28,1,-.16)
- for(let i=0;i<2;i++){
-   let ribbon=box(actor.sash,i===0?0xe43210:0xb91b0e,-i*.12,-.344,-.08-i*.06,.15,.78-i*.14,.026)
-   ribbon.rotation.z=-i*.5
- }
- // Three brass knots reference the rescue team's call.
- for(let j=0;j<3;j++)oval(torso,0xffdc80,.24+j*.035,1.42-j*.045,-.209,.035,.035,.032)
- addScarf(actor)
- batch(torso);batch(actor.sash);batch(head);batch(hairTie)
- return actor
+ return createExplorer({T,world,group,mesh,oval,stick,batch,skinMaterial:forest.optics.cloth,garbage,makeHead,giftLeaf,leaf:!!stars[4]})
 }
 // The rescue partner has an independent neck, hands and jacket silhouette.
 function guide(parent,x,s){
@@ -1593,32 +1650,105 @@ function beast(parent,x,s,n,distant=false){
    return shape
  }
  const body=pivot(0,.4,0),face=pivot(0,.91,-.25),eyes=pivot(0,1.1,-.8),tail=pivot(0,.58,.439)
- let snout
- oval(body,c,0,.58,0,ele?1.15:.96,.9,cat||ele?1.38:1.14);if(n!==20)oval(face,c,0,1,-.42,.91,.87,.78)
- if(n!==20&&!ele)oval(face,n===2?0xff9a1c:bird?0xffbc23:0xe8b27c,0,.89,-.73,n===21?.86:.53,n===21?.5:.31,bird?(n===2?.95:.63):n===21?.5:.29)
- for(let a of [-1,1]){
- if(n!==20){
-   if(primate||is(9,26,6,13,15))oval(face,n===5?0x482d1d:n===28?0x30261f:pale,a*.19,1.087,-.695,.34,.347,.209)
+ const focus=!distant&&(mode==='gallery'||parent===cage)
+ const heroAnimal=is(0,4,6,9,19,26),apeKid=is(0,19)
+ const ears=[],tailRings=[],paws=[]
+ let snout,leaf,drop
+ // Separate the iris, dark upper lid and two highlights, all in the blinking joint.
+ function eye(a,X,Y,Z,W,H){
+   const side=a*X
+   oval(eyes,0x271914,side,Y,Z,W,H,.092)
+   oval(eyes,n===9?0xc58434:0x824422,side,Y-.011,Z-.018,W*.84,H*.86,.086)
+   oval(eyes,0x160f14,side-a*.003,Y+.007,Z-.036,W*.73,H*.72,.075)
+   oval(eyes,0xfffdf2,side-.017,Y+.028,Z-.074,W*.31,H*.26,.027)
+   if(focus)oval(eyes,0xffdeac,side+.024,Y-.027,Z-.072,.016,.016,.015)
+ }
+ function ear(a,X,Y,Z){
+   const panel=pivot(X,Y,Z)
+   ears.push([panel,a])
    if(ele){
-     oval(face,c,a*.212,1.078,-.665,.306,.286,.276)
-     oval(face,0x58606b,a*.231,1.105,-.758,.141,.132,.094)
-     oval(eyes,ink,a*.234,1.099,-.788,.116,.123,.085)
-     oval(eyes,0xfff9df,a*.224,1.128,-.824,.033,.035,.021)
-     oval(face,0xb47d79,a*.556,1.185,-.436,.39,.64,.131).rotation.z=a*.31
-   }else if(n!==16){
-     oval(eyes,ink,a*.19,1.1,-.798,.112,.139,.089)
-     oval(eyes,0xfff9df,a*.18,1.132,-.841,.036,.041,.031)
+     const right=n===4&&a===1
+     oval(panel,c,a*.596,1.158,-.39,.83,right?.846:.96,.249).rotation.z=-a*.19
+     oval(panel,0xa57171,a*.637,1.157,-.491,.597,right?.618:.735,.111).rotation.z=-a*.258
+     oval(panel,0xcb8c7e,a*.6,1.141,-.522,.353,.451,.079)
+     if(right)oval(panel,0x8393aa,.771,1.429,-.488,.389,.194,.166).rotation.z=-.51
+   }else if(n===9||n===26){
+     const wolf=n===9,shade=wolf?0x343844:pale
+     const h=wolf?.493:.36
+     mesh(panel,cone,shade,a*.33,1.412,-.357,.376,h,.309).rotation.z=-a*.35
+     mesh(panel,cone,wolf?0x8d5955:0x5e2b1a,a*.346,1.417,-.45,.244,h*.71,.18).rotation.z=-a*.35
+     oval(panel,shade,a*.398,1.412+h*.417,-.357,.196,.201,.163)
+     if(wolf&&(parent===cage||mode==='gallery'||L===29)&&a<0)oval(panel,pale,-.42,1.637,-.385,.185,.209,.171).rotation.z=.35
+   }else{
+     const X=a*(n===6?.424:.438),Y=n===6?1.253:1.099
+     oval(panel,c,X,Y,-.366,.31,.315,.211)
+     oval(panel,apeKid?0x903f32:0x44211d,X,Y,-.424,.202,.197,.118)
    }
-   if(!bird&&!ele&&!is(17,7,23,1)){
+ }
+ oval(body,c,0,.58,0,ele?1.15:n===6?.766:.96,n===9?1:.9,cat||ele||is(9,6)?1.38:1.14)
+ if(n!==20)oval(face,c,0,1,-.42,apeKid||n===26?1.02:n===6?.987:.91,apeKid?.981:n===6?.808:.87,.78)
+ if(apeKid){
+   // The gibbon wears a pale wreath; Darae's peach face has tufts of russet hair.
+   oval(face,n===0?0xffe0a3:0x913617,0,1.035,-.621,.923,.838,.446)
+   oval(face,n===0?0x4a2d25:0xf3a774,0,1.042,-.68,.807,.71,.399)
+   oval(face,n===0?0xad6740:0xf7b684,0,.912,-.814,.528,.342,.23)
+   for(let k=-2;k<=2;k++)oval(face,k%2?c:n===0?0xd18038:0xf26b1c,k*.043,1.465-.011*k*k,-.404,.108,.281,.132).rotation.z=-.39+.125*k
+ }else if(n===6){
+   oval(face,0xf4ce99,0,.979,-.674,.898,.531,.326)
+   oval(body,0xf2d59f,0,.61,-.511,.641,.718,.356)
+ }else if(n===9){
+   oval(face,0xaeb9b7,0,.93,-.764,.413,.283,.52)
+   oval(face,0x212024,0,.978,-.995,.235,.146,.132)
+   oval(face,pale,0,.832,-.91,.338,.122,.212)
+   oval(body,0xdedacb,0,.71,-.535,.714,.795,.371)
+ }else if(n===26){
+   oval(face,pale,0,.949,-.762,.511,.358,.249)
+   oval(body,0x3c201e,0,.532,-.334,.884,.716,.692)
+ }else if(n!==20&&!ele)oval(face,n===2?0xff9a1c:bird?0xffbc23:0xe8b27c,0,.89,-.73,n===21?.86:.53,n===21?.5:.31,bird?(n===2?.95:.63):n===21?.5:.29)
+ for(let a of [-1,1]){
+ if(apeKid){
+   ear(a,a*.385,1.067,-.36)
+   eye(a,.171,1.086,-.85,.173,.187)
+   oval(face,n===0?0xffcb84:0xc3502d,a*.186,1.241,-.799,.146,.044,.047).rotation.z=-a*.211
+   oval(face,0x522a21,a*.047,.984,-.92,.05,.031,.025).rotation.z=a*.31
+   oval(face,0xf78c66,a*.248,.945,-.837,.147,.062,.043)
+ }else if(ele){
+   ear(a,a*.351,1.21,-.36)
+   oval(face,c,a*.212,1.078,-.665,.306,.286,.276)
+   oval(face,0x58606b,a*.231,1.105,-.758,.19,.17,.094)
+   eye(a,.231,1.099,-.784,.158,.175)
+   oval(face,0x525369,a*.229,1.239,-.688,.167,.038,.051).rotation.z=-a*.239
+   for(let k=0;k<3;k++)oval(face,0xd99788,a*(.253+.033*k),.983+.021*sin(k*3),-.744+.021*k,.034,.034,.029)
+ }else if(n===6||n===26){
+   ear(a,a*.359,1.226,-.36)
+   if(n===26){
+     oval(face,0x7c311d,a*.22,1.035,-.694,.251,.339,.127).rotation.z=a*.39
+     oval(face,pale,a*.349,1.028,-.643,.195,.439,.152).rotation.z=-a*.55
+     oval(face,pale,a*.185,1.24,-.693,.19,.093,.071).rotation.z=-a*.27
+   }
+   eye(a,.205,1.092,-.795,.137,.156)
+   oval(face,pale,a*.104,.943,-.823,.273,.187,.177)
+   oval(face,n===26?0xcc5737:0xec9875,a*.303,.961,-.764,.136,.056,.03)
+   for(let m=0;m<3;m++)stick(face,pale,a*.164,.93,-.869,a*.49,.97-m*.073,-.884,.009)
+ }else if(n===9){
+   ear(a,a*.292,1.259,-.369)
+   for(let j=0;j<3;j++)oval(face,j===2?0xc0c7c2:0x7b8a98,a*(.329+.039*j),1.04-.084*j,-.486,.179,.45,.247).rotation.z=a*.739
+   oval(face,0x323c4b,a*.202,1.097,-.717,.236,.204,.111)
+   eye(a,.203,1.097,-.782,.128,.139)
+   oval(face,pale,a*.199,1.234,-.706,.199,.065,.068).rotation.z=a*.29
+   for(let j=0;j<4;j++)oval(body,j%2?pale:0x9caaae,a*(.082+.059*j),.668+.05*j,-.631,.172,.652,.154).rotation.z=-a*.37
+ }else if(n!==20){
+   if(primate||is(13,15))oval(face,n===5?0x482d1d:n===28?0x30261f:pale,a*.19,1.087,-.695,.34,.347,.209)
+   if(n!==16)eye(a,.19,1.1,-.798,.128,.151)
+   if(!bird&&!is(17,7,23,1)){
      oval(face,n===28?0x593f35:0xffdaae,a*.102,.905,-.813,.267,.216,.19)
-     if(cat||is(6,9,26))for(let m=0;m<3;m++)stick(face,pale,a*.164,.92,-.869,a*.49,.97-m*.073,-.884,.013)
+     if(cat)for(let m=0;m<3;m++)stick(face,pale,a*.164,.92,-.869,a*.49,.97-m*.073,-.884,.012)
    }
+   if(n===10||cat){
+     mesh(face,cone,c,a*.298,1.398,-.36,.356,.34,.24).rotation.z=-a*.27
+     mesh(face,cone,0x944c3c,a*.302,1.389,-.438,.21,.236,.132).rotation.z=-a*.27
+   }else if(!bird&&!is(1,7,23))oval(face,n===18?pale:c,a*(n===18?.5:.4),1.2,-.36,is(16,18)?.38:n===21?.18:.26,n===16?.45:.35,.24)
  }
- if(is(9,10,26)||cat){
-   mesh(face,cone,n===26?pale:c,a*.298,1.398,-.36,.356,.34,.24).rotation.z=-a*.27
-   mesh(face,cone,n===26?0x652a1c:0x944c3c,a*.302,1.389,-.438,.21,.236,.132).rotation.z=-a*.27
- }
- else if(!bird&&!is(1,7,23))oval(face,n===18?pale:c,a*(n===18?.5:.4),1.2,-.36,ele?.79:is(16,18)?.38:n===21?.18:.26,ele?.95:is(16)?.45:.35,.24)
  if(bird){
    const wing=pivot(a*.35,.82,0)
    wings.push(wing)
@@ -1631,6 +1761,14 @@ function beast(parent,x,s,n,distant=false){
  if(n===25)stick(face,pale,a*.2,.82,-.78,a*.3,.42,-1.1,.09,true)
  for(const z of [-.28,.28]){
    if((bird||primate)&&z<0||n===23)continue
+   if(n===6&&z<0){
+     const paw=pivot(a*.302,.692,-.297)
+     oval(paw,c,a*.315,.451,-.386,.197,.575,.238).rotation.x=-.35
+     oval(paw,0x562d20,a*.29,.216,-.533,.203,.205,.205)
+     for(let k=-1;k<=1;k++)oval(paw,0xac6234,a*(.29+k*.051),.145,-.566,.063,.132,.079)
+     paws.push([paw,a])
+     continue
+   }
    const leg=pivot(a*(bird?.16:.26),.46,z)
    legs.push([leg,a*(z<0?-1:1)])
    const ankle=bird?a*.16:a*.26,coat=n===26?0x41271d:c
@@ -1647,7 +1785,11 @@ function beast(parent,x,s,n,distant=false){
    stick(arm,c,a*.38,.96,-.12,a*.63,.53,-.25,r)
    oval(arm,c,a*.59,.62,-.21,r*1.27,.52,r*1.24)
    stick(arm,c,a*.63,.54,-.25,a*.67,.14,-.39,r)
-   oval(arm,n===5?pale:ink,a*.67,.124,-.44,r,.20,r*1.22)
+   oval(arm,n===5?pale:apeKid?0x67352a:ink,a*.67,.124,-.44,r,.20,r*1.22)
+   if(apeKid){
+     for(let k=-1;k<=1;k++)oval(arm,0x74392a,a*(.672+.065*k),.078,-.532,.078,.154,.098)
+     oval(arm,0x582a1d,a*.578,.161,-.549,.085,.158,.111).rotation.z=-a*.43
+   }
  }
  if(cat&&n!==27)for(let j=0;j<4;j++)oval(body,n===14?0x4d5157:0x2a1c12,a*(.45-.1*(j%2)),.62+.22*(j%2),-.3+j*.22,.14,.16,.16)
  if(n===16){oval(face,0xffd23a,a*.21,1.12,-.76,.3,.3,.12);oval(eyes,ink,a*.21,1.12,-.836,.155,.155,.077);oval(eyes,pale,a*.19,1.161,-.88,.056,.056,.026)}
@@ -1659,13 +1801,21 @@ function beast(parent,x,s,n,distant=false){
  }
  }
  if(n===4){
-   giftLeaf(face,-.29,1.363,-.532,.94)
-   giftLeaf(face,.31,1.391,-.526,.62)
+   leaf=pivot(-.34,1.446,-.541)
+   giftLeaf(leaf,-.34,1.446,-.541,1.03)
+   for(let j=-1;j<=1;j++)oval(face,0x48423c,.049*j,1.411,-.48,.069,.245,.063).rotation.z=.21*j-.25
  }
- if(n===9){
-   oval(face,0xaca693,0,.943,-.844,.37,.239,.45)
-   oval(face,ink,0,1.005,-1.039,.18,.135,.118)
-   if(parent===cage||mode==='gallery'||L===29)mesh(face,cone,pale,-.327,1.554,-.37,.19,.19,.166).rotation.z=.27
+ if(apeKid||is(6,26)){
+   const Z=apeKid?-.927:-.898
+   for(const a of [-1,1]){
+     stick(face,0x592824,0,.863,Z,a*.069,.867,Z+.004,.016)
+     stick(face,0x592824,a*.069,.867,Z+.004,a*.106,.894,Z,.015)
+   }
+ }
+ if(n===6&&focus){
+   drop=pivot(0,1.067,-.979)
+   oval(drop,0x78eee8,0,1.067,-.979,.097,.109,.097)
+   oval(drop,0xffffff,-.016,1.09,-1.012,.033,.035,.036)
  }
  if(ele){
    snout=pivot(0,1.01,-.747)
@@ -1681,7 +1831,15 @@ function beast(parent,x,s,n,distant=false){
  }
  // Tails: long for cats and small monkeys, bushy for wolf and red panda, thick for the swimmers and reptiles.
  if(cat&&n!==14||is(16,18))stick(tail,c,0,.7,.5,.3,cat?1.25:.3,1.55,is(16,18)?.09:.17,true)
- if(is(9,14,26))for(let j=0;j<4;j++)oval(tail,n===26&&j%2?0x5a2412:j===3?pale:c,0,.72+j*.06,.62+j*.24,.42-j*.04,.42-j*.04,.4)
+ if(n===26&&focus){
+   // Each ring follows the preceding section around the hip, then up across the muzzle.
+   for(let j=0;j<12;j++){
+     const ring=pivot(0,.58,.439)
+     const width=.345+.171*sin(PI*j/13)
+     oval(ring,j===11?0xffdfa3:j%2?0x822f14:0xe96421,0,.58,.439,width,width,.415)
+     tailRings.push(ring)
+   }
+ }else if(is(9,14,26))for(let j=0;j<4;j++)oval(tail,n===26&&j%2?0x5a2412:j===3?pale:c,0,.72+j*.06,.62+j*.24,.42-j*.04,.42-j*.04,.4)
  if(n===6)oval(tail,c,0,.41,.91,.47,.167,1.36).rotation.x=.22
  if(is(1,7))stick(tail,c,0,.45,.4,0,.14,n===6?1.55:2,.85,true)
  if(n===1)for(let j=0;j<6;j++)for(let k=-2;k<=2;k++){
@@ -1696,39 +1854,134 @@ function beast(parent,x,s,n,distant=false){
  if(n===23)oval(body,0x2f6e3c,0,.78,.06,1.3,.6,1.42)
  if(n===28)oval(body,0xb9bcc0,0,.88,.28,.8,.5,.7)
 
- if(!bird&&!ele&&!is(17,23,7,1))oval(face,cat?0x573126:ink,0,.994,-.886,.176,.123,.096)
+ if(!bird&&!ele&&!apeKid&&!is(9,17,23,7,1))oval(face,cat?0x573126:ink,0,.994,-.886,.176,.123,.096)
  if(n===23)for(let j=0;j<6;j++)oval(body,0x846732,.359*cos(j*PI/3),1.005,.39*sin(j*PI/3),.35,.1,.366)
  if(n===7)for(let i=0;i<9;i++)mesh(body,gem,0xb2bc47,0,1.063-i*.026,-.28+i*.122,.166,.19,.21)
- if(n===6)oval(body,pale,0,.56,-.39,.65,.51,.373)
  if(n===8||n===13)for(let j=0;j<7;j++)for(let a of [-1,1])oval(body,pale,a*.405,.79+.059*sin(j*2),-.26+j*.09,.078,.065,.08)
- if(n===26)for(let a of [-1,1])oval(face,pale,a*.297,1.053,-.652,.227,.38,.18).rotation.z=a*.61
  if(distant){batch(p);return p}
  for(let part of bones)batch(part)
  face.joint.attach(eyes.joint)
  if(snout)face.joint.attach(snout.joint)
+ for(const [ear] of ears)face.joint.attach(ear.joint)
+ for(const part of [leaf,drop])if(part)face.joint.attach(part.joint)
+ p.signature=[
+   'Tom을 따라 이마를 닦다가 두 눈까지 가려 버려요.','고개를 숙여 등 비늘을 자랑해요.','부리를 두 번 까딱이고 날개를 활짝 펴요.',
+   '앞발로 땅을 고르며 한 번 더 뛰어오를 준비를 해요.','두 번 톡톡, 살짝 망설이다 한 번 더. 접힌 귀가 팔랑여요.',
+   '천천히 한 팔을 들어 인사를 건네요.','두 볼을 씻고 코끝에 남은 물방울을 바라봐요.','몸을 낮추고 긴 꼬리로 파도를 그려요.',
+   '귀를 쫑긋 세우고 소리 나는 곳을 찾아요.','돌아보니 왼쪽 귀가 하얀 서리예요.','양 날개를 번갈아 펼쳐 몸을 풀어요.',
+   '날개를 펴고 기류를 살펴요.','허리를 낮추고 앞발을 쭉 뻗어요.','두 앞발을 모으고 꾸벅 인사해요.',
+   '고개를 갸웃하며 꼬리를 살랑여요.','앞발로 가슴의 황금빛 무늬를 가려요.','눈을 동그랗게 뜨고 주위를 살펴요.',
+   '코를 쭉 뻗어 낯선 냄새를 맡아요.','두 팔을 뻗으며 반갑게 맞아 줘요.','수줍게 볼을 감싸다 한 손을 흔들어요.',
+   '고개를 갸웃하고 날개를 살짝 펴요.','턱을 치켜들고 콧구멍을 내밀어요.','꼬리를 세우고 주위를 살펴요.',
+   '앞지느러미로 물살을 가르듯 저어요.','큰 뿔을 내밀며 고개를 힘차게 흔들어요.','아기에게 화답하듯 귀를 흔들고 코를 들어요.',
+   '꼬리에 숨어 있다가 한쪽 눈을 빼꼼 내밀어요.','발소리를 죽이고 몸을 낮춰요.','양팔로 가슴을 번갈아 두드려요.'
+ ][n]
  p.species=n;p.trunk=snout?.joint;p.tailBone=tail.joint
  if(n===0)p.arms=legs.filter(([arm])=>arm.joint.position.y>.8).map(([arm])=>arm.joint)
+ const ray=new T.Vector3(),tip=new T.Vector3(),turn=new T.Quaternion()
  p.pose=(time,move=0)=>{
    const u=time+n*.63,cycle=sin(time*(bird?12:ele?6:10))
-   const breath=sin(u*3.6),look=sin(u*1.6)*sin(u*.69)
+   const gallery=mode==='gallery',free=p===captive&&mode==='rescue'
+   const greet=p.greetedAt!==undefined
+   const scene=gallery?fieldTime%5:free?clamp((st-.78)*2.08,0,2.55):greet?clamp((t-p.greetedAt)*2.4,0,2.55):0
+   const pulse=(a,b,d,e)=>ease((scene-a)/(b-a))*(1-ease((scene-d)/(e-d)))
+   const beat=pulse(.15,.82,1.53,2.41),late=pulse(.39,1.12,1.75,2.47)
+   const breath=sin(u*3.6),look=sin(u*1.6)*sin(u*.69)*(1-.91*beat)
+   if(free&&heroAnimal)move*=1-.93*beat
    g.position.y=(n===20?.55:0)+.015*(1+breath)+move*abs(cycle)*(bird?.092:.069)
    body.joint.scale.y=1+breath*.027
    face.joint.rotation.y=.36*look
    face.joint.rotation.x=.064*breath+(n===9?.29*Math.max(0,sin(u*1.7))**6:.025)+move*.093*cycle
-   eyes.joint.scale.y=1-.94*Math.max(0,cos(u*2.1))**92
+   eyes.joint.scale.y=1-.91*max(0,cos((u+.47)*2.1))**92*(gallery?ease((fieldTime-.25)/.31):1)
    if(snout)snout.joint.rotation.x=.24*sin(u*2.8)+.42*move+
      (ele&&p===captive&&mode==='rescue'?.36*max(0,sin((st-.61)*20.27))**3:0)
    tail.joint.rotation.y=(cat?.62:.33)*sin(u*3.2)
    tail.joint.rotation.x=.123*sin(u*3.8)
    for(const [leg,sign] of legs)leg.joint.rotation.x=sign*(move*.59*cycle+(primate?.16:.038)*breath)
-   const show=mode==='gallery'||p===captive&&mode==='rescue'
-   const beat=show?max(0,sin((mode==='gallery'?fieldTime:st-.81)*2.6))**2:0
-   if(n===0||n===19)for(const [arm,side] of legs)if(arm.joint.position.y>.8)arm.joint.rotation.x+=beat*(side>0?2.12:1.81)
-   if(n===6)for(const [leg] of legs)if(leg.joint.position.z>0)leg.joint.rotation.x+=beat*2.42
-   if(n===26)tail.joint.rotation.y+=2.43*beat
-   if(n===9)face.joint.rotation.y+=beat*1.17
-   if(n===4&&mode==='gallery')snout.joint.rotation.x-=beat*1.14
-   wings.forEach((wing,j)=>wing.joint.rotation.z=(j?1:-1)*(.078+.072*breath+move*(.84+.72*cycle)))
+   const nod=.5-.5*cos(4*PI*scene/2.4)
+   const tilt=sin(scene*5.43)*beat
+   face.joint.rotation.z=.099*tilt
+   for(const [part,a] of ears){
+     const flutter=ele?.36:.23
+     part.joint.rotation.y=a*(.089*sin(u*3+a*.54)+flutter*tilt)
+     part.joint.rotation.z=a*(.05+.042*sin(u*2.32+a*.55)+.12*late)
+   }
+   if(leaf)leaf.joint.rotation.z=.075*sin(4*u)+.28*tilt
+   if(ele&&free){
+     const unfold=ease((st-2.76)/.115)*(1-ease((st-2.875)/.125))
+     for(const [part,a] of ears)part.joint.rotation.y+=a*.53*unfold
+     if(leaf)leaf.joint.rotation.z+=.41*sin(18*(st-2.76))*ease((st-2.76)/.19)
+   }
+   if(ele&&(gallery||greet)){
+     const taps=pulse(.14,.37,.4,.62)+pulse(.63,.86,.9,1.08)+pulse(1.6,1.94,2,2.33)
+     snout.joint.rotation.x=-.23-.94*beat+.43*taps
+     face.joint.rotation.z=.17*pulse(.98,1.33,1.56,1.92)
+   }
+   if(n===0||n===19){
+     for(const [arm,sign] of legs)if(arm.joint.position.y>.8){
+       const wave=n===19&&sign===1
+       const hand=wave?late:sign<0?beat:late
+       arm.joint.rotation.y=arm.joint.rotation.z=0
+       if(hand>0){
+         const a=-sign
+         const height=wave?.48+.17*sin(scene*14):n===0?.122:-.063
+         const target=wave?-.17:n===0?.228:.061
+         const goal=face.joint.localToWorld(tip.set(a*(.378-target),height+.047,.644))
+         g.worldToLocal(goal).sub(arm.joint.position)
+         const rest=ray.set(a*.292,-.833,.32)
+         arm.joint.quaternion.slerp(turn.setFromUnitVectors(rest.normalize(),goal.normalize()),hand)
+       }
+     }
+     face.joint.rotation.z=.154*tilt
+   }
+   if(n===6){
+     const wash=pulse(.11,.73,1.12,1.64),peek=pulse(1.11,1.63,2.01,2.36)
+     for(const [paw,a] of paws){
+       paw.joint.rotation.x=-wash*(1.84+.279*sin(scene*14+a*.51))+.12*sin(3*u)
+       paw.joint.rotation.y=-a*wash*.11
+       paw.joint.scale.setScalar(1+.23*wash)
+     }
+     if(drop){
+       drop.joint.visible=gallery||free
+       drop.joint.position.y=.157+.05*wash+.28*pulse(1.87,2.11,2.12,2.37)
+       drop.joint.scale.setScalar(.68+.51*peek)
+     }
+     eyes.joint.scale.x=1-.15*peek
+     eyes.joint.scale.y*=1-.82*wash
+     face.joint.rotation.x+=.13*wash-.22*peek
+   }
+   if(n===9){
+     face.joint.rotation.y-=1.28*beat
+     face.joint.rotation.x-=.31*late
+     tail.joint.rotation.y+=.48*tilt
+   }
+   for(let j=0;j<tailRings.length;j++){
+     const f=j/11,ring=tailRings[j].joint,wrap=pulse(.15+.03*j,.59+.026*j,1.48,2.34)
+     const peek=pulse(1.06,1.31,1.81,2.2)
+     const angle=f*3.47
+     const X=-.73*sin(angle),Y=.58-.24*sin(angle)+.36*f+.335*f*wrap-.257*f*peek,Z=.243-.792*cos(angle)
+     ring.position.set(.94*sin(f*1.8+.23*sin(u))*(1-wrap)*f+wrap*X,
+       (.58+.29*f+.183*f*sin(u*2.16))*(1-wrap)+wrap*Y,
+       (-.479-1.66*f)*(1-wrap)+wrap*Z)
+   }
+   if(n===26)face.joint.rotation.z=-.31*pulse(1.06,1.38,1.78,2.32)
+   if(is(1,3,12,13,24,27)){
+     face.joint.rotation.x+=.34*beat
+     body.joint.scale.y-=.18*beat
+     if(n===24)face.joint.rotation.y=.39*tilt
+     if(n!==1)for(const [leg] of legs)if(leg.joint.position.z>0)leg.joint.rotation.x+=.45*beat
+   }
+   if(primate&&!apeKid)for(const [leg,sign] of legs)if(leg.joint.position.y>.8){
+     leg.joint.rotation.x-=n===5?(sign>0?2.6*late:0):n===28?beat*(1.17+.35*sign*tilt):1.9*beat
+     leg.joint.rotation.y=-sign*beat*.49
+   }
+   if(is(7,14,22))tail.joint.rotation.y+=.77*tilt
+   if(is(8,16,22))face.joint.rotation.y+=.83*tilt
+   if(n===15)for(const [leg] of legs)if(leg.joint.position.z>0)leg.joint.rotation.x-=2.65*beat
+   if(n===17)snout.joint.rotation.x-=.96*beat
+   if(n===21)face.joint.rotation.x-=.36*beat
+   if(bird)face.joint.rotation.x+=.25*nod*beat
+   wings.forEach((wing,j)=>wing.joint.rotation.z=(j?1:-1)*(.078+.072*breath+move*(.84+.72*cycle)+(j?late:beat)*(n===23?.78*nod:1.22)))
  }
  fauna.push(p);p.pose(0);return p
 }
@@ -1845,8 +2098,10 @@ function pollPad(){
    if(mode==='intro'||mode==='epilogue'){if(k==='Space'||k==='Start')endScene();break}
    if(mode==='gallery'){
      if(k==='KeyA'||k==='KeyD')browse(k==='KeyA'?-1:1)
-     if(k==='KeyJ')closeGallery()
-     if(k==='Space')voice(selected)
+     if(k==='KeyJ'){if(studio.clean)cleanPortrait(false);else closeGallery()}
+     if(k==='Space'){if(selected===-1)$('detail').onclick();else $('call').onclick()}
+     if(k==='KeyE')pausePortrait(!studio.paused)
+     if(k==='KeyR')$('poseReplay').onclick()
      continue
    }
    if(mode==='play'){
@@ -1938,7 +2193,7 @@ addEventListener('keydown',e=>{
    return
  }
  if(mode==='gallery'&&$('modal').hidden){
-   if(k==='Escape')closeGallery()
+   if(k==='Escape'){if(studio.clean)cleanPortrait(false);else closeGallery()}
    if(k==='KeyA'||k==='KeyD')angle+=k==='KeyA'?-.23:.23
    return
  }
@@ -2013,7 +2268,7 @@ function jawShell(parent,color,rows){
  g.setAttribute('position',new T.Float32BufferAttribute(xyz,3));g.setIndex(ids);g.computeVertexNormals()
  mesh(parent,g,color,0,0,0)
 }
-function croc(z,i){
+function croc(z,i,portrait=false){
  const p=group(world,0,-.7,z)
  const trunk=group(p),jaw=group(p,0,.17,.39),tail=group(p,0,-.22,1.22)
  const green=i?0x486333:0x405e32,light=0x77884a
@@ -2028,8 +2283,8 @@ function croc(z,i){
  for(const side of [-1,1]){
    oval(jaw,light,side*.338,.265,-.452,.35,.271,.452)
    oval(jaw,0x1c2e1b,side*.366,.283,-.555,.225,.163,.201)
-   oval(jaw,0xfdb831,side*.377,.285,-.604,.142,.132,.142)
-   oval(jaw,0x121508,side*.391,.302,-.673,.038,.127,.046)
+   if(!portrait)oval(jaw,0xfdb831,side*.377,.285,-.604,.142,.132,.142)
+   if(!portrait)oval(jaw,0x121508,side*.391,.302,-.673,.038,.127,.046)
    oval(jaw,light,side*.184,.19,-1.364,.156,.144,.211)
    oval(jaw,0x25301f,side*.183,.228,-1.414,.071,.061,.103)
    for(let j=0;j<11;j++){
@@ -2049,6 +2304,7 @@ function croc(z,i){
  stick(tail,green,0,0,-.14,0,-.16,1.45,.69,true)
  for(let k=0;k<7;k++)mesh(tail,gem,light,0,.308-k*.047,.18*k,.217,.22,.27)
  batch(trunk);batch(jaw);batch(tail)
+ if(portrait)return observeCroc(p,jaw,tail)
  const tag=group(p,0,1.06,0)
  const mark=mesh(tag,gem,gold,0,0,0,.225,.31,.225)
  const ring=new T.RingGeometry(.614,.659,36)
@@ -2525,7 +2781,14 @@ function crocs(dt,dx){
    o.jaw.rotation.x=o.open?-(.22+.84*ease((phase-2.35)/.12)) * ease((3.2-phase)/.11):o.warn?-.15*abs(sin(t*23))-.2*ease((phase-2.25)/.1):0
    o.tag.visible=false
  }
- if(L===29&&idx===goal&&objects[0].friend){let p=objects[0].friend;p.position.x-=dt*2;if(!combo){note(330,610,.23,.17);msg('회색늑대가 마지막 둑을 비워 줍니다.');combo=1}}
+ if(L===29&&idx===goal&&objects[0].friend){
+   const p=objects[0].friend
+   p.position.x-=dt*2
+   if(!combo){
+     p.greetedAt=t
+     note(330,610,.23,.17);msg('회색늑대가 마지막 둑을 비워 줍니다.');combo=1
+   }
+ }
  if(s>=end||state==='hop')return
  if(state==='head'){
    x=target.p.position.x;s=-target.p.position.z;y=target.p.position.y+.5
@@ -2681,7 +2944,10 @@ function fight(dt){
 
 const weights=()=>L===2?[1,2,3]:L===12?[2,3,4]:[3,5,7]
 function puzzles(dt){
- if(idx>=route.length){target.position.y=min(0,target.position.y+dt*5);hint='다리를 건너 우리로 이동하세요';return}
+ if(idx>=route.length){
+   if(L===25)objects[0].friend.greetedAt??=t
+   target.position.y=min(0,target.position.y+dt*5);hint='다리를 건너 우리로 이동하세요';return
+ }
  let echo=type==='echo',f=Math.floor(timer/.78),show=echo&&f<route.length
  if(L===25){objects[0].friend.position.y=show?.32*abs(sin(timer*4)):0;if(t<.1)msg('새끼 코끼리가 알려 주는 순서를 기억하세요.')}
  if(show&&timer%.78<dt){
@@ -3188,12 +3454,13 @@ function animateExplorer(dt,time){
  h.neck.rotation.y=-sp.rotation.y*.79-.5*h.turn+(1-h.speed)*.16*sin(time*1.78)
  h.neck.rotation.z=0
  h.neck.rotation.x=-sp.rotation.x*.53+(wet?.82:hang?.4:-.05)+.042*sin(time*3.3)
- h.hair.rotation.x=-.18-.23*h.speed+.096*sin(time*7)+drift
- h.sash.rotation.z=-.7+.17*sin(time*7)+stride*.21
- h.sash.rotation.x=-.37-h.speed*.68+sin(time*6)*.09+drift
+ h.hair.rotation.x=-.055-.19*h.speed+.035*sin(time*7)+drift*.65
+ h.sash.rotation.z=.047*sin(time*3.1)+stride*.061
+ h.sash.rotation.x=-.24*h.speed+sin(time*3.2)*.058+drift*.43
  for(let j=0;j<2;j++){
    const i=j*2,a=j?1:-1,k=-a*stride,beat=time*6+j*PI
    const arm=h.limbs[i],leg=h.limbs[i+1],elbow=h.bends[i],knee=h.bends[i+1]
+   h.palms[j].rotation.y=0
    let reach=-k*(sprint?1.02:.77)-.13,flex=.22+h.speed*(sprint?1.07:.55),spread=.135
    let thigh=k*(sprint?1.04:.71)+.12+landing*2.15+crouch*.9
    let bend=.23+max(0,-a*cos(anim))*h.speed*(sprint?1.51:.92)+landing*4.3+crouch*1.6
@@ -3223,9 +3490,25 @@ function animateExplorer(dt,time){
    }
    if(wet){reach=beat;flex=.74;spread=.31+.29*sin(beat);thigh=.37*sin(beat);bend=.52+.44*cos(beat)}
    if(mode==='rescue'||mode==='epilogue'){reach=j?.56:1.05;flex=.71;spread=.3;thigh=.13;bend=.26}
-   arm.rotation.set(reach,0,spread*a,'ZXY');elbow.rotation.x=flex
-   leg.rotation.set(thigh,0,0);knee.rotation.x=-bend
-   h.feet[j].rotation.x=(jump||swing||wet?.51:.79)*(bend-thigh)
+   const idle=walking&&!balance?(1-walkWeight):0
+   arm.rotation.set(reach,0,(spread+.083*idle)*a,'ZXY');elbow.rotation.x=flex
+   // Settle into a slightly asymmetrical stance when the player stops.
+   const stance=.212*idle
+   leg.rotation.set(thigh+a*.039*idle,-a*stance*.59,a*stance,'ZXY');knee.rotation.x=-bend
+   h.feet[j].rotation.set((jump||swing||wet?.51:.79)*(bend-thigh),0,-a*stance)
+   if(!j)b.position.y+=.004*idle
+ }
+ // Resolve heel and forefoot against the supporting surface. A sprint has
+ // a short airborne phase between contacts. Never move the collision root.
+ if(walking&&!aid&&state==='walk'){
+   let sole=Infinity
+   for(const foot of h.feet){
+     foot.updateWorldMatrix(true,false)
+     const m=foot.matrixWorld.elements
+     sole=min(sole,m[13]-.092*m[5]+min(.049*m[9],-.188*m[9]))
+   }
+   const float=sprint?.072*h.speed*ease((abs(sin(anim))-.59)/.41):0
+   b.position.y+=h.position.y+.031+float-sole
  }
 }
 // Keep the closing fingers on the grip while the free arm counterbalances.
@@ -3266,7 +3549,7 @@ function render(dt){
    }
  }
  if(type==='cliff'&&(state==='hang'||state==='hop'&&hop?.mantle))brace()
- hero.cloth(t);moveDetails()
+ moveDetails()
  if(mode==='play'){
    if(cache&&!cache.claimed)cache.pose(t)
    if(magic)magic.show(magic.age,x,y,s,magic.start)
@@ -3288,16 +3571,35 @@ function render(dt){
  if(mode==='rescue'){
    hero.position.x=x+(x>0?.58:-.58)*ease(st/.65)
    hero.rotation.y=(x>0?1:-1)*ease(st/1.6)*1.38
+   const side=x>0?1:-1
+   if(friends[L]&&L!==4){
+     const u=ease(st/.89)
+     hero.position.x=x+(side*1.05-x)*u
+     hero.position.z=-s+(s-end-1.6)*u
+     hero.rotation.y=side*1.84*u
+     hero.neck.rotation.y=side*(-.3*u)
+     hero.neck.rotation.x=-.16*u
+     for(const j of [0,2]){
+       hero.limbs[j].rotation.x-=1.02*u*(j?.57:1.12)
+       hero.bends[j].rotation.x-=.41*u
+     }
+     if(L===0){
+       const w=ease((st-.31)/.42)*(1-ease((st-1.06)/.45))
+       hero.wipe(-side,w,ease((st-.68)/.42))
+     }
+   }
    if(L===4){
-     const u=ease(st/1.44),side=x>0?1:-1
+     const u=ease(st/1.44)
      hero.rotation.y=side*u*1.51
      hero.position.x=x+(side*1.5-x)*u
      hero.position.z=-s+(s-end-1.36)*u
      hero.body.position.y-=.34*u
      hero.spine.rotation.x-=.27*u
-     hero.neck.rotation.x-=.17*u+.15*sin(PI*ease((st-2.25)/.45))
+     hero.neck.rotation.x=-.09*u-.19*sin(PI*ease((st-2.25)/.45))
+     hero.neck.rotation.y=.08*side*u
      hero.limbs[0].rotation.set(.82,0,0)
      hero.bends[0].rotation.x=.86
+     hero.palms[0].rotation.y=1.52*u
      for(const j of [1,3]){
        hero.limbs[j].rotation.x=.13+u*(j===1?1.18:.57)
        hero.bends[j].rotation.x=-.26-1.48*u
@@ -3305,9 +3607,16 @@ function render(dt){
      }
    }
  }
+ const movingWater=type==='swim'&&s>4&&s<end
+ const wetTarget=movingWater||state==='wet'?1:forest.rainRate*.48
+ hero.wet+=(wetTarget-hero.wet)*(1-Math.exp(-dt*(wetTarget>hero.wet?6:.21)))
+ forest.optics.uniforms.damp.value=hero.wet
+ const grip=(state==='hang'||state==='swing'||bout&&mode==='play')?1:mode==='rescue'?(L===4?.41*ease((st-2.76)/.18):.08):.57
+ const speed=hero.speed
+ hero.finish(t,grip,mode==='rescue'?.74:0,max(speed,grip===1?.87:0),min(1,speed*.78+(state==='swing'?.72:0)+(hero.air?.32:0)+.09))
  const supported=magic&&state==='walk'&&type!=='swim'
  shadow.material.uniforms.lift.value=supported?0:max(0,y)
- pos(shadow,hero.position.x,supported?y+.068:bout?.046:.115,-hero.position.z)
+ pos(shadow,hero.position.x,supported?y+.068:bout?.046:.047,-hero.position.z)
  shadow.visible=!!supported||mode==='rescue'||state==='walk'&&(s<4||s>end||type==='fight'||type==='log')
  for(const animal of fauna){
    const free=animal===captive&&mode==='rescue'
@@ -3325,7 +3634,7 @@ function render(dt){
      const u=ease((st-2.76)/.23)
      field.gift.visible=st>=2.76
      const tip=hero.bends[0].localToWorld(frameSubject.set(0,-.4,0))
-     const strap=hero.spine.localToWorld(palm.set(.146,.518,.307))
+     const strap=hero.spine.localToWorld(handB.set(.13,.5,.184))
      field.gift.position.lerpVectors(tip,strap,u)
      field.gift.position.y+=.13*sin(PI*u)
      field.gift.rotation.y=-1.27*u
@@ -3378,6 +3687,12 @@ function render(dt){
    if(type==='rope'){side=3.35;lookY=1.37+h;lookS=s+2.22}
    if(type==='swim'){cy=4.13;cz=4.4;lookY=-.4;lookS=s+1.64}
  }
+ // Let the first two steps open out to the full obstacle view.
+ if(!calm&&mode==='play'&&state==='walk'&&type==='log'&&s<3.45){
+   const close=1-ease((s-.15)/3.3)
+   side+=(.74-side)*close;cy+=(1.9-cy)*close;cz+=(3.83-cz)*close
+   lookY+=(1.04-lookY)*close;lookS+=(s+1.27-lookS)*close
+ }
  let targetPos=frameEye.set(x*.73+side,cy+h,-s+cz)
  if(bout){
    targetPos.x+=.27*x
@@ -3394,10 +3709,12 @@ function render(dt){
    const q=ease(st/.65),rise=ease(st/2)
    const eye=frameEye.set(dir*(2.4+rise*.61),1.88+rise*.53,z+4.26+rise*2.36)
    if(L===4){
-     eye.set(.16,1.69,z+7.13+max(0,1.6-cam.aspect)*3.1)
+     eye.set(.16,1.67,z+6.78+max(0,1.42-cam.aspect)*3.9)
+   }else if(friends[L]){
+     eye.set(dir*.32,1.55,z+6.22+max(0,1.34-cam.aspect)*3.58)
    }
    cam.position.lerp(eye,q)
-   cam.lookAt(frameAim.set(x*.55,.94,-s-3.42).lerp(frameSubject.set(L===4?0:captive.position.x*.78,.94+captive.position.y,z+captive.position.z),q))
+   cam.lookAt(frameAim.set(x*.55,.94,-s-3.42).lerp(frameSubject.set(friends[L]?0:captive.position.x*.78,.94+captive.position.y,z+captive.position.z),q))
  }
  forest.optics.draw(renderer,cam,forest.water,mode==='rescue'?4.7:bout&&objects[idx]?5.8:0,s/end)
 }

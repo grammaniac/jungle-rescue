@@ -1,3 +1,5 @@
+import {makeHead} from '../portrait.js'
+import {createExplorer,posePortrait} from '../explorer.js'
 import * as Heart from '../heart.js'
 import {createOpening} from '../opening.js'
 import {orangutan,contactCloud} from '../canopy.js'
@@ -23,7 +25,7 @@ const document={getElementById:id=>nodes[id]??=element(),createElement:element,
 let rng=493
 const gameMath=Object.create(Math)
 gameMath.random=()=>((rng=rng*16807%2147483647)/2147483647)
-const context={Heart,createOpening,orangutan,contactCloud,swimPath,mouth,buoy,actions,names,validKey,readProfile,journal,controllerState,makeVine,sampleMotion,story,fieldNotes,createForest,Math:gameMath,T,assert,document,console,window:{},localStorage:{},matchMedia:()=>({matches:false}),
+const context={makeHead,createExplorer,posePortrait,Heart,createOpening,orangutan,contactCloud,swimPath,mouth,buoy,actions,names,validKey,readProfile,journal,controllerState,makeVine,sampleMotion,story,fieldNotes,createForest,Math:gameMath,T,assert,document,console,window:{},localStorage:{},matchMedia:()=>({matches:false}),
   navigator:{},requestAnimationFrame:noop,addEventListener:(k,f)=>listeners[k]=f,listeners,pad}
 const source=fs.readFileSync(new URL('../game.js',import.meta.url),'utf8')
 vm.runInNewContext(source.replace(/^import .*$/gm, '')+'\n;('+verify.toString()+')()',context)
@@ -620,4 +622,40 @@ function verify(){
   frames.shift()();frames.shift()()
   assert.equal(mode,'play');assert.equal(L,12);assert.equal($('loading').hidden,true)
   console.log('PASS: 90 stage starts across three presets and resume through loading screen')
+  keys.clear();start(0)
+  const sole=foot=>Math.min(...[.049,-.188].map(z=>foot.localToWorld(new T.Vector3(0,-.092,z)).y))
+  posePortrait(hero,1.8)
+  for(const foot of hero.feet)assert(Math.abs(sole(foot)-.031)<.01)
+  hero.speed=1;hero.moving=true
+  for(let j=0;j<24;j++){
+    anim=PI*j/12;render(1/60)
+    assert(Math.abs(Math.min(...hero.feet.map(sole))-.031)<1e-5)
+    assert.equal(hero.position.y,0)
+  }
+  const checkPose=()=>{
+    hero.updateMatrixWorld()
+    hero.traverse(o=>{
+      assert(o.matrixWorld.elements.every(Number.isFinite))
+      if(!o.isMesh)return
+      const {position,normal}=o.geometry.attributes
+      assert(position.array.every(Number.isFinite))
+      assert(normal.array.every(Number.isFinite))
+    })
+  }
+  const tail=hero.sash.children[0].geometry.attributes.position
+  const tip=tail.getY(tail.count-1)
+  hero.finish(2.35,1,0,1,1);checkPose()
+  assert.notEqual(tip,tail.getY(tail.count-1))
+  for(const sign of [-1,1]){
+    start(0);x=sign*.38;s=end+1.47;win();step(.89);render(.016)
+    checkPose()
+    const palm=hero.palms[sign<0?1:0].localToWorld(new T.Vector3(0,-.09,0))
+    assert(Math.abs(palm.y-hero.neck.getWorldPosition(new T.Vector3()).y-.173)<.05)
+  }
+  start(6);s=6;render(.6);checkPose()
+  const shine=forest.optics.uniforms.damp.value
+  assert(shine>.9)
+  s=end+1;render(1)
+  assert(hero.wet>0&&hero.wet<shine)
+  console.log('PASS: Tom stance, planted feet, hand and cloth deformation, forehead gesture, water and gradual drying')
 }

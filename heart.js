@@ -90,7 +90,7 @@ export function awakening(kit,type,end,level,hero,calm){
  garbage.push(waveGeom,waveMat)
  const wave=mesh(center,waveGeom,waveMat,0,.14,0);wave.rotation.x=-PI/2
  const sheen=glimmer(aura,1.32,0x31ffcc)
- const halo=group(hero.spine,.14,.48,-.326)
+ const halo=group(hero.spine,.116,.483,-.194)
  mesh(halo,gem,jade,0,0,0,.15,.25,.13)
  glimmer(halo,.79,0x39ffcc)
  // Keep luminous pollen readable in direct sun and deep shade.
@@ -120,7 +120,7 @@ export function awakening(kit,type,end,level,hero,calm){
  const dust=new T.Points(dustGeo,dustMat)
  center.add(dust)
  mesh(aura,gem,jade,0,0,.096,.15,.24,.15)
- for(const a of [-1,1])glimmer(group(hero.neck,a*.084,.243,.24),.117,0x61ffde)
+ for(const a of [-1,1])glimmer(group(hero.neck,a*.048,.14,.132),.117,0x61ffde)
  const wisps=group(center)
  for(let j=0;j<52;j++){
    const a=j*2.399,r=.83+(j%7)*.29

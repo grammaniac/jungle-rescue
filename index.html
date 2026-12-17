@@ -107,32 +107,17 @@ kbd{display:inline-block;background:#fff2cf19;border:1px solid #fff2cf66;padding
 #sceneName,#specimen{font:normal clamp(25px,3.6vw,60px)/1.18 title,sans-serif;letter-spacing:-.025em;margin:8px 0;text-align:left}
 #caption{position:absolute;left:8%;bottom:12%;right:8%;text-align:center;font-weight:700;font-size:clamp(17px,1.72vw,32px);line-height:1.55}
 #filmProgress{position:absolute;bottom:7.8%;height:2px;background:#ffdf84}
-#skip,#call,#back{font-size:clamp(14px,1.18vw,21px);padding:11px 17px;background:#021a17bb;border:1px solid #ffedbf90;border-radius:30px;min-height:44px}
+#skip{font-size:clamp(14px,1.18vw,21px);padding:11px 17px;background:#021a17bb;border:1px solid #ffedbf90;border-radius:30px;min-height:44px}
 #skip{position:absolute;right:4%;top:11%}
-#gallery{background:linear-gradient(#00150fc7,transparent 26% 65%,#00110ed9);pointer-events:none}
-#gallery button,#spin{pointer-events:auto;position:absolute}
-#spin{inset:0;cursor:grab;touch-action:none}
-#spin:active{cursor:grabbing}
-#fieldTitle{top:5vh;left:4vw}
-#fieldTitle small{font-weight:700;font-size:14px}
-#prev,#next{top:47%;width:46px;height:46px}
-#prev{left:4vw}#next{right:4vw}
-#fieldNote{position:absolute;bottom:15%;left:14%;width:72%;text-align:center;font-size:clamp(15px,1.47vw,24px);line-height:1.55;font-weight:700}
-#call,#back{bottom:4.5vh}
-#call{right:4vw}#back{left:4vw}
 .album .animal{display:block;text-align:left;border:1px solid #ffe28a88;border-radius:8px;padding:8px;background:#fff2cf13}
 .album .animal:hover{background:#ffd56326}
 .album .animal b{font-size:14px}
 @media(max-width:640px){
  #slate{top:19%;right:7%}
  #skip{top:9%;font-size:14px}
- #fieldTitle{top:13%}
  #specimen{margin:4px 0}
- #fieldNote{left:5%;width:90%}
- #prev,#next{width:39px;height:39px}
 }
 @media(max-height:500px){
- #fieldNote{left:20%;width:60%;bottom:4%;font-size:14px}
  #slate{top:11%}
  #skip,#back,#call{padding:8px 11px}
  #sceneName{font-size:23px}
@@ -185,13 +170,64 @@ body.calm #prompt.now{animation:none}
 .bonds{font-size:14px;text-align:left;line-height:1.55}
 .bonds div{padding:9px 3px;border-top:1px solid #d3e8ca32}
 .bonds b{color:var(--gold)}
-#souvenir{display:flex;gap:7px;position:absolute;bottom:4.5vh;left:50%;transform:translateX(-50%);white-space:nowrap}
-#gallery #souvenir button{position:static;background:#072a22de;border:1px solid #ffedbf90;padding:0 14px;min-height:44px;border-radius:24px;font-size:14px;color:var(--milk)}
-#gallery #souvenir #equip{background:#eec975;color:#112d20;font-weight:700}
-#gallery #souvenir button:hover{filter:brightness(1.25)}
-#fieldNote{bottom:max(15%,80px)}
-@media(max-width:640px){#souvenir{bottom:12vh}#fieldNote{bottom:22vh}}
-@media(max-height:500px){#fieldNote{bottom:20%;width:80%;left:10%;font-size:12px}#souvenir{bottom:4.5vh}#gallery button#call,#gallery button#back,#gallery #souvenir button{font-size:12px;padding:5px 9px;min-height:35px}}
+.album .animal.tomCard{grid-column:1/-1;padding:13px 15px;background:linear-gradient(110deg,#693a1a66,#8f431d44),#242015aa;color:#ffdc98;font-size:16px}
+.album .tomCard b{font:700 20px Georgia;color:var(--milk);margin-right:10px}
+.album .tomCard small{display:inline;font-weight:600;color:var(--milk);margin-left:4px}
+#gallery{background:linear-gradient(#00150fc4,transparent 25% 71%,#00110dd9);pointer-events:none}
+#gallery button,#spin{pointer-events:auto}
+#gallery button{min-height:44px;white-space:nowrap}
+#spin{position:absolute;inset:0;cursor:grab;touch-action:none;outline:none}
+#spin:active{cursor:grabbing}
+#photoFrame{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 110vmax #00120fa8,inset 0 0 0 1px #fff4c64f}
+#fieldTitle{position:absolute;top:calc(4vh + 60px);left:4vw;right:4vw}
+#fieldTitle small{font-weight:600;font-size:14px;color:#fff8e3}
+#fieldNote{position:absolute;top:calc(4vh + 135px + clamp(25px,3.6vw,60px));left:4vw;width:24%;max-width:24em;font-size:clamp(14px,1.22vw,20px);line-height:1.6;text-align:left;font-weight:600;color:#ffedbf}
+#prev,#next{position:absolute;top:55%;width:46px;height:46px}
+#prev{left:4vw}#next{right:4vw}
+#back,#cleanView{position:absolute;top:4vh;font-size:14px;padding:0 15px;border-radius:24px;background:#072a22cc;border:1px solid #ffedbf90}
+#back{left:4vw}
+#cleanView{left:calc(4vw + 78px)}
+#souvenir,.photoRow,#photoSize{display:flex;justify-content:center;align-items:center;gap:5px}
+#souvenir{position:absolute;bottom:max(1.7vh,env(safe-area-inset-bottom));left:0;right:0;flex-wrap:wrap;gap:6px 12px;padding:0 5px}
+#souvenir button{padding:0 clamp(8px,1.1vw,18px);border-radius:28px;font-size:14px;color:var(--milk);background:#072a22ed;border:1px solid #ffedbf80}
+#souvenir #portrait{background:#f3ce7d;border-color:#ffe9ac;color:#0e2f23}
+#souvenir #equip{color:#9affdc;border-color:#94e9adbf}
+#photoSize{pointer-events:auto;gap:0;background:#031c18e6;border:1px solid #ffedbf73;border-radius:30px;padding:2px}
+#photoSize button{border:none;background:transparent;min-height:38px;color:#e8eddc}
+#photoSize button[aria-pressed="true"]{background:#246650;color:#b6ffde}
+#gallery.clean{background:none}
+#gallery.clean>:not(#spin){display:none}
+@media(max-width:900px){
+ #souvenir button{padding:0 9px}
+ #frameTall,#frameWide{font-size:13px}
+}
+@media(max-width:640px),(max-aspect-ratio:4/5){
+ #fieldTitle{top:calc(3vh + 54px)}
+ #back,#cleanView{top:2vh}
+ #fieldNote{top:auto;bottom:calc(126px + env(safe-area-inset-bottom));left:5%;width:90%;max-width:none;text-align:center;font-size:14px;line-height:1.4}
+ #prev,#next{top:47%;width:39px;height:39px}
+ #prev{left:2vw}#next{right:2vw}
+ #specimen{margin:4px 0}
+ #souvenir{flex-direction:column}
+}
+@media(max-height:570px){
+ #back,#cleanView{min-height:36px!important;top:3vh}
+ #fieldTitle{top:calc(3vh + 48px)}
+ #fieldTitle small{display:none}
+ #fieldNote{top:auto;bottom:19%;width:26%;left:4vw;font-size:13px;line-height:1.35;text-align:left}
+ #specimenNo{font-size:12px}
+ #souvenir{flex-direction:row;gap:4px;bottom:1.3vh}
+ #souvenir button{font-size:13px;padding:0 7px;min-height:39px}
+ #photoSize button{min-height:35px}
+ #prev,#next{top:45%}
+}
+@media(max-width:360px){
+ #back,#cleanView{padding:0 10px}
+ #cleanView{left:calc(4vw + 63px)}
+ #souvenir button{padding:0 7px;font-size:13px}
+}
+@media(max-height:370px){#fieldNote{display:none}}
+
 #heart{pointer-events:auto;position:absolute;right:3.1vw;top:calc(4vh + 57px);padding:5px 11px 5px 7px;border-radius:12px;min-height:48px;background:linear-gradient(135deg,#113f35ed,#031d1de6);border:1px solid #a5efcb9c;box-shadow:0 3px 12px #00161373,inset 0 1px #b5ffcd1a;gap:8px;color:#fff7d6;font-size:13px;text-align:left;touch-action:manipulation}
 #heart svg{width:30px;height:35px;filter:drop-shadow(0 0 5px #16fdbb79);stroke:#c4fff4;stroke-width:.8}
 #heart strong,#heartCount{display:block;line-height:1.45}
@@ -216,7 +252,7 @@ body.calm #prompt.now{animation:none}
 <canvas id="view" tabindex="0" aria-label="게임 화면"></canvas>
 <div id="menu" class="full">
 <canvas id="motes"></canvas>
-<span id="release">V 9.3</span><div id="home">
+<span id="release">V 10.0</span><div id="home">
 <div class="brand">
 <div class="english"><i></i>HEART OF THE JUNGLE<i></i></div>
 <h1 class="logo">밀림의<span>심장</span></h1>
@@ -256,15 +292,35 @@ body.calm #prompt.now{animation:none}
  <button id="skip">건너뛰기　›</button>
 </div>
 <div id="gallery" class="full" hidden>
- <div id="spin"></div>
- <div id="fieldTitle"><div id="specimenNo"></div><h2 id="specimen"></h2><small>좌우로 드래그해 돌려 보세요</small></div>
+ <div id="spin" tabindex="-1"></div>
+ <div id="photoFrame" aria-hidden="true"></div>
+ <div id="fieldTitle">
+  <div id="specimenNo"></div><h2 id="specimen"></h2><small>좌우로 드래그해 돌려 보세요</small>
+ </div>
  <button class="round" id="prev" aria-label="이전 동물">◀</button>
  <button class="round" id="next" aria-label="다음 동물">▶</button>
- <div id="fieldNote"></div><div id="souvenir"><button id="equip">키링 달기</button><button id="portrait">사진 저장</button></div>
- <button id="back">‹　도감</button><button id="call">울음소리 듣기</button>
+ <div id="fieldNote" aria-live="polite"></div>
+ <button id="back">도감</button>
+ <button id="cleanView" aria-label="메뉴 숨기기. 화면을 탭하면 다시 나타납니다.">메뉴 숨기기</button>
+ <div id="souvenir">
+  <div class="photoRow">
+   <button id="posePlay">멈춤</button>
+   <button id="poseReplay">다시 보기</button>
+   <button id="call">울음소리</button>
+   <button id="detail">얼굴 보기</button>
+   <button id="equip">키링 달기</button>
+  </div>
+  <div class="photoRow">
+   <div id="photoSize" role="group" aria-label="배경화면 비율">
+    <button id="frameWide">가로 16:9</button>
+    <button id="frameTall">세로 9:16</button>
+   </div>
+   <button id="portrait">사진 저장</button>
+  </div>
+ </div>
 </div>
 <div id="tools"><button class="round" id="sound"></button><button class="round" id="full"></button><button class="round" id="pause" hidden></button></div>
 <div id="loading" class="full" role="status" hidden>밀림을 준비하는 중…</div>
 <div id="modal" class="full" hidden><div class="panel" id="panel"></div></div>
-<script type=module src="game.js?v=9.3"></script>
+<script type=module src="game.js?v=10.0"></script>
 </body></html>
