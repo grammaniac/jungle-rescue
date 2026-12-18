@@ -1,28 +1,28 @@
-import {guardAudio,patrolCycle} from './patrol.js?v=16.1'
-import {encounterStep,carePose} from './encounter.js?v=16.1'
-import {analogStick,walkStep,hopPosition,crosswind,cliffLaunch} from './movement.js?v=16.1'
-import {retryPlan,stageRewards} from './progress.js?v=16.1'
-import {playPulse,impactSound,animalCall} from './sound.js?v=16.1'
-import {viewportFov,obstacleView} from './camera.js?v=16.1'
-import {routes,skills,expedition} from './expedition.js?v=16.1'
-import {createChorus,knocks,knock} from './chorus.js?v=16.1'
-import {survey} from './survey.js?v=16.1'
-import {ascent} from './ascent.js?v=16.1'
-import {pursuit} from './pursuit.js?v=16.1'
-import {epilogue} from './epilogue.js?v=16.1'
-import {fieldJournal} from './journal.js?v=16.1'
-import {makeHead} from './portrait.js?v=16.1'
-import {createExplorer,posePortrait} from './explorer.js?v=16.1'
-import * as Heart from './heart.js?v=16.1'
-import {createOpening} from './opening.js?v=16.1'
-import {orangutan,contactCloud} from './canopy.js?v=16.1'
-import {swimPath,mouth,buoy} from './wild.js?v=16.1'
-import {actions,names,validKey,readProfile,journal,controllerState} from './camp.js?v=16.1'
-import {makeVine} from './vine.js?v=16.1'
-import {sampleMotion} from './motion.js?v=16.1'
-import * as T from './three.js?v=16.1'
-import {createForest} from './forest.js?v=16.1'
-import {story,fieldNotes} from './story.js?v=16.1'
+import {guardAudio,patrolCycle} from './patrol.js?v=16.2'
+import {encounterStep,carePose} from './encounter.js?v=16.2'
+import {analogStick,walkStep,hopPosition,crosswind,cliffLaunch} from './movement.js?v=16.2'
+import {retryPlan,stageRewards} from './progress.js?v=16.2'
+import {playPulse,impactSound,animalCall} from './sound.js?v=16.2'
+import {viewportFov,obstacleView} from './camera.js?v=16.2'
+import {routes,skills,expedition} from './expedition.js?v=16.2'
+import {createChorus,knocks,knock} from './chorus.js?v=16.2'
+import {survey} from './survey.js?v=16.2'
+import {ascent} from './ascent.js?v=16.2'
+import {pursuit} from './pursuit.js?v=16.2'
+import {epilogue} from './epilogue.js?v=16.2'
+import {fieldJournal} from './journal.js?v=16.2'
+import {makeHead} from './portrait.js?v=16.2'
+import {createExplorer,posePortrait} from './explorer.js?v=16.2'
+import * as Heart from './heart.js?v=16.2'
+import {createOpening} from './opening.js?v=16.2'
+import {orangutan,contactCloud} from './canopy.js?v=16.2'
+import {swimPath,mouth,buoy} from './wild.js?v=16.2'
+import {actions,names,validKey,readProfile,journal,controllerState} from './camp.js?v=16.2'
+import {makeVine} from './vine.js?v=16.2'
+import {sampleMotion} from './motion.js?v=16.2'
+import * as T from './three.js?v=16.2'
+import {createForest} from './forest.js?v=16.2'
+import {story,fieldNotes} from './story.js?v=16.2'
 const $=id=>document.getElementById(id), {sin,cos,PI,sqrt,abs,min,max,random}=Math
 const clamp=(x,l,h)=>max(l,min(x,h)),num=n=>String(n).padStart(2,'0')
 const icons={
@@ -342,7 +342,7 @@ function heartCourse(dt){
 
 const difficulties={
  explore:['탐험','실패하면 가까운 지점부터 다시 도전합니다. 숨을 더 오래 참고 천천히 움직입니다.'],
- adventure:['모험','실패한 단계의 처음부터 다시 도전합니다.'],
+ adventure:['모험','단계 처음부터 재도전합니다. 우리를 연 뒤에는 실패한 구간부터도 다시 도전할 수 있습니다.'],
  survival:['생존','실패하면 챕터 첫 단계로 돌아갑니다. 속도가 빨라지고 보석과 자동 구조가 잠깁니다.']
 }
 let difficulty='adventure'
@@ -1102,6 +1102,7 @@ function instructions(){
  modal('CONTROLS','조작법',(touch?[['조이스틱','이동 · 방향키로 전환 가능'],['질주','달리기 · 절벽에서는 한 번 눌러 유지'],['점프','점프 · 회피 · 악어 도약'],['잡기','구조 · 덩굴 · 7단계 숨쉬기'],['진정 반격','동물 진정 · 밀렵꾼 반격'],['Ⅱ','일시 정지 · 화면 오른쪽 위']]:[['W A S D','이동 · 방향키도 사용 가능'],['Shift','누르고 달리기'],['Space','점프 · 회피 · 악어 도약'],['E','1단계 점프 · 구조 · 덩굴 · 숨쉬기'],['J','동물 진정 · 밀렵꾼 반격'],['Esc','일시 정지']]).map(([a,b])=>'<div class="row"><span>'+a.split(' ').map(k=>'<kbd>'+say(k)+'</kbd>').join('')+'</span>'+b+'</div>').join('')+(touch?'<p>조이스틱을 밀어 이동하고 위쪽 전환 버튼으로 방향키를 선택할 수 있습니다. 앞으로 이동하며 질주를 한 번 누르고 점프로 밀어도 됩니다.</p>':'')+'<p>탐색 구간에서 표식 곁으로 이동한 뒤 '+(touch&&!padActive?'[사용]':say('E'))+'로 조사하세요. 친구의 표식에서는 '+(touch&&!padActive?'[호출]':say('J'))+'로 호출하세요.</p><p>패드　왼쪽 스틱 이동 · RT 질주 · A 점프<br>X 잡기 · B 진정 / 반격 · Y 초기화 · Start 일시 정지<br>수영 중에는 숨쉬기 버튼을 누른 채 원을 지나세요.<br>회피 후 16·18단계에서는 진정, 20단계에서는 반격하세요.<br>정글의 심장　'+say('Q')+' · 화면 보석 버튼 · 패드 LB<br>'+modeLabel()+'　·　'+modeGuide()+'</p>',[['확인',back]],back)}
 function clearPlayInput(){
  keys.clear();edge.clear();jumpBuffer=0
+ if(trek?.leg.kind==='pursuit'){trek.p.queued=trek.p.jumpLead=0;showJumpCue('')}
  fingersDown.clear();releaseStick();setTouchRun(false)
  if(type==='swim')field.buffer=0
  if(bout)bout.buffer=0
@@ -1269,19 +1270,29 @@ function practiceChoice(n){
  })
  modal('FIELD TRAINING',num(n+1)+'　'+levels[n][0],'<p>연습을 시작할 위치를 선택하세요.</p>',actions,()=>practiceList(Math.floor(n/5)))
 }
-function startDrill(n,full,gate=-1,area=-1){
+function startDrill(n,full,gate=-1,area=-1,retry=null){
  drillArea=area
  practice=true;drillFull=full;drillGate=gate
  clock=0
- if(full||area>=0)launch(n,max(0,area))
- else start(n,max(0,gate))
+ if(full||area>=0){
+   launch(n,max(0,area))
+   // A return to the campaign belongs only to this rehearsal and its repeats.
+   if(retry)journey.drillRetry=retry
+ }else start(n,max(0,gate))
 }
-function repeatDrill(){startDrill(L,drillFull,drillGate,drillArea)}
+function practiceFailedSection(retry=null){
+ if(trek)startDrill(L,false,-1,journey.i,retry)
+ else startDrill(L,false,L===29?phase:-1)
+}
+function repeatDrill(){startDrill(L,drillFull,drillGate,drillArea,journey?.drillRetry)}
 function drillResult(cleared){
  mode='retry'
  const detail=drillArea>=0?routes[L][drillArea].name+' 통과':drillGate<0?levels[L][1]+' 구출':gates[drillGate]+' 통과'
- modal('FIELD TRAINING',cleared?'연습 성공':'다시 해 보세요','<p>'+ (cleared?detail+'　·　'+(journey?.time??clock).toFixed(1)+'초':resetMsg)+'</p>',[
-   ['같은 구간 연습',()=>prepareStage(repeatDrill)],
+ const point=journey?.drillRetry
+ const actions=[[drillFull?'단계 처음부터 연습':'같은 구간 연습',()=>prepareStage(repeatDrill)]]
+ if(!cleared&&drillFull)actions.unshift(['이 구간 연습',()=>prepareStage(()=>practiceFailedSection())])
+ if(point)actions.push(['본편 재도전 · '+sectionNumber(point)+'부터',()=>prepareStage(()=>retryAfterCage(point))])
+ modal('FIELD TRAINING',cleared?'연습 성공':'다시 해 보세요','<p>'+ (cleared?detail+'　·　'+(journey?.time??clock).toFixed(1)+'초':resetMsg)+'</p>',[...actions,
    ['연습 단계 선택',()=>practiceList(Math.floor(L/5))],['메인 화면',menu]],menu)
 }
 
@@ -2396,7 +2407,7 @@ function setTouchRun(on){
  touchRun=on
  $('touchSprint').setAttribute('data-running',on?'1':'0')
  $('touchSprint').textContent=on?'질주 중':'질주'
- if(!on)$('touchJump').classList.remove('ready')
+ if(!on&&trek?.cue!=='now')$('touchJump').classList.remove('ready')
 }
 function canTouchRun(){
  return mode==='play'&&state==='walk'&&!magic&&!aid&&(type==='trek'||s<end)&&
@@ -4387,6 +4398,41 @@ function nextArea(){
  journey.i++
  loadArea()
 }
+function sectionNumber({n,i}){return num(n+1)+'-'+(i+1)}
+function retryAfterCage({n,i,elapsed,targetTime}){
+ // Reset the journal attempt, but keep the completed obstacle's clock and par.
+ // A fresh scene also discards any hearts or free help used in practice.
+ practice=false
+ journey={n,legs:routes[n],i,time:0,elapsed,targetTime}
+ clock=elapsed
+ recordEvent('start')
+ loadArea()
+}
+function trekDefeat(){
+ resetMsg=trek.reason
+ if(practice)return drillResult(false)
+ recordEvent('fail',resetMsg)
+ const retry=recordDefeat(),nearby=difficulty==='explore'
+ const {n,i,elapsed,targetTime}=journey
+ // Only opening a real cage sets targetTime. A finale gate never earns a retry.
+ const point=difficulty==='adventure'&&targetTime!==undefined?{n,i,elapsed,targetTime}:null
+ const gift=friendGift?'<br>◆ 친구가 정글의 심장을 선물했어요.':''
+ const where=point?sectionNumber(point)+' '+trek.leg.name+' 처음부터 다시 도전할 수 있어요.':
+   nearby?trek.leg.name+'에서 이어갑니다.':num(retry+1)+'단계부터 다시 도전합니다.'
+ const actions=[]
+ if(point){
+   actions.push(['다시 도전 · '+sectionNumber(point)+'부터',()=>prepareStage(()=>retryAfterCage(point))],
+     [num(n+1)+'단계 처음부터',()=>prepareStage(()=>launch(n))])
+ }else{
+   actions.push(['다시 도전',()=>prepareStage(()=>{
+     if(!nearby)return launch(retry)
+     journey.time=0;recordEvent('start');trek.hearts=5;trek.shield=1.5;trek.restore?.();dismiss();mode='play';clearPlayInput();focusGame()
+   })])
+ }
+ mode='retry'
+ modal('STAGE '+num(n+1)+'　/　'+modeLabel(),'구조 실패','<p>'+resetMsg+gift+'<br>'+where+'</p>',[
+   ...actions,['이 구간 연습',()=>prepareStage(()=>practiceFailedSection(point))],['메인 화면',menu]])
+}
 function enterTrek(leg){
  if(!setupRenderer())return
  clearPlayInput();disposeScene()
@@ -4446,19 +4492,7 @@ function stepTrek(dt){
  if(tr.rest>0){
    tr.rest=max(0,tr.rest-dt)
    if(tr.rest)return
-   if(!tr.hearts){
-     resetMsg=tr.reason
-     if(practice){drillResult(false);return}
-     recordEvent('fail',resetMsg)
-     const retry=recordDefeat(),nearby=difficulty==='explore'
-     mode='retry'
-     modal('STAGE '+num(L+1)+'　/　'+modeLabel(),'구조 실패','<p>'+resetMsg+(friendGift?'<br>◆ 친구가 정글의 심장을 선물했어요.':'')+'<br>'+(nearby?tr.leg.name+'에서 이어갑니다.':num(retry+1)+'단계부터 다시 도전합니다.')+'</p>',[
-       ['다시 도전',()=>prepareStage(()=>{
-         if(!nearby)return launch(retry)
-         journey.time=0;recordEvent('start');tr.hearts=5;tr.shield=1.5;tr.restore?.();dismiss();mode='play';clearPlayInput();focusGame()
-       })],['단계 연습',()=>prepareStage(()=>startDrill(L,true))],['메인 화면',menu]])
-     return
-   }
+   if(!tr.hearts)return trekDefeat()
    tr.shield=1.25;tr.restore?.()
  }
  if(hit('KeyQ'))useHeart()
@@ -4494,6 +4528,13 @@ function stepTrek(dt){
  hero.moving=p.moving
  if(p.moving)anim+=dt*(key('ShiftLeft')?13:9)
 }
+function showJumpCue(cue){
+ const now=cue==='now'
+ $('prompt').setAttribute('data-jump',cue)
+ $('touchJump').classList.toggle('ready',now)
+ if(now&&trek.cue!=='now')rumblePad()
+ trek.cue=cue
+}
 function renderTrek(dt){
  const tr=trek,p=tr.p
  pos(hero,p.x,p.y,p.s)
@@ -4508,6 +4549,10 @@ function renderTrek(dt){
  const label=state+(p.status||Math.round(p.progress*100)+'%')
  if($('trailStatus').textContent!==label)$('trailStatus').textContent=label
  if(mode==='rescue')return
+ if(tr.leg.kind==='pursuit'){
+   const cue=tr.help||tr.rest?'':p.jumpCue||''
+   if(tr.cue!==cue)showJumpCue(cue)
+ }
  const prompt=say(touch&&!padActive&&!base.hidden?p.hint.replace('W A S D　이동','조이스틱으로 이동'):p.hint||'W　앞으로 이동')
  if($('prompt').textContent!==prompt)$('prompt').textContent=prompt
 }
