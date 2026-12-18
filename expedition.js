@@ -2,7 +2,7 @@
 // Objects are independent playable sections, sharing one rescue and one score.
 const a=(name,variant=0)=>({name,kind:'ascent',variant,length:46})
 const p=(name,variant=0)=>({name,kind:'pursuit',variant,length:variant===2?80:112})
-const f=(name,variant=0,count=3)=>({name,kind:'survey',variant,count,length:count*8+6})
+const f=(name,variant=0,count=3)=>({name,kind:'survey',variant,count,length:variant===2?18:count*8+6})
 const b=(name,...team)=>({name,kind:'partner',team,length:team.length*13+6})
 export const routes=[
  [f('누가 길을 표시했을까',0,2),0],
@@ -37,23 +37,26 @@ export const routes=[
  [b('두리와 콩이의 길',0,4),0,b('물의 약속',6,7),1,a('탑이 흔들린다',3),2,b('돌아온 친구들',9,26,19),3]
 ]
 export const skills={
- 0:['두리','매듭을 풀어 사다리 다리를 내려요'],
- 4:['콩이','길을 막은 통나무를 밀어요'],
- 6:['보글','물속에 잠긴 돌다리를 찾아내요'],
- 7:['뚝','등에 태워 건너편까지 헤엄쳐요'],
- 9:['서리','냄새를 따라 진짜 스위치를 찾아요'],
- 19:['다래','좁은 틈으로 들어가 빗장을 열어요'],
+ 0:['두리','다리를 내리거나 덩굴을 보내요'],
+ 4:['콩이','통나무를 들면 받침을 빼세요'],
+ 6:['보글','물속의 돌을 찾아요. 굽은 길을 따라가세요'],
+ 7:['뚝','등에 올라타 물에 뜬 통나무를 피하세요'],
+ 9:['서리','진짜 스위치와 순찰을 알려요'],
+ 19:['다래','빗장을 풀면 힘을 모아 문을 미세요'],
  26:['모루','숨은 덫을 찾아 안전한 길을 표시해요']
 }
 const {sin,cos,PI,max,min,hypot,abs}=Math
 const sat=t=>max(0,min(1,t)),smooth=t=>sat(t)**2*(3-2*sat(t))
 const sand=0xd7ad64,jade=0x267866,amber=0xffce55,wood=0x633826
 export function expedition(K){
- const {T,world,group,mesh,box,oval,stick,batch,glimmer,gem,cone,tube,note,noise,msg,groundShadow,beast,level,seed,variant,length,done,hurt,p,section,garbage}=K
- const team=section.team, count=team?.length||section.count
- const width=team?4.18:7.8
- let time=0,n=0,vy=0,alert=0,callTime=-10,friend=null
- const set=group(world),sites=[],sweeps=[]
+ const {T,world,group,mesh,box,oval,stick,batch,glimmer,gem,cone,tube,note,noise,msg,beast,level,seed,length,done,hurt,p,section,garbage}=K
+ const team=section.team, count=team.length
+ const width=4.18
+ const easy=K.difficulty==='explore',hard=K.difficulty==='survival'
+ const trio=team.includes(9)&&team.includes(26)&&team.includes(19)
+ const rockX=(q,d)=>q.side*1.58*sin(d*PI/3)
+ let time=0,n=0,vy=0,callTime=-10,friend=null,shore=.1
+ const set=group(world),sites=[]
  set.userData.coarse=true
  let rng=seed
  function random(){rng=rng*16807%2147483647;return rng/2147483647}
@@ -67,7 +70,7 @@ export function expedition(K){
  }
  const banks=[],steps=[]
  function ground(from,to){banks.push([from,to])}
- // Raked paths connect locations without fixing the order of exploration.
+ // Each trail ends at a partner's marker, leaving the water clear.
  function path(x,s,X,S){
    const d=hypot(X-x,S-s)
    for(let j=.45;j<d;j+=.91){
@@ -87,17 +90,6 @@ export function expedition(K){
  function chime(i){
    const a=[392,494,587,659,784,988][i%6]
    note(a,a,.16,.48);note(2*a,2*a,.055,.42,.024)
- }
- function scan(x,s,span,i){
-   post(set,x,s,3.9)
-   box(set,wood,x,4,s,1,.18,1)
-   const lamp=mesh(world,gem,gold,x,3.79,s,.6,.74,.6)
-   const spot=hoop(world,0,.14,s,1.96,red)
-   const beamMat=new T.MeshBasicMaterial({color:0xff853d,transparent:true,opacity:.17,depthWrite:false})
-   const beamGeo=new T.CylinderGeometry(.06,1.92,1,32,1,true)
-   garbage.push(beamMat,beamGeo)
-   const beam=mesh(world,beamGeo,beamMat,0,0,0)
-   sweeps.push({x,s,span,i,spot,beam,lamp})
  }
  const exit=beacon(0,length)
  exit.mark.material=blue
@@ -119,7 +111,7 @@ export function expedition(K){
  box(set,0x52442d,0,3.68,length,5.76,.19,1.08)
  for(let i=-2;i<=2;i++)mesh(set,gem,i?amber:jade,i*.6,3.31,length-.24,.42,.54,.32)
 
- if(team){
+ {
    let last=-1
    path(0,-5,0,1)
    for(const [i,id] of team.entries()){
@@ -131,7 +123,22 @@ export function expedition(K){
      if(gap){ground(last,s+2);last=s+8}
      path(0,s-5,x,s)
      if(!gap&&id!==26)path(x,s,0,s+7)
-     if(id===0){
+     if(id===0&&level>2){
+       // A branch above the river anchors the same deformable vine as the rope course.
+       q.vine=K.makeVine(s+5)
+       q.vine.mesh.visible=false
+       q.launch=hoop(world,0,.102,s+.91,1.05,gold)
+       q.launch.visible=false
+       q.handle=group(world)
+       q.handle.visible=false
+       glimmer(q.handle,1.5,0xffc13d)
+       for(const d of [-1,1]){
+         stick(set,wood,d*4.5,0,s+5,d*3.95,9.45,s+5,.76,true)
+         stick(set,wood,d*4,8.18,s+5,0,8.88,s+5,.38,true)
+         for(let j=0;j<15;j++)oval(set,j%2?0x54903c:0x1b6245,d*(.26*j),8.95+j*.018,s+5+.41*sin(j),.88,1.05,.91)
+       }
+       q.vine.swing(0,3.6)
+     }else if(id===0){
        q.bridge=group(world,0,0,s+8)
        for(let j=0;j<10;j++)box(q.bridge,j%2?wood:0x906043,0,.054,-j*.63-.31,3,.16,.57)
        for(const k of [-1,1]){
@@ -145,12 +152,56 @@ export function expedition(K){
        for(let j=-3;j<=3;j++)stick(q.log,0x54311e,j,0,0,j+.09,0,0,1.78)
        for(let j of [-2.8,2])stick(q.log,wood,j,0,0,j+.61,1.2,-.41,.46,true)
        batch(q.log)
+       q.braceX=-side*2.07
+       q.support=group(world,q.braceX,0,s+1.94)
+       box(q.support,wood,0,.53,0,.38,1.11,.41).rotation.x=.33
+       for(const y of [.38,.59,.76])box(q.support,sand,0,y,-.21,.41,.09,.42)
+       mesh(q.support,gem,amber,0,.71,-.45,.31,.44,.31)
+       batch(q.support)
+       q.pad=hoop(world,q.braceX,.1,s+.98,.96,gold)
+       q.pad.visible=false
+       if(level===30){
+         q.ruin=group(world,side*3.8,.05,s+5.47)
+         for(let j=0;j<10;j++){
+           box(q.ruin,j%2?0x806045:0x6c573c,0,j*.8,0,1.14,.77,1.11)
+           if(j%2)mesh(q.ruin,gem,amber,0,j*.8,-.55,.52,.62,.18)
+         }
+         box(q.ruin,sand,0,7.8,0,1.67,.42,1.44)
+         batch(q.ruin)
+         q.line=group(world)
+         q.links=Array.from({length:14},(_,j)=>stick(q.line,j%4?0x9d762d:sand,0,0,0,0,1,0,j%4?.098:.14))
+         q.line.visible=false
+         post(set,q.braceX,s+5.11,1.27)
+         q.spool=group(world,q.braceX,1.04,s+5.11)
+         for(let j=0;j<4;j++)stick(q.spool,wood,0,0,0,.63*cos(j*PI/2),.08,.63*sin(j*PI/2),.12)
+         batch(q.spool)
+         q.winch=hoop(world,q.braceX,.12,s+4.38,.95,gold)
+         q.winch.visible=false
+       }
      }else if(id===6){
-       q.rocks=Array.from({length:6},(_,j)=>{
-         const x=sin(j*1.03)*1.56,z=s+2.5+j
-         const r=mesh(world,cone,0x80aa83,x,-2,z,3.1,1.86,3.2)
-         return {x,z,r,ring:hoop(world,x,-2,z,.59,blue)}
+       q.reach=easy?1.30:hard?.94:1.11
+       q.rocks=Array.from({length:7},(_,j)=>{
+         const x=rockX(q,j),z=s+2+j
+         const r=mesh(world,tube,j%2?0x628a73:0x81a782,x,-2,z,2*q.reach,1.86,2.12)
+         return {x,z,r,ring:hoop(world,x,-2,z,.69*q.reach,blue)}
        })
+     }else if(id===7){
+       q.rider=0;q.steer=0
+       q.floats=[3.26,6.79].map((d,j)=>{
+         const bank=side*(j?-1:1),timber=group(world,bank*1.63,-.49,s+d)
+         stick(timber,wood,-2.02,0,0,2.02,0,0,.74)
+         for(const k of [-1,1])stick(timber,sand,k*1.33,0,0,k*1.58,0,0,.78)
+         stick(timber,0x684329,-.24,0,0,-.55,.69,.04,.24,true)
+         batch(timber)
+         const mark=mesh(world,gem,red,bank*1.5,.49,s+d,.43,.69,.43)
+         const way=hoop(world,-bank*2,-.38,s+d,1.22,blue)
+         return {d,bank,timber,mark,way}
+       })
+       q.spray=group(world)
+       for(const k of [-1,1])for(let j=0;j<10;j++){
+         oval(q.spray,0x9ae2ce,k*(.38+j*.078),.05*sin(j*1.44),.55-j*.24,.31,.082,.38)
+       }
+       batch(q.spray);q.spray.visible=false
      }else if(id===19){
        for(const k of [-1,1])post(set,k*2,s+3,3.62)
        for(const k of [-1,1])box(set,wood,k*3.33,1.5,s+3,2.35,3,.43)
@@ -159,6 +210,13 @@ export function expedition(K){
        for(const h of [.61,2.86])box(q.door,sand,0,h,-.22,4,.23,.15)
        mesh(q.door,gem,amber,0,1.54,-.27,.91,1.25,.4)
        batch(q.door)
+       q.pads=(trio?[-side*1.26,side*1.26]:[0]).map(x=>{
+         const pad=hoop(world,x,.105,s+1.68,.88,gold)
+         pad.visible=false
+         return pad
+       })
+       q.seal=mesh(world,gem,gold,0,2.58,s+2.65,.41,.44,.21)
+       q.push=0;q.phase=0
      }else if(id===9){
        q.correct=Math.floor(random()*3)
        q.switches=[-2.8,0,2.8].map(x=>{
@@ -168,6 +226,15 @@ export function expedition(K){
        q.door=group(world,0,0,s+4.9)
        for(let k=0;k<3;k++)box(q.door,wood,0,.36+k*.8,0,9,.58,.31)
        batch(q.door)
+       // The wolf's warning is visible even when audio and flashes are muted.
+       post(set,side*3.76,s+4.9,4.51)
+       q.watch=hoop(world,0,.12,s+3,1.32,red)
+       const beamGeo=new T.CylinderGeometry(.11,1.32,1,16,1,true)
+       const beamMat=new T.MeshBasicMaterial({color:0xff5422,transparent:true,opacity:.21,depthWrite:false})
+       garbage.push(beamGeo,beamMat)
+       q.beam=mesh(world,beamGeo,beamMat,0,0,s+3)
+       q.lens=mesh(world,gem,red,side*3.76,4.48,s+4.9,.63,.57,.49)
+       q.watch.visible=q.beam.visible=false
      }else if(id===26){
        q.traps=Array.from({length:4},(_,j)=>{
          const safe=side*(j===1||j===2?-1:1)*1.81
@@ -179,130 +246,286 @@ export function expedition(K){
      }
    }
    ground(last,length+1.8)
- }else{
-   ground(-1,length+1.8)
-   let x=0,s=1
-   path(0,-5,x,s)
-   for(let i=0;i<count;i++){
-     const X=(i%2?1:-1)*(level%2?1:-1)*(level===1?2.4:3.5+random()*2.43)
-     const S=6+i*8+random()*2.5,q=beacon(X,S)
-     sites.push(q);path(x,s,X,S);x=X;s=S
-     if(variant===0){
-       for(let j=0;j<9;j++){
-         const a=j*2.4
-         oval(set,j%2?0x357031:0x68a839,x+sin(a)*.41,.48,s+cos(a)*.41,.29,.96,.24).rotation.z=-.75*sin(a)
-       }
-       for(let j=-1;j<=1;j++)mesh(set,gem,0xff8439,x+j*.23,.99-j*j*.09,s,.39,.68,.33)
-     }else if(variant===1){
-       box(set,wood,x,.42,s,1.34,.84,1.03)
-       for(let j of [-1,1])box(set,sand,x+j*.5,.42,s,.095,.92,1.1)
-       mesh(set,gem,amber,x,.49,s-.52,.31,.43,.21)
-       scan(-Math.sign(x)*7.74,s,5.72,i)
-     }else{
-       for(const k of [-1,1])post(set,x+k*.9,s,1.85)
-       stick(set,wood,x-1.14,1.76,s,x+1.14,1.76,s,.16)
-       mesh(set,cone,0xd89132,x,1.13,s,.97,1.14,.97)
-       oval(set,wood,x,.61,s,.26,.36,.26)
-       if(i>0)scan(Math.sign(x)*7.78,s-3.9,4.91,i)
-     }
-   }
-   path(x,s,0,length)
-   if(variant===2){
-     // Visit chimes by their light, doubling back across the clearing.
-     for(let j=1;j<count-1;j+=2)[sites[j],sites[j+1]]=[sites[j+1],sites[j]]
-   }
  }
  K.terrain(banks,steps,width)
  batch(set)
  function dist(q){return hypot(q.x-p.x,q.s-p.s)}
- function target(){
-   if(n>=count)return exit
-   if(team||variant===2)return sites[n]
-   return sites.filter(q=>!q.lit).sort((a,b)=>dist(a)-dist(b))[0]
- }
+ function target(){return sites[n]||exit}
  function point(q){
    const a=Math.round(Math.atan2(q.x-p.x,q.s-p.s)*4/PI)
    return ['↑','↗','→','↘','↓','↙','←','↖'][(a+8)%8]+' '+Math.ceil(dist(q))+'m'
  }
  function reach(q){
    q.lit=true;q.ring.material=blue;q.o.visible=false
+   // Swimmers and loose vines leave the river when Tom lands.
+   if(q.gap&&!q.bridge)shore=q.s+8.1
    n++;chime(n)
-   if(!team&&n===count)msg('청록색 문으로 이동하세요')
  }
  function call(q){
    const id=q.id
-   if(friend)friend.visible=false
+   if(friend&&!trio&&!q.ruin)friend.visible=false
    friend=id===7?K.croc(0,0,true):beast(world,0,0,id)
    friend.rotation.y=PI
    if(id===19)friend.scale.setScalar(.69)
    q.animal=friend;q.called=true
    q.ring.material=blue;q.o.visible=false
-   callTime=time;chime(0);if(id!==7)K.voice(id)
+   callTime=time;K.callFriend(id)
    msg(skills[id][0]+'　·　'+skills[id][1],2.1)
  }
- function updateFriend(q,dt,input){
-   const {id,s,side,animal}=q,age=time-callTime,u=smooth(age/1.72)
-   const start=q.x-side*1.08
-   let x=start,z=s-1+u*3.05,y=0,finish=u>=1
-   if(id===0){
-     x=start+(1.41-start)*u;z=s+u*8;y=sin(PI*u)*4.9
-     q.bridge.rotation.x=-PI/2*(1-smooth((age-.74)/1.11));finish=age>1.85
-   }else if(id===4){
-     const roll=smooth((age-.62)/1.64)
-     x=start+side*roll*1.52;z=s-1+min(1,age)*2.63
-     q.log.position.x=roll*9.8*side
-     q.log.rotation.z=-side*.27*sin(PI*roll);finish=age>=2.26
-     if(roll>0&&age-dt<=.62)noise(186,.68,1.44)
-   }else if(id===6){
-     z=s+1+u*7;x=sin(u*5.2)*1.55;y=-.61+.45*sin(age*7)
-     q.rocks.forEach(({r,ring},j)=>{
-       r.position.y=-2+1.14*smooth((age-.2*j)/.63)
-       ring.position.y=r.position.y+1.01
-     })
-   }else if(id===7){
-     x=0;z=s+u*9.07;y=-.75+.053*sin(age*5)
-     p.x=x;p.s=z;p.y=.31+sin(age*5)*.048;p.air=false;p.yaw=0;p.moving=false
-     vy=0
-   }else if(id===9){
-     const X=(q.correct-1)*2.8
-     x=start+(X-start)*u;z=s+u*2.33
-     if(finish){
-       q.switches[q.correct].material=blue
-       const near=hypot(p.x-X,p.s-s-3)<1.55
-       p.hint=near?'E　서리가 찾은 스위치 누르기':'서리 옆 청록색 스위치　'+point({x:X,s:s+3})
-       if(!q.clicked&&near&&input.act){q.clicked=time;chime(3)}
-       if(q.clicked)q.door.position.y=3.5*smooth((time-q.clicked)/.8)
-       finish=!!q.clicked&&time-q.clicked>.8
+ function retry(q,reason){
+   hurt(reason,()=>{
+     p.x=0;p.s=q.s+1;p.y=0;vy=0;p.air=false
+     if(q.floats){q.rider=q.steer=0;p.s=q.s}
+   })
+ }
+ const up=new T.Vector3(0,1,0),vector=new T.Vector3()
+ function line(o,x,y,s,X,Y,S){
+   vector.set(X-x,Y-y,s-S)
+   o.position.set((x+X)/2,(y+Y)/2,-(s+S)/2)
+   o.scale.y=vector.length()
+   o.quaternion.setFromUnitVectors(up,vector.normalize())
+ }
+ function swing(q,age,input){
+   const {vine,s}=q,period=easy?4:3.25
+   const centered=hypot(p.x,p.s-s-.91)<1.17
+   const beat=age*PI*2/period
+   q.launch.visible=!q.grabbed
+   vine.mesh.visible=q.handle.visible=age>.4
+   const climb=smooth(age/1.63)
+   q.animal.position.set(q.x,4.42*sin(climb*PI),-s-climb*8.98)
+   vine.swing(age,period)
+   if(input.jump||input.act)q.leap=time+(easy?.6:.31)
+   q.ready=cos(beat)<(easy?-.68:hard?-.91:-.81)
+   q.launch.material=q.ready?blue:gold
+   if(!q.grabbed&&q.ready&&centered&&q.leap>=time){
+     q.grabbed=time
+     q.fromX=p.x;q.fromS=p.s
+     q.angle=.575*cos(beat)
+     q.sway=.24*sin(beat)
+     noise(780,.22,.47);chime(3)
+   }
+   const u=q.grabbed?sat((time-q.grabbed)/1.65):0
+   // Use the grip itself as the hand target, independent of the render rate.
+   const leap=smooth(u*8),land=smooth((u-.82)/.18)
+   vine.angle=q.grabbed?q.angle*(1-leap)-.575*cos(PI*u)*leap:.575*cos(beat)
+   vine.X=q.grabbed?q.sway*(1-leap)+.24*sin(PI*u)*leap:.24*sin(beat)
+   vine.Y=8.85-7.29*cos(vine.angle)
+   vine.Z=s+5+7.29*sin(vine.angle)
+   vine.grip.set(vine.X,vine.Y,-vine.Z)
+   q.handle.position.copy(vine.grip)
+   if(!q.grabbed){
+     p.hint=!centered?'강가의 원 안으로　'+point({x:0,s:s+.91}):q.ready?'지금!　Space 또는 E로 덩굴 잡기':'원이 청록색일 때 점프'
+     return false
+   }
+   p.x=q.fromX*(1-leap)+vine.X*leap
+   p.s=q.fromS*(1-leap)+vine.Z*leap+land*.76
+   p.y=max(0,vine.Y-1.83)*leap*(1-land)
+   p.yaw=0;p.air=u<1;p.moving=false;vy=0
+   q.hanging=u>.11&&u<.84
+   p.hint='두리와 건너는 중'
+   if(u===1){q.handle.visible=vine.mesh.visible=false;return true}
+   return false
+ }
+ function timber(q,age,dt,input){
+   const {s,side,animal,braceX}=q
+   const lift=smooth(age/.88)
+   const close=dist({x:braceX,s:s+.98})<1.12
+   q.pad.visible=!q.opened
+   if(!q.opened){
+     p.hint=close?'E　콩이가 든 통나무의 받침 빼기':'받침으로 이동　'+point({x:braceX,s:s+.98})
+     if(close&&lift===1&&(input.act||input.hold)){q.opened=time;noise(186,.68,1.44)}
+   }
+   const roll=q.opened?smooth((time-q.opened)/1.28):0
+   q.log.position.set(roll*10*side,.77+.33*lift*(1-roll),-s-3)
+   q.log.rotation.z=-side*.21*sin(PI*roll)
+   q.support.position.y=-roll*2
+   animal.position.set(side*(1.74-1.56*roll),0,-s+.4-lift*1.98-roll*(q.ruin?3.89:0))
+   animal.rotation.x=-.25*lift*(1-roll)
+   if(!q.ruin)return roll===1
+   const monkey=sites[0].animal
+   if(!roll){
+     monkey.position.set(-side*1.4,0,-s+4-4*lift)
+     monkey.pose(time,1-lift)
+     return false
+   }
+   // Kong braces the pillar while Duri feeds the rope to Tom at the winch.
+   const fall=smooth(roll*1.4)
+   q.winch.visible=q.line.visible=true
+   const near=dist({x:braceX,s:s+4.38})<1.18
+   p.hint=near?'E 길게　두리와 줄 당기기':'콩이가 버티는 사이 줄 잡기　'+point({x:braceX,s:s+4.38})
+   q.working=near&&input.hold&&roll===1
+   if(q.working)q.pull=min(1,(q.pull||0)+dt*.86)
+   const tilt=side*1.07*fall*(1-smooth(q.pull||0))
+   q.ruin.rotation.z=tilt
+   const x=side*3.8-7.92*sin(tilt),y=7.92*cos(tilt)
+   monkey.position.set(-side*1.4*(1-roll)+x*roll,y*roll+2.1*sin(roll*PI),-s-5.47*roll)
+   monkey.pose(time,1)
+   q.spool.rotation.y=(q.pull||0)*PI*3
+   // Slack settles under gravity. The capstan takes it up as Tom pulls.
+   let X=x,Y=y,S=s+5.47
+   for(let i=0;i<q.links.length;i++){
+     const f=(i+1)/q.links.length,slack=sin(f*PI)*(1-(q.pull||0))
+     const h=y+f*(1.18-y)-slack*.73
+     const a=x+(braceX-x)*f+.11*slack*sin(time*4+f*5)
+     const b=s+5.47-f*.36-slack*.42
+     line(q.links[i],X,Y,S,a,h,b)
+     X=a;Y=h;S=b
+   }
+   if(q.pull===1){q.winch.visible=q.line.visible=false;return true}
+   return false
+ }
+ function stones(q,age){
+   const {s,animal}=q
+   const scout=sat(age/1.56)
+   const d=max(0,min(6,p.s-s-2)),next=min(6*scout,d+1.56)
+   animal.position.set(rockX(q,next),-.44+.32*sin(age*7),-s-2-next)
+   for(const [j,{r,ring}] of q.rocks.entries()){
+     r.position.y=-2+1.14*smooth((age-.14*j)/.58)
+     ring.position.y=r.position.y+1.01
+   }
+   q.revealed=age>=1.42
+   p.hint=q.revealed?'보글을 따라 청록색 돌 위로':'잠긴 돌을 찾는 중'
+   if(p.s>=s+2&&p.s<s+8&&abs(p.x-rockX(q,d))>q.reach){
+     retry(q,'돌길에서 미끄러졌습니다')
+     return false
+   }
+   return p.s>=s+8.1
+ }
+ function ferry(q,dt,input){
+   const {s,animal}=q
+   const swell=sin(time*4+q.rider*.5)
+   q.rider=min(9.07,max(0,q.rider+dt*input.dz*(easy?1.76:2.17)))
+   q.steer=min(2.84,max(-2.84,q.steer+dt*(input.dx*4.7+swell*(easy?.22:.78))))
+   const way=q.floats.find(f=>f.d+.51>=q.rider)
+   p.hint=way?(way.bank>0?'↖ 왼쪽':'↗ 오른쪽')+' 청록색 원으로 헤엄치기':'앞으로 헤엄쳐 강가로'
+   for(const {d,bank,timber,mark,way} of q.floats){
+     timber.position.y=way.position.y=-.69+sin(time*3+d)*.11
+     mark.rotation.y=time
+     if(abs(d-q.rider)<.48&&q.steer*bank>-(easy?.79:1.04))retry(q,'떠내려오는 통나무와 충돌했습니다')
+   }
+   const wet=smooth(q.rider/2)*smooth((9.07-q.rider)/1.22)
+   p.x=q.steer;p.s=s+q.rider;p.y=.22+(.07*swell-.54)*wet;p.shadow=false
+   p.air=false;p.yaw=-input.dx*.24;p.moving=false;vy=0
+   animal.position.set(p.x,p.y-.33,-p.s+.78)
+   animal.rotation.y=PI+p.yaw
+   animal.rotation.z=K.calm?0:swell*.08
+   q.spray.position.set(p.x,p.y-.45,-p.s)
+   q.spray.visible=input.dz!==0
+   if(q.rider>=9.07){p.y=0;p.shadow=true;q.spray.visible=false;return true}
+   return false
+ }
+ function scout(q,u,input){
+   const {s,side,animal}=q,X=(q.correct-1)*2.8
+   const lightX=3.36*sin(time*(easy?.92:1.31))
+   animal.position.set(q.x+(X-q.x)*u,0,-s-u*2.03)
+   q.watch.visible=q.beam.visible=!q.clicked
+   q.watch.position.x=lightX
+   line(q.beam,lightX,.12,s+3,side*3.76,4.48,s+4.9)
+   q.safe=u===1&&abs(lightX-X)>1.32
+   if(u===1){
+     const pad={x:X,s:s+3},near=dist(pad)<1.34
+     q.switches[q.correct].material=q.safe||q.clicked?blue:red
+     p.hint=!near?'서리가 찾은 스위치　'+point(pad):q.safe?'E　청록색 스위치 누르기':'서리의 경고! 붉은 빛이 지나가면 E'
+     if(!q.clicked&&near&&q.safe&&(input.act||input.hold)){
+       q.clicked=time;q.lens.material=blue;chime(3)
      }
-   }else if(id===19){
-     x=start*(1-u);z=s+u*4.29
-     animal.rotation.x=-sin(u*PI)*.58
-     q.door.position.y=3.71*smooth((age-1)/.92)
-     finish=age>=1.92
-   }else if(id===26){
-     z=s+u*9;x=1.9*side*cos(PI*u*2)
-     for(const [j,row] of q.traps.entries())for(const ring of row.markers)ring.visible=u>=j/4
+     if(q.clicked)q.door.position.y=3.5*smooth((time-q.clicked)/.8)
    }
-   animal.position.set(x,y,-z)
-   animal.pose(time,Number(!finish))
-   if(finish){
-     if(id===7)p.y=0
-     reach(q)
+   return !!q.clicked&&time-q.clicked>=.8
+ }
+ function push(q,u,dt,input){
+   const {s,side,animal}=q,pad=q.pads[q.phase]
+   const target={x:pad.position.x,s:s+1.68},near=dist(target)<1.13
+   let clear=true
+   if(trio){
+     const [wolf,maru]=sites
+     wolf.animal.position.set(2.68*side,0,-s-1.69)
+     maru.animal.position.set(-2.68*side,0,-s-1.69)
+     wolf.animal.pose(time,0);maru.animal.pose(time,1)
+     const sweep=3.36*sin(time*(easy?.92:1.31))
+     wolf.watch.visible=wolf.beam.visible=true
+     wolf.watch.position.set(sweep,.12,-s-1.68)
+     wolf.lens.position.set(side*2,3.64,-s-3)
+     wolf.lens.material=red
+     line(wolf.beam,sweep,.12,s+1.68,side*2,3.64,s+3)
+     clear=abs(sweep-target.x)>1.32
    }
+   animal.position.set(q.x*(1-u),0,-s-u*3.62)
+   animal.rotation.x=-sin(u*PI)*.58
+   pad.visible=true
+   q.safe=u===1&&clear
+   pad.material=q.seal.material=q.safe?blue:u===1?red:gold
+   p.hint=!near?'발판으로 이동　'+point(target):u<1?'다래가 문 안쪽으로 들어가는 중':
+     !q.safe?'서리의 경고! 순찰이 지나가면 E':'E 길게　다래와 문 밀기　'+Math.round(100*q.push)+'%'
+   q.working=near&&q.safe&&input.hold
+   if(q.working)q.push=min(1,q.push+dt*(easy?1.58:1.11))
+   q.door.position.y=3.71*(q.push+q.phase)/q.pads.length
+   q.seal.position.y=2.58+q.door.position.y
+   if(q.push<1)return false
+   pad.visible=false
+   if(q.phase+1===q.pads.length){
+     if(trio){
+       const wolf=sites[0]
+       wolf.watch.visible=wolf.beam.visible=false
+       wolf.lens.material=blue
+     }
+     return true
+   }
+   chime(3);q.phase++;q.push=0
+   msg('모루가 두 번째 발판을 찾았습니다',1.32)
+   return false
+ }
+ function disarm(q,u){
+   const {s,side,animal}=q
+   animal.position.set(1.9*side*cos(PI*u*2),0,-s-u*9)
+   if(trio){
+     const wolf=sites[0].animal
+     wolf.position.set(side*3.22,0,-s-u*8)
+     wolf.pose(time,1)
+   }
+   for(const [j,row] of q.traps.entries()){
+     for(const ring of row.markers)ring.visible=u>=j/4
+     if(abs(p.s-row.z)<.41&&abs(p.x-row.safe)>1.58&&p.y<.35){
+       retry(q,'숨은 올가미에 걸렸습니다')
+       return false
+     }
+   }
+   p.hint='모루가 표시한 청록색 길　·　붉은 덫은 점프'
+   return p.s>=s+9
+ }
+ function updateFriend(q,dt,input){
+   const age=time-callTime,u=smooth(age/1.56)
+   let finish=false
+   if(q.bridge){
+     q.animal.position.set(q.x+(1.41-q.x)*u,sin(PI*u)*4.9,-q.s-u*8)
+     q.bridge.rotation.x=-PI/2*(1-smooth((age-.74)/1.11));finish=age>1.85
+   }else if(q.vine)finish=swing(q,age,input)
+   else if(q.log)finish=timber(q,age,dt,input)
+   else if(q.rocks)finish=stones(q,age)
+   else if(q.floats)finish=ferry(q,dt,input)
+   else if(q.switches)finish=scout(q,u,input)
+   else if(q.pads)finish=push(q,u,dt,input)
+   else if(q.traps)finish=disarm(q,u)
+   q.animal.pose(time,Number(!finish))
+   if(finish)reach(q)
  }
  function step(dt,input){
    time+=dt
-   const oldS=p.s,oldX=p.x
-   const speed=input.sprint?7.25:4.6
+   const q=target(),oldS=p.s,oldX=p.x
+   const onStones=q.rocks&&q.called&&p.s>q.s+.77
+   const speed=onStones?3.74:input.sprint?7.25:4.6
    p.x=min(width-.3,max(.3-width,p.x+input.dx*dt*speed))
-   p.s=min(length+.47,max(.1,p.s+input.dz*dt*speed))
-   if(input.jump&&!p.air){vy=5.4;p.air=true;noise(1200,.09,.18)}
+   const previous=sites[n-1]
+   p.s=min(length+.47,max(shore,p.s+input.dz*dt*speed*(onStones?.49:1)))
+   if(input.jump&&!p.air&&!onStones&&!(q.called&&q.vine)){
+     vy=5.4;p.air=true;noise(1200,.09,.18)
+   }
    if(p.air){vy-=15*dt;p.y=max(0,p.y+vy*dt);if(!p.y)p.air=false}
    p.moving=hypot(p.x-oldX,p.s-oldS)>.0001
    if(p.moving)p.yaw=Math.atan2(-input.dx,input.dz)
-   const q=target(),here=dist(q)<1.68
+   const here=dist(q)<1.68
    for(const site of [...sites,exit]){
-     site.o.visible=!site.lit&&!site.called&&(site===q||(!team&&variant!==2&&site!==exit))
+     site.o.visible=!site.lit&&!site.called&&site===q
      site.ring.visible=site.o.visible||site.lit
      site.o.position.y=(site===exit?2:1.93)+.15*sin(time*3+site.x)
      site.mark.rotation.y=time*1.84
@@ -310,7 +533,7 @@ export function expedition(K){
    if(q===exit){
      p.hint=here?'E　다음 구간으로':'청록색 문　'+point(q)
      if(here&&(input.act||p.s>=length-.4))done()
-   }else if(team){
+   }else{
      const [name]=skills[q.id]
      if(!q.called){
        p.s=min(p.s,q.s+1.24)
@@ -318,51 +541,51 @@ export function expedition(K){
        if(here&&input.call)call(q)
      }
      if(q.called){
-       p.s=min(p.s,q.s+(q.id===9?4.15:1.54))
-       p.hint=name+'에게 길을 맡기세요'
+       const limit=q.revealed||q.traps?9.2:q.switches?4.15:q.ruin&&q.opened?4.86:q.pads?2.36:1.54
+       p.s=min(p.s,q.s+limit)
+       p.hint=name+'와 길 여는 중'
        updateFriend(q,dt,input)
      }
-   }else{
-     const task=['표식 조사','상자 조사','빛나는 종 울리기'][variant]
-     p.hint=here?'E　'+task:(level===1?'W A S D　이동 · ':variant===1?'붉은 빛 피하기 · ':'')+task+'　'+point(q)
-     if(here&&input.act)reach(q)
    }
-   if(friend&&(!q.called||q===exit))friend.pose(time,0)
-   for(const a of sites){
-     if(!a.lit||!team)continue
-     if(a.gap&&p.s>=a.s+2&&p.s<=a.s+8){
-       if(a.id===7){
-         if(p.s<a.s+5)p.s=a.s+1.8
-         else p.s=a.s+8.15
-       }else{
-         const X=a.id===6?sin((p.s-a.s-2.5)*1.03)*1.56:0
-         p.hint=a.id===6?'청록색 돌을 따라 이동':'나무다리 가운데로 이동'
-         if(abs(p.x-X)>1.62&&p.y<.1)hurt('물에 빠졌습니다',()=>{p.x=0;p.s=a.s+1;p.y=0;vy=0;p.air=false})
-       }
-     }
-     if(a.traps)for(const row of a.traps)if(abs(p.s-row.z)<.41){
-       p.hint='청록색 원으로 이동하거나 Space 점프'
-       if(abs(p.x-row.safe)>1.58&&p.y<.35)hurt('숨은 올가미에 걸렸습니다',()=>{p.s=a.s+1;p.x=0;p.y=0;vy=0;p.air=false})
-     }
+   if(friend&&!q.called)friend.pose(time,0)
+   if(previous?.bridge&&p.s>=previous.s+2&&p.s<=previous.s+8){
+     p.hint='나무다리 가운데로 이동'
+     if(abs(p.x)>1.62&&p.y<.1)retry(previous,'물에 빠졌습니다')
    }
-   let danger=false
-   for(const {spot,beam,x,s,span,i} of sweeps){
-     const X=span*sin(time*(.77+level*.013)+i*3.8)
-     spot.position.x=X;beam.position.set((X+x)/2,1.96,-s)
-     beam.rotation.z=Math.atan2(X-x,3.69);beam.scale.y=hypot(X-x,3.69)
-     if(hypot(p.x-X,p.s-s)<1.92)danger=true
-   }
-   alert=sat(alert+(danger?1:-1.7)*dt*(K.difficulty==='explore'?.69:1.15))
-   if(alert>=1){alert=0;hurt('등불에 발각됐습니다',()=>{p.s=max(.5,p.s-2.6);alert=0})}
-   if(danger)p.hint='빛에서 벗어나세요　'+Math.ceil(alert*100)+'%'
    p.progress=n/(count+1)+sat(p.s/length)/(count+1)
-   p.status=(team?'협동':['흔적','증거','공명'][variant])+'　'+n+' / '+count
+   p.status='협동　'+n+' / '+count
  }
- function view(cam){
+ function pose(hero){
+   const q=target()
+   if(!q.called)return
+   if(q.hanging){
+     hero.body.rotation.x=-.21
+     for(const j of [0,2]){
+       hero.limbs[j].rotation.set(2.74,0,j?-.36:.36)
+       hero.bends[j].rotation.x=.37
+       hero.limbs[j+1].rotation.x+=j?.35:-.38
+     }
+     hero.bends[0].localToWorld(vector.set(0,-.376,0))
+     hero.position.add(vector.subVectors(q.vine.grip,vector))
+   }else if(q.floats){
+     hero.body.rotation.x=-.23
+     for(const j of [0,2]){
+       hero.limbs[j].rotation.z=j?-1.13:1.13
+       hero.limbs[j+1].rotation.x=.55
+       hero.bends[j+1].rotation.x=-.81
+     }
+   }else if(q.working){
+     hero.body.rotation.x=-.28
+     for(const j of [0,2])hero.limbs[j].rotation.x=1.48
+   }
+ }
+ function view(cam,dt){
+   const q=target()
+   if(q.vine&&q.called)q.vine.shape(dt,q.hanging)
    const widen=max(0,1.28-cam.aspect)
    const back=6.85+widen*4.4
    cam.position.set(p.x*.84,5.24+widen*1.8,-p.s+back)
    cam.lookAt(p.x*.94,.75,-p.s-2.43)
  }
- return {step,view,get guide(){const q=target();return {q,n,sites,time}}}
+ return {step,view,pose,get guide(){const q=target();return {q,n,sites,time}}}
 }

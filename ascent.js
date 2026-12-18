@@ -5,6 +5,9 @@ export function ascent(K){
  const {sin,cos,abs,min,max,PI}=Math
  const tree=variant===0,temple=variant===1,falls=variant===2,bridge=variant===3
  const explore=difficulty==='explore',hard=difficulty==='survival'
+ const chapter=Math.ceil(K.level/5)
+ const quarry=chapter===3,storm=chapter===5
+ const friend=chapter===4?0:chapter===6?19:null
  const levels=bridge?14:tree?13:12,H=3.15,D=1.87,S=12
  const clamp=(x,a=0,b=1)=>max(a,min(b,x)),mix=(a,b,t)=>a+(b-a)*t
  const ease=t=>(t=clamp(t),t*t*(3-2*t))
@@ -227,7 +230,8 @@ export function ascent(K){
    const set=[]
    for(const sign of fork?[side,-side]:[side]){
      const traverse=temple&&i>1&&i%2===0
-     const slides=!traverse&&i>1&&!checkpoint(i)&&(falls||tree||bridge||i%3===0)
+     const relay=friend!==null&&(i===5||i===9)
+     const slides=!traverse&&i>1&&!checkpoint(i)&&(relay||falls||tree||bridge||i%3===0)
      const base=sign*(slides?1.51:1.77+rand()*.52)
      const mount=scenery(stage,base,y-.215,S+s-1.973)
      const span=.83
@@ -255,7 +259,7 @@ export function ascent(K){
      for(const dir of [-1,1])stick(arrow,white,0,.15,0,dir*.24,-.09,0,.071)
      const light=glimmer(bright,1.48,0xffc636)
      light.position.z=.16
-     set.push({mount,bright,arrow,bar,slide,light,traverse,base,amp:slides?(falls?.93:.7):0,phase:rand()*6})
+     set.push({mount,bright,arrow,bar,slide,light,traverse,base,amp:relay?1.04:slides?(falls?.93:.7):0,phase:rand()*6,relay})
    }
    grips.push(set)
  }
@@ -289,8 +293,126 @@ export function ascent(K){
  const yGrip=H-.215
  const railX=g=>g.mount.position.x
  const crossing=()=>mode==='hang'&&rail.traverse&&abs(p.x)>.01
- const target=()=>crossing()?0:railX(nearest)
  const gripLimit=()=>gripTime+(rail?.traverse?1.52:0)
+ // A single set of effects follows the active landing. Both the warning
+ // circle and the hit test use the point where Tom actually touched down.
+ const radius=.98, impact=explore?2.35:hard?1.28:1.78
+ let rockX=0,rockAge=Infinity,gust=0,wind=0
+ const danger=()=>rockAge<impact
+ const inside=()=>abs(p.x-rockX)<=radius
+ const dodge=()=>rockX+(rockX>0?-1:1)*1.52
+ const ring=(parent,material,r,y)=>{
+   const o=mesh(parent,own(new T.TorusGeometry(r,.047,6,36)),material,0,y,0)
+   o.rotation.x=-PI/2
+   return o
+ }
+ let rubble,warning,countdown,boulder,chips,leavesInWind
+ if(quarry){
+   rubble=group(stage)
+   warning=group(rubble)
+   const red=own(new T.MeshBasicMaterial({color:0xff4626}))
+   ring(warning,red,radius,.076)
+   countdown=ring(warning,gold,radius,.084)
+   for(const d of [-1,1])box(warning,red,0,.085,0,.11,.05,1.47).rotation.y=d*PI/4
+   boulder=mesh(rubble,barkGeo,0x684a35,0,0,0,1.63,1.55,1.42)
+   for(let i=0;i<7;i++){
+     const a=i*2.4
+     mesh(boulder,barkGeo,i%2?0xa28161:0x896347,.36*cos(a),.18*sin(a*2),.36*sin(a),.52,.49,.4).rotation.z=a
+   }
+   chips=Array.from({length:12},(_,i)=>mesh(rubble,gem,stone[i%5],0,0,0))
+ }
+ if(quarry||storm){
+   leavesInWind=Array.from({length:18},(_,i)=>mesh(stage,leaf,leaves[i%5],0,0,0,.39,.32,.33))
+ }
+ function weather(dt){
+   if(leavesInWind){
+     // The exposed lighthouse gets a second, reversing crosswind.
+     const strength=gust&&mode==='walk'?sin(clamp((age-.16)/1.48)*PI):0
+     wind=gust*strength*(storm?2.26:1.75)*(explore?.35:1)
+     for(const [i,l] of leavesInWind.entries()){
+       l.visible=!!gust&&strength>.015
+       if(!l.visible)continue
+       const u=(age*(K.calm?.58:1)+i*.381)%1
+       l.position.set((u-.5)*12*gust,H*floor+.46+i%6*.43+.16*sin(u*7),-groundS(floor)+.28+i%3*.44)
+       l.rotation.set(u*7+i,u*5,i+u*6)
+     }
+   }
+   if(!quarry||!rubble.visible)return false
+   const falling=danger()
+   rockAge+=dt
+   const u=clamp(rockAge/impact),v=clamp((rockAge-impact)/.54)
+   warning.visible=danger()
+   countdown.scale.setScalar(1-u)
+   boulder.visible=danger()
+   boulder.position.y=.63+6.5*(1-u*u)
+   boulder.rotation.set(u*4,u*3,u*2)
+   for(const [i,c] of chips.entries()){
+     const a=i*2.4,r=danger()?.62:1.68*v
+     c.position.set(r*cos(a),danger()?4.7*(1-(u*2+i/12)%1):v*(1-v)*(3+i%4),r*sin(a))
+     c.rotation.set(a+u*6,v*7,a)
+     c.scale.setScalar(danger()?.14:(.26+i%4*.086)*(1-v))
+   }
+   if(v===1)rubble.visible=false
+   if(falling&&!danger()){
+     note(96,34,.24,.37);noise(240,.51,.37)
+     if(inside()&&!explore)return true
+   }
+   return false
+ }
+
+ // On a rest ledge, Duri jumps onto the brake. Darae's heavier winch
+ // also needs Tom on the lower pedal. Once caught it stays latched,
+ // including on a return to this checkpoint.
+ const paired=friend===19
+ let winch,animal,brake,pedal,pedalRing,socket,cable,pawl,relay,calledAt
+ const locked=()=>relay&&!relay.fixed
+ const plateX=()=>-Math.sign(relay.base)*1.82
+ const onPlate=()=>abs(p.x-plateX())<=.71
+ if(friend!==null){
+   winch=group(stage)
+   animal=K.beast(winch,0,0,friend)
+   animal.scale.setScalar(.87)
+   brake=group(winch)
+   box(brake,0x75432b,0,-.1,0,1.39,.19,1.32)
+   socket=ring(brake,gold,.6,.022)
+   // A hanging latch makes the connection visible even when the top
+   // of the upper pedal is hidden by the front edge of the platform.
+   box(brake,0x174233,0,-.24,-1.11,.42,.53,.15)
+   pawl=mesh(brake,gem,gold,0,-.26,-1.22,.31,.37,.14)
+   cable=box(winch,rope,0,H-.29,D-1.12,1,.063,.075)
+   if(paired){
+     pedal=group(winch)
+     box(pedal,0x166253,0,.044,0,1.52,.088,1.33)
+     pedalRing=ring(pedal,gold,.71,.105)
+     for(const side of [-1,1])box(pedal,gold,.29*side,.105,0,.13,.026,.4)
+   }
+ }
+ function turnBrake(input){
+   if(!relay)return
+   if(locked()&&calledAt===null&&(input.call||explore)){
+     if(input.call)K.callFriend?.(friend)
+     calledAt=time
+   }
+   const u=calledAt===null?0:clamp((time-calledAt)/.74)
+   const press=ease((u-.84)/.16),x=plateX()
+   brake.position.set(x,H+.18-.17*press,-D)
+   animal.position.set(x*(1.6-.6*ease(u)),H+.025+sin(PI*u)*.91+.17*(u-press),-D)
+   animal.rotation.y=-Math.sign(x)*(1.2-.86*u)
+   animal.pose(time,sin(PI*u))
+   socket.material=u===1?mint:gold
+   if(paired){
+     pedal.position.x=x
+     pedalRing.material=onPlate()?mint:gold
+   }
+   if(locked()&&u===1&&(!paired||onPlate())){
+     relay.fixed=true
+     note(523,660,.13,.22);note(784,988,.13,.25,.12)
+   }
+   pawl.material=locked()?gold:mint
+   cable.position.x=(x+railX(relay))/2
+   cable.scale.x=abs(x-railX(relay))
+ }
+ const target=()=>crossing()?0:danger()?dodge():locked()?(paired?plateX():p.x):railX(nearest)
  function restore(){
    floor-=floor%4
    mode='walk';age=0;buffer=0;ready=false;rail=null;sliding=shuffle=miss=0
@@ -298,6 +420,25 @@ export function ascent(K){
    saveIndicators()
  }
  function saveIndicators(){
+   if(rubble){
+     rubble.visible=floor%4===2&&floor<levels
+     rockAge=rubble.visible?0:Infinity
+     rockX=p.x
+     rubble.position.set(rockX,H*floor,-groundS(floor))
+     if(rubble.visible){weather(0);noise(610,.35,.84)}
+   }
+   gust=0
+   if(quarry&&floor%4===1)gust=floor%8===1?1:-1
+   if(storm&&floor%2===1)gust=floor%4===1?1:-1
+   if(gust)noise(1330,.17,1.51)
+   const next=grips[floor]?.[0]
+   relay=next?.relay?next:null
+   if(winch){
+     winch.visible=!!relay
+     winch.position.set(0,H*floor,-groundS(floor))
+     calledAt=relay?.fixed?time-1:null
+     if(relay)turnBrake({})
+   }
    for(let i=0;i<grips.length;i++)for(const g of grips[i])g.bright.visible=i===floor
    for(let i=0;i<guides.length;i++)guides[i].visible=false
    for(const [i,f] of floors.entries())if(f.floating){
@@ -307,25 +448,29 @@ export function ascent(K){
  }
  function align(){
    let d=Infinity
+   const blocked=danger()||locked()
    for(let i=0;i<grips[floor].length;i++){
      const g=grips[floor][i],dx=abs(p.x-railX(g))
      if(dx<d){nearest=g;d=dx}
      const line=guides[i]
      g.bar.material=dx<=reach?mint:gold
      for(const stripe of line.children)stripe.material=g.bar.material
-     g.bright.visible=!rail||rail===g
+     g.bright.visible=!blocked&&(!rail||rail===g)
      g.slide.visible=!!rail
      g.light.visible=!rail
-     line.visible=mode==='walk'
+     line.visible=mode==='walk'&&!blocked
      line.position.set(railX(g),H*floor+.043,-groundS(floor))
      line.scale.x=reach/.81
      g.arrow.position.set(0,.41+sin(time*5)*.048,0)
      g.arrow.visible=mode==='walk'
    }
-   ready=d<=reach
+   ready=!blocked&&d<=reach
  }
- function tumble(){
+ let struck=false
+ function tumble(byRock=false){
+   struck=byRock
    mode='drop';age=0
+   for(const line of guides)line.visible=false
    noise(850,.45,.43)
    note(360,76,.19,.64)
  }
@@ -333,9 +478,11 @@ export function ascent(K){
    if(mode==='end'||mode==='lost')return
    time+=dt;age+=dt;clock.value=time
    for(let i=floor;i<min(floor+3,levels);i++)for(const g of grips[i]){
-     if(g!==rail)g.mount.position.x=g.base+g.amp*sin(time*(falls?1.67:1.15)+g.phase)
+     if(g!==rail&&!g.fixed)g.mount.position.x=g.base+g.amp*sin(time*(falls?1.67:1.15)+g.phase)
    }
    p.moving=false
+   if(weather(dt))tumble(true)
+   if(relay)turnBrake(input)
    if(mode==='walk'){
      const dx=input.dx||0
      const speed=input.sprint?5.55:3.93
@@ -344,12 +491,13 @@ export function ascent(K){
      // brakes harder so the player can still recover near a passing grip.
      const slip=falls&&floor>0&&!checkpoint(floor)&&!explore
      sliding=slip?mix(sliding,dx*speed,1-Math.exp(-dt*(dx?12:6))):dx*speed
-     p.x=clamp(p.x+sliding*dt,-2.74,2.74)
+     p.x=clamp(p.x+(sliding+wind)*dt,-2.74,2.74)
      p.moving=abs(p.x-prev)>.001
      p.yaw=mix(p.yaw,p.moving?-dx*1.47:0,1-Math.exp(-dt*18))
      align()
-     if(input.jump||input.act)buffer=.28
-     if(input.jump&&!ready&&!miss){miss=.45;noise(820,.12,.13)}
+     const blocked=danger()||locked()
+     if(!blocked&&(input.jump||input.act))buffer=.28
+     if(!blocked&&input.jump&&!ready&&!miss){miss=.45;noise(820,.12,.13)}
      if(miss>0){
        miss=max(0,miss-dt)
        p.air=miss>0
@@ -373,7 +521,7 @@ export function ascent(K){
        f.position.y=H*floor-damage*(.07+shake*.025)
        for(const line of guides)line.position.y=f.position.y+.09
        if(age>=crackTime*.63&&age-dt<crackTime*.63)noise(420,.51,.31)
-       if(age>crackTime){for(const line of guides)line.visible=false;tumble()}
+       if(age>crackTime)tumble()
      }
    }else if(mode==='leap'){
      const u=clamp(age/takeoff)
@@ -430,10 +578,10 @@ export function ascent(K){
    }else if(mode==='drop'){
      p.air=true
      p.s-=dt*2;p.y-=dt*age*21
-     if(!rail)floors[floor].landing.position.y-=dt*age*31
+     if(!rail&&!struck)floors[floor].landing.position.y-=dt*age*31
      if(age>.63){
        mode='lost'
-       K.hurt(rail?'손에 힘이 풀렸어요. 매달리면 바로 위로 올라가세요.':'발판이 무너졌어요. 금빛 손잡이를 향해 서둘러 점프하세요.',restore)
+       K.hurt(struck?'낙석에 맞았어요. 붉은 원 밖으로 피하세요.':rail?'손에 힘이 풀렸어요. 매달리면 바로 위로 올라가세요.':'발판이 무너졌어요. 금빛 손잡이를 향해 서둘러 점프하세요.',restore)
        return
      }
    }
@@ -441,12 +589,16 @@ export function ascent(K){
    p.progress=(floor+(mode==='up'?.48+.52*clamp(age/climb):mode==='leap'?.48*clamp(age/takeoff):moving?.48:0))/levels
    const dx=target()-p.x
    const warn=mode==='walk'&&broken(floor)
-   const timer=warn?crackTime-age:mode==='hang'?gripLimit()-age:Infinity
+   const timer=danger()?impact-rockAge:warn?crackTime-age:mode==='hang'?gripLimit()-age:Infinity
    const side=dx<0?'◀ 왼쪽':'오른쪽 ▶'
    p.hint=crossing()?side+' · 매달려서 중앙으로 이동':moving?'↑ 또는 E · 끌어올리기':
-     mode==='up'?'다음 손잡이를 찾으세요':mode==='drop'?'추락':ready?
+     mode==='up'?'다음 손잡이를 찾으세요':mode==='drop'?'추락':
+     danger()?(inside()?side+' · 붉은 원 피하기':'안전해요 · 낙석이 지나갈 때까지 대기'):
+     locked()?(calledAt===null?(paired?'J · 다래에게 신호 보내기':'J · 두리에게 신호 보내기'):
+       paired&&!onPlate()?side+' · 다래와 발판 함께 밟기':'친구가 손잡이를 고정하고 있어요'):ready?
      'Space 또는 E · 손잡이에 매달리기':side+' · 금빛 손잡이 아래로'
-   p.status=(floor+1)+' / '+levels+'  ·  '+(isFinite(timer)?(warn?'붕괴 ':'악력 ')+max(0,timer).toFixed(1)+'초':Math.round(p.y)+' m')
+   p.status=(floor+1)+' / '+levels+'  ·  '+(isFinite(timer)?(danger()?'낙석 ':warn?'붕괴 ':'악력 ')+max(0,timer).toFixed(1)+'초':
+     mode==='walk'&&gust&&age<1.64?(gust>0?'돌풍 ▶':'◀ 돌풍'):Math.round(p.y)+' m')
    shade.visible=mode==='walk'||mode==='leap'
    shade.position.set(p.x,H*floor+.044,-p.s)
    shade.scale.setScalar(mode==='leap'?1+min(.4,p.y-H*floor):1)
@@ -492,5 +644,5 @@ export function ascent(K){
  }
  restore()
  step(0,{})
- return {step,pose,view,get guide(){return {floor,levels,mode,ready,x:target(),dx:Math.sign(target()-p.x),crossing:crossing()}}}
+ return {step,pose,view,get guide(){return {floor,levels,mode,ready,x:target(),dx:Math.sign(target()-p.x),crossing:crossing(),call:!!locked()&&calledAt===null}}}
 }

@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict'
 import * as T from '../three.js'
+import {pursuitInput} from './support/pursuits.mjs'
+import {routes} from '../expedition.js'
 import {pursuit} from '../pursuit.js'
 
 // Build the real transforms and camera without a graphics context.
-function crossing(variant,difficulty='adventure',seed=1){
+function crossing(variant,difficulty='adventure',seed=1,options={}){
   const p={x:0,y:0,s:1,yaw:0,air:false,moving:false,progress:0}
   const log={hits:[],done:0}
   const world=new T.Group(),cam=new T.PerspectiveCamera(55,1.78,.1,120)
@@ -21,7 +23,7 @@ function crossing(variant,difficulty='adventure',seed=1){
     return g
   }
   const noop=()=>{}
-  const K={T,world,p,variant,difficulty,seed,group,box,oval:box,
+  const K={...options,T,world,p,variant,difficulty,seed,group,box,oval:box,
     length:variant===2?80:112,
     mesh:(parent,g,...parts)=>box(parent,...parts),stick:box,batch:noop,
     glimmer:noop,note:noop,noise:noop,msg:noop,groundShadow:noop,
@@ -100,3 +102,69 @@ for(const variant of [0,1,2]){
   assert.equal(log.hits.length,2)
 }
 
+
+// Each actual journey seed and all difficulty settings, with held inputs
+// and with one tap on the action prompt plus normalized touch diagonals.
+for(const [i,legs] of routes.entries())for(const [part,leg] of legs.entries()){
+  if(leg.kind!=='pursuit')continue
+  for(const mode of ['explore','adventure','survival'])for(const tap of [false,true]){
+    const level=i+1
+    const {p,log,state,advance,paint}=crossing(leg.variant,mode,73+i*113+part*17,{level,calm:tap,lightning:!tap})
+    let shielded=false
+    for(let frame=0;frame<60*60&&!log.done&&!log.hits.length;frame++){
+      const input=pursuitInput(state,p,leg)
+      if(tap){
+        input.hold=false
+        if(input.dx){
+          input.dx*=Math.SQRT1_2
+          input.dz*=Math.SQRT1_2
+        }
+      }
+      advance(input,1/60)
+      shielded||=p.hint.includes('아기가 잎')
+      if(frame%317===0)paint()
+    }
+    const diagnostic=JSON.stringify({level,leg,mode,tap,p,hits:log.hits})
+    assert.deepEqual(log.hits,[],diagnostic)
+    assert.equal(log.done,1,diagnostic)
+    if(level===17)assert.ok(shielded,diagnostic)
+  }
+}
+
+// Missing a turnout and touching fire have distinct feedback. Recovery
+// must remain possible without skipping any required lock.
+for(const [level,variant] of [[13,0],[27,0],[27,1]]){
+  const {p,state,log,advance}=crossing(variant,'adventure',1,{level})
+  for(let frame=0;frame<120*25&&!log.hits.length;frame++){
+    const input=pursuitInput(state,p,{variant})
+    if(level===13&&p.s>12)input.dx=Math.abs(p.x)>.11?-Math.sign(p.x):0
+    if(level===27&&p.s>21)input.jump=false
+    advance(input)
+  }
+  assert.equal(log.hits.length,1)
+  assert.match(log.hits[0].reason,level===13?/갈림길/:/불길/)
+  assert.equal(p.s,state.checkpoint)
+  for(let frame=0;frame<120*55&&!log.done;frame++)advance(pursuitInput(state,p,{variant}))
+  assert.equal(log.hits.length,1)
+  assert.equal(log.done,1)
+}
+
+// A storm gate must actually wait with flashing disabled. A tap when
+// prompted after the discharge is enough.
+{
+  const {p,state,log,advance}=crossing(2,'adventure',1,{level:22,calm:true,lightning:false})
+  let waited=false
+  for(let frame=0;frame<120*60&&!log.done;frame++){
+    const input=pursuitInput(state,p,{variant:2})
+    input.hold=false
+    if(p.hint?.includes('번개')){
+      waited=true
+      const count=state.done
+      advance({...input,act:true})
+      if(p.hint.includes('번개'))assert.equal(state.done,count)
+    }else advance(input)
+  }
+  assert.ok(waited)
+  assert.equal(log.hits.length,0)
+  assert.equal(log.done,1)
+}

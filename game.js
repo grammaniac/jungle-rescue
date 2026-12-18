@@ -1,20 +1,27 @@
-import {routes,skills,expedition} from './expedition.js?v=15.0'
-import {ascent} from './ascent.js?v=15.0'
-import {pursuit} from './pursuit.js?v=15.0'
-import {epilogue} from './epilogue.js?v=15.0'
-import {fieldJournal} from './journal.js?v=15.0'
-import {makeHead} from './portrait.js?v=15.0'
-import {createExplorer,posePortrait} from './explorer.js?v=15.0'
-import * as Heart from './heart.js?v=15.0'
-import {createOpening} from './opening.js?v=15.0'
-import {orangutan,contactCloud} from './canopy.js?v=15.0'
-import {swimPath,mouth,buoy} from './wild.js?v=15.0'
-import {actions,names,validKey,readProfile,journal,controllerState} from './camp.js?v=15.0'
-import {makeVine} from './vine.js?v=15.0'
-import {sampleMotion} from './motion.js?v=15.0'
-import * as T from './three.js?v=15.0'
-import {createForest} from './forest.js?v=15.0'
-import {story,fieldNotes} from './story.js?v=15.0'
+import {encounterStep,carePose} from './encounter.js?v=16.0'
+import {analogStick,walkStep,hopPosition,crosswind,cliffLaunch} from './movement.js?v=16.0'
+import {retryPlan,stageRewards} from './progress.js?v=16.0'
+import {playPulse,impactSound,animalCall} from './sound.js?v=16.0'
+import {viewportFov,obstacleView} from './camera.js?v=16.0'
+import {routes,skills,expedition} from './expedition.js?v=16.0'
+import {createChorus,knocks,knock} from './chorus.js?v=16.0'
+import {survey} from './survey.js?v=16.0'
+import {ascent} from './ascent.js?v=16.0'
+import {pursuit} from './pursuit.js?v=16.0'
+import {epilogue} from './epilogue.js?v=16.0'
+import {fieldJournal} from './journal.js?v=16.0'
+import {makeHead} from './portrait.js?v=16.0'
+import {createExplorer,posePortrait} from './explorer.js?v=16.0'
+import * as Heart from './heart.js?v=16.0'
+import {createOpening} from './opening.js?v=16.0'
+import {orangutan,contactCloud} from './canopy.js?v=16.0'
+import {swimPath,mouth,buoy} from './wild.js?v=16.0'
+import {actions,names,validKey,readProfile,journal,controllerState} from './camp.js?v=16.0'
+import {makeVine} from './vine.js?v=16.0'
+import {sampleMotion} from './motion.js?v=16.0'
+import * as T from './three.js?v=16.0'
+import {createForest} from './forest.js?v=16.0'
+import {story,fieldNotes} from './story.js?v=16.0'
 const $=id=>document.getElementById(id), {sin,cos,PI,sqrt,abs,min,max,random}=Math
 const clamp=(x,l,h)=>max(l,min(x,h)),num=n=>String(n).padStart(2,'0')
 const icons={
@@ -354,15 +361,13 @@ function beginAttempt(n){
  current=max(current,n);unlocked=max(unlocked,n/5|0);save()
 }
 function recordDefeat(){
- const survival=difficulty==='survival'
- const retry=survival?L-L%5:L
  if(practice)return L
+ const {survival,retry,resume}=retryPlan(L,current,difficulty)
  fails[L]++
  friendGift=!survival&&Heart.rememberLoss(wallet,L)
  if(survival)restartChapter(L)
  else bonds.next[chapter()]=0
- // Replaying a previous chapter must not overwrite a later resume point.
- if(Math.floor(current/5)===chapter())current=retry
+ current=resume
  save()
  return retry
 }
@@ -386,14 +391,14 @@ function restartChapter(n){
 }
 function finishStage(){
  const i=chapter()
- if(bonds.next[i]===L%5)bonds.next[i]++
- if(L%5!==4)return
- const clean=bonds.next[i]===5&&!(wallet.used&chapterBit())
- medal=clean&&!(wallet.medals&chapterBit())
+ const reward=stageRewards(L,bonds,wallet,difficulty)
+ bonds.next[i]=reward.next
+ if(!reward.complete)return
+ medal=reward.medal
+ earned=reward.earned
  if(medal)wallet.medals|=chapterBit()
- earned=clean&&!(bonds.spent&chapterBit())&&!(bonds.badges&chapterBit())
  if(earned)bonds.badges|=chapterBit()
- if(clean&&difficulty==='survival')bonds.gold|=chapterBit()
+ if(reward.gold)bonds.gold|=chapterBit()
  restartChapter(L)
 }
 function bondPanel(){
@@ -427,7 +432,7 @@ function helper(){
 function intervene(){
  const n=helper()
  if(n===undefined)return false
- recordEvent('friend');bonds.spent|=chapterBit()
+ recordEvent('friend','',n);bonds.spent|=chapterBit()
  commit();bondStatus()
  const animal=n===19?orangutan({T,world,group,oval,batch,mesh},1):beast(world,0,0,n)
  const vine=type==='rope'?objects[idx]:null
@@ -1016,7 +1021,36 @@ function direct(dt){
  }
  forest.optics.draw(renderer,cam,forest.water,!calm&&i===0?(outro?3.7:reel===0?cam.position.length():5.7):0,s/end)
 }
+let chorus=null
+function beginChorus(){
+ mode='chorus';hero.moving=false;hero.speed=0;hero.turn=0;marker.visible=false
+ $('hud').hidden=$('pause').hidden=true
+ $('scene').hidden=false;$('sceneNo').textContent='FINALE'
+ $('sceneName').textContent='우리들의 신호'
+ $('skip').focus?.({preventScroll:true})
+ const count=fauna.length
+ chorus=createChorus({T,world,end,hero,captive,shadow,group,mesh,beast,groundShadow,gem,glimmer,garbage,voice,note,noise,calm,croc})
+ // These actors are animated on the film clock and removed with the film.
+ fauna.length=count
+ playChorus(0)
+}
+function playChorus(dt){
+ if(!chorus)return
+ t+=dt;forest.clock.value=t
+ animateExplorer(dt,t)
+ const frame=chorus.update(dt,cam,t)
+ if(frame.done){endScene();return}
+ $('caption').textContent=frame.caption
+ $('filmProgress').style.width=100*frame.progress+'%'
+ forest.optics.draw(renderer,cam,forest.water,frame.focus,1)
+}
 function endScene(){
+ if(mode==='chorus'){
+   chorus.close();chorus=null
+   $('scene').hidden=true;$('hud').hidden=$('pause').hidden=false
+   clearPlayInput();mode='rescue';x=1.14;s=end+1.9;y=0
+   change('rescue');chord();focusGame();render(.02);return
+ }
  const outro=mode==='epilogue'
  if(!outro&&mode!=='intro')return
  $('scene').hidden=true
@@ -1292,7 +1326,7 @@ function soundscape(){
  }
 }
 function mixScene(){
- const live=forest&&['play','rescue','intro','epilogue','gallery'].includes(mode)
+ const live=forest&&['play','rescue','intro','epilogue','chorus','gallery'].includes(mode)
  const rain=live?forest.rainRate:0
  const time=live?forest.clock.value:0,bank=mode==='gallery'?15:end
  if(fieldRecording)fieldRecording.gain.setTargetAtTime(live?.47-rain*.24:.16,ac.currentTime,.45)
@@ -1336,21 +1370,7 @@ function soundtrack(){
  if(pulseAt<ac.currentTime)pulseAt=ac.currentTime+.028
  while(pulseAt<ac.currentTime+.32){
    const i=pulseIndex++%32,delay=pulseAt-ac.currentTime
-   const tone=(pitch,v,dur,pan=0,wave='sine')=>note(pitch,pitch*.998,v,dur,delay,wave,pan,'music')
-   const base=root*[1,1.3333,1.5,1][i>>3]
-   if(i%8===0){
-     tone(base/2,.13,2.6);tone(base*.501,.068,2.85,.1)
-     tone(base*1.5,.03,2.1,-.43,'triangle')
-   }
-   if(!['echo','weight'].includes(type)){
-     const ratio=({0:1,2:1.5,3:2,10:1.5,14:1.3333,16:1,18:1.5,19:2,25:2.25,28:2})[i]
-     if(ratio){
-       tone(root*2*ratio,.079,.79,cos(i)*.33)
-       tone(root*4.003*ratio,.026,.24,-.21,'triangle')
-     }
-   }
-   if(i%(danger?2:4)===0)note(118,44,danger?.26:.18,.32,delay,'sine',0,'music')
-   if(danger&&i%4===3)noise(660,.14,.133,delay,2,.22,'music')
+   playPulse(i,delay,root,type,danger,note,noise)
    pulseAt+=tick
  }
 }
@@ -2115,18 +2135,7 @@ function beast(parent,x,s,n,distant=false){
  fauna.push(p);p.pose(0);return p
 }
 // A short synthesized call for each rescued animal.
-function voice(n){
- const d=.6,is=(...l)=>l.includes(n)
- if(is(2,10,11,20))for(let i=0;i<4;i++)note(1800+i%2*500,2600-i*150,.12,.13,d+i*.15)
- else if(is(4,25)){note(310,620,.22,.5,d,'sawtooth');note(620,260,.2,.6,d+.45,'sawtooth')}
- else if(n===9){note(280,520,.2,.6,d,'triangle');note(520,470,.2,1.1,d+.55,'triangle')}
- else if(is(12,14,22,27)){note(120,70,.3,.8,d,'sawtooth');noise(300,.5,.8,d,2)}
- else if(is(0,5,16,18,19,28))for(let i=0;i<3;i++)note(n===28?170:420+i*40,n===28?120:720,.2,.2,d+i*.22,n===28?'sawtooth':'sine')
- else if(is(15,17,21,24)){note(95,60,.34,.6,d,'sawtooth');note(80,52,.3,.5,d+.5,'sawtooth')}
- else if(is(1,7,23))noise(3200,.5,.7,d,4)
- else if(is(3,8))for(let i=0;i<2;i++)note(520,430,.14,.34,d+i*.4,'square')
- else for(let i=0;i<3;i++)note(1100,1500,.13,.1,d+i*.12)
-}
+function voice(n){animalCall(n,note,noise)}
 function groundShadow(parent,X,Z,w,d){
  const mat=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,
    vertexShader:'varying vec2 q; void main(){q=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -2224,7 +2233,7 @@ function pollPad(){
  if(!pressed.length)return
  padActive=true;touch=false;audio()
  for(const k of pressed){
-   if(mode==='intro'||mode==='epilogue'){if(k==='Space'||k==='Start')endScene();break}
+   if(mode==='intro'||mode==='epilogue'||mode==='chorus'){if(k==='Space'||k==='Start')endScene();break}
    if(mode==='gallery'){
      if(k==='KeyA'||k==='KeyD')browse(k==='KeyA'?-1:1)
      if(k==='KeyJ'){if(studio.clean)cleanPortrait(false);else closeGallery()}
@@ -2265,12 +2274,8 @@ function releaseStick(e){
 }
 function steer(e){
  if(thumbStick.pointer!==e.pointerId)return
- let a=e.clientX-thumbStick.cx,b=thumbStick.cy-e.clientY
- const r=Math.hypot(a,b),len=clamp((r/thumbStick.radius-.14)/.86,0,1)
- if(abs(a)<.16*r)a=0
- if(abs(b)<.16*r)b=0
- const scale=len/(Math.hypot(a,b)||1)
- thumbStick.x=a*scale;thumbStick.z=b*scale
+ const {x,z}=analogStick(e.clientX-thumbStick.cx,thumbStick.cy-e.clientY,thumbStick.radius)
+ thumbStick.x=x;thumbStick.z=z
  knob.style.transform='translate('+thumbStick.x*thumbStick.radius+'px,'+(-thumbStick.z*thumbStick.radius)+'px)'
  if(thumbStick.z<=0)setTouchRun(false)
  else if(fingersDown.has('ShiftLeft')&&canTouchRun())setTouchRun(true)
@@ -2424,7 +2429,7 @@ addEventListener('keydown',e=>{
      // Fall through so the first movement, jump or grab is processed once.
    }
  }
- if(mode==='intro'||mode==='epilogue'){
+ if(mode==='intro'||mode==='epilogue'||mode==='chorus'){
    if(playKey||k==='Enter'||k==='Escape'){
      e.preventDefault()
      if(!e.repeat){
@@ -2508,7 +2513,7 @@ document.addEventListener('visibilitychange',()=>{
 function lowDetail(){return quality==='low'||(quality==='auto'&&(software||matchMedia('(pointer:coarse)').matches))}
 function resize(){
  if(!renderer)return
- cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<1?72+6*ease((.78-cam.aspect)/.32):55;cam.updateProjectionMatrix()
+ cam.aspect=innerWidth/innerHeight;cam.fov=viewportFov(cam.aspect,ease);cam.updateProjectionMatrix()
  const [w,h]=quality==='high'?[2160,1440]:software?[780,500]:lowDetail()?[1280,800]:[1650,1050]
  renderer.setPixelRatio(min(devicePixelRatio,w/innerWidth,h/innerHeight)*(quality==='auto'?frameScale:1));renderer.setSize(innerWidth,innerHeight,false)
 }
@@ -2886,7 +2891,7 @@ function setupRenderer(){
  return true
 }
 function disposeScene(){
- trek=null
+ chorus=null;trek=null
  field={};bout=null;magic=cache=aid=meeting=null;friendGift=false;$('toast').classList.remove('gift')
  garbage.forEach(g=>g.dispose());garbage=[]
  forest=world=hero=shadow=exhibit=cage=captive=door=marker=water=mist=sun=land=fire=null
@@ -3058,7 +3063,11 @@ function win(){
  $('gauge').hidden=true;$('meter').textContent=''
  $('jumpNow').hidden=true;$('prompt').classList.remove('now')
  // The second star needs a pass with no failure on this stage since it was last cleared.
- if(practice){mode='rescue';change('rescue');chord();voice(L);$('prompt').textContent='연습 성공';return}
+ if(practice){
+   $('prompt').textContent='연습 성공'
+   if(L===29&&phase===3&&cinema){beginChorus();return}
+   mode='rescue';change('rescue');chord();voice(L);return
+ }
  const firstGift=!stars[L]&&friends[L]
  if(!trek&&L===4&&!stars[4]){
    field.gift=giftLeaf(world,0,0,0,.77)
@@ -3074,8 +3083,12 @@ function win(){
  if(!best[L]||clock<best[L])best[L]=clock
  stars[L]=max(stars[L],n)
  // Commit the next checkpoint before the rescue animation or a possible reload.
- current=max(current,min(L+1,29));unlocked=max(unlocked,Math.floor(current/5));save()
- $('prompt').classList.remove('now');$('jumpNow').hidden=true;mode='rescue';change('rescue');chord();if(L<29)voice(L);$('prompt').textContent=levels[L][1]+' 구출 성공!　'+rate(n)+'　'+(journey?.time??clock).toFixed(1)+'초'
+ current=max(current,min(L+1,29));unlocked=max(unlocked,Math.floor(current/5))
+ if(L===29)complete=true
+ save()
+ $('prompt').classList.remove('now');$('jumpNow').hidden=true;$('prompt').textContent=levels[L][1]+' 구출 성공!　'+rate(n)+'　'+(journey?.time??clock).toFixed(1)+'초'
+ if(L===29&&journey&&cinema){beginChorus();return}
+ mode='rescue';change('rescue');chord();if(L<29)voice(L)
 }
 function success(dt){
  door.position.y=min(2.6,st*3.5);marker.visible=false
@@ -3116,13 +3129,9 @@ function stageEnd(){
 }
 function leap(X,Z,duration,height,done,Y=0){hop={X,Z,duration,height,done,Y,x,s,y};change('hop');noise(750,.18,.31);note(160,320,.065,.15)}
 function airborne(){
- let h=hop,f=min(1,st/h.duration);x=h.x+(h.X-h.x)*f;s=h.s+(h.Z-h.s)*f;y=h.y+(h.Y-h.y)*f+4*h.height*f*(1-f)
- if(h.mantle){
-   // Pull vertically first, then roll the hips and feet over the rim.
-   y=h.y*(1-ease(f/.78))+.17*sin(PI*f)
-   s=h.s+(h.Z-h.s)*ease((f-.49)/.51)
- }
- if(f>=1){change('walk');h.done();noise(210,.38,.15)}
+ const h=hop,point=hopPosition(h,st,ease)
+ x=point.x;s=point.s;y=point.y
+ if(point.landed){change('walk');h.done();noise(210,.38,.15)}
 }
 function vines(dt){
  if(L===28){objects[0].friend.position.y=.13*sin(t*4);if(t<.1)msg('돌아온 오랑우탄이 첫 줄을 당겨 줍니다.')}
@@ -3237,12 +3246,7 @@ function beginBout(){
    pending:0,stop:0,impact:-3,damage:-3,miss:-3,chain:0,near:0}
 }
 function fightSound(power,hurt=false){
- const pan=hurt?0:bout.side*.23
- noise(1840,.58*power,.067,0,.83,pan)
- noise(346,.96*power,.143,.007,.81,pan)
- note(hurt?137:212,51,.44*power,.17,0,'triangle',pan)
- note(106,39,.27*power,.26,.013,'sine',pan)
- noise(910,.26,.33,.066,.49,-pan)
+ impactSound(power,hurt,bout.side,note,noise)
  if(!buzz)return
  if(padActive)padDevice?.vibrationActuator?.playEffect?.('dual-rumble',{duration:145,weakMagnitude:.62,strongMagnitude:min(.95,power*.68)})?.catch?.(()=>{})
  else if(touch)navigator.vibrate?.([38,23,52])
@@ -3257,11 +3261,9 @@ function roar(side){
 function tend(o,dt){
  const q=bout,side=q.side,j=side>0?1:0,knot=o.bindings[j]
  q.pending=max(0,q.pending-dt)
- const elapsed=q.duration-q.pending
- const reach=ease(elapsed/.33),trust=o.freed===1?ease((elapsed-.64)/.36):0
- const release=ease((elapsed-.39)/.39),relax=ease(q.pending/.31)
- q.hand=reach*relax
- q.trust=trust*relax
+ const pose=carePose(q.duration,q.pending,o.freed,ease)
+ const {elapsed,reach,trust,release}=pose
+ q.hand=pose.hand;q.trust=pose.contact
  o.pose(t,0,0,side,0,0)
  const {arms,skull,eyes,jaw,torso}=o.joints
  const {shoulder,elbow,hand}=arms[j]
@@ -3395,20 +3397,22 @@ function fight(dt){
    }
  }else{
    enemy.position.z+=(-s-reach-enemy.position.z)*(1-Math.exp(-dt*7))
-   const before=timer
-   timer+=dt*rate
-   if(before<.68&&timer>=.68){
+   const beat=encounterStep(q,{
+     before:timer,dt,rate,jump:jump(),action:hit('KeyJ')||q.care&&key('KeyJ')
+   })
+   timer=beat.timer
+   if(beat.windup){
      noise(310,.67,.53,0,1,q.side*.32)
      note(157,70,.17,.63,0,'sawtooth')
      if(L!==19)roar(q.side)
    }
-   if(before<1.47&&timer>=1.47)noise(891,.49,.28,0,.51,q.side*.64)
-   if(jump()&&timer>=1.02&&before<1.78&&!q.dodged){
-     q.dodged=true;q.perfect=timer>=1.51
-     guard=(1.78-timer)/rate+.19
+   if(beat.swing)noise(891,.49,.28,0,.51,q.side*.64)
+   if(beat.dodge){
+     q.dodged=true;q.perfect=beat.perfect
+     guard=beat.guard
      noise(544,.44,.23,0,1,-q.side*.54)
    }
-   if(before<1.78&&timer>=1.78){
+   if(beat.strike){
      if(!q.dodged){
        if(q.care){
          life--;q.alarm=t;guard=.35
@@ -3429,9 +3433,8 @@ function fight(dt){
        note(220,q.perfect?872:475,.13,.16)
      }
    }
-   q.buffer=max(0,q.buffer-dt)
-   if((hit('KeyJ')||q.care&&key('KeyJ'))&&q.dodged&&timer>=1.63&&before<2.73)q.buffer=.17
-   if(timer>=1.78&&q.buffer>0&&q.dodged){
+   q.buffer=beat.buffer
+   if(beat.respond){
      q.buffer=guard=0
      if(q.care){
        q.pending=q.duration=enemy.freed?1.52:.91
@@ -3440,7 +3443,7 @@ function fight(dt){
      lock=.37;q.pending=.105
      noise(1103,.47,.111,0,.59,q.side*.29)
    }
-   if(timer>2.8){timer=guard=q.buffer=0;q.dodged=q.perfect=false;q.chain=0;if(!q.care)q.side*=-1}
+   if(beat.reset){timer=guard=q.buffer=0;q.dodged=q.perfect=false;q.chain=0;if(!q.care)q.side*=-1}
    hint=timer<1.02?'팔이 올라오면 회피 준비':timer<1.78?(q.dodged?'회피 중':'Space　지금 회피!'):
      q.care?(!q.dodged?'물러서서 다음 기회를 기다리세요':L===15?'J　지금 올가미 풀기':'J　지금 마취침 뽑기'):
      !q.dodged?'다음 공격에 대비하세요':timer<2.73?(q.perfect?'J　완벽 회피 · 반격!':'J　지금 반격!'):'다음 공격에 대비하세요'
@@ -3572,9 +3575,6 @@ function brace(){
  const dy=gripLine(strain)-palm.y,dz=-end+.61-palm.z
  hero.position.y+=dy*weight;hero.position.z+=dz*weight
 }
-function crosswind(time){
- return 4.5*sin(time*1.8)
-}
 const gripLimit=()=>(L===3?2.3:1.65)+(difficulty==='explore'?1:0)
 const breathLimit=()=>difficulty==='explore'?6:4
 function cliff(dt){
@@ -3619,9 +3619,8 @@ function cliff(dt){
    return
  }
  if(state==='hop'||s>=end)return
- const speed=8.23+.16*min(2,max(0,run-4))
- const crossing=(7-s)/speed
- const blocked=danger&&abs(crosswind(t+crossing)-x)<=1.5
+ const launch=cliffLaunch({s,x,run,end,t,danger:!!danger})
+ const {blocked}=launch
  const dash=touch?(touchRun?'W 유지　·　금빛 구간에서 점프':'W 누른 채 질주 한 번'):'Shift + W　앞으로 질주'
  hint=run<4?(s>-.65&&!run?'S　뒤로 물러나 도움닫기 거리 확보':dash):abs(x)>=1.72?'A / D　중앙으로 이동':s<2.82?'금빛 선에서 Space 로 도약':blocked?'경로 막힘　·　다시 도움닫기':'Space　지금 뛰세요!'
  if(touchRun)$('touchJump').classList.toggle('ready',run>=4&&abs(x)<1.72&&s>=2.82&&!blocked)
@@ -3632,19 +3631,9 @@ function cliff(dt){
  }
  if(!jump())return
  setTouchRun(false)
- const reason=run<4?'도움닫기가 짧았어요. 뒤로 물러나 4m 이상 질주하세요.':
-   s<2.82?'너무 일찍 뛰었어요. 금빛 구간까지 달리세요.':
-   s>4.16?'늦게 뛰었어요. 금빛 구간을 지나기 전에 도약하세요.':
-   abs(x)>=1.72?'손잡이와 어긋났어요. 중앙에서 도약하세요.':
-   blocked?'장애물이 길을 막았어요. 지나간 뒤 뛰세요.':''
- const good=!reason,collision=blocked&&reason.startsWith('장애물')
- const dst=good?end-.81:collision?7:min(end-1,s+3.2+.23*min(4,run))
- const duration=good||collision?(dst-s)/speed:.77
- const gravity=19.6
- const altitude=good?-2.36:collision?1.13:-1
- // Convert horizontal flight time into a gravity arc ending at the grip.
+ const {reason,good,collision,dst,duration,altitude,height}=launch
  chips(x,.098,s,13)
- leap(x,dst,duration,gravity*duration*duration/8,()=>{
+ leap(x,dst,duration,height,()=>{
    if(good){
      change('hang');timer=gripLimit()
      chips(x,-.42,end-.78,34);note(270,120);rumblePad()
@@ -3866,7 +3855,12 @@ function impact(x,s,strength=1){
  splash()
 }
 function step(dt){
- if(journey&&mode==='play')journey.time+=dt/pace()
+ if(journey&&mode==='play'){
+   journey.time+=dt/pace()
+   if(!journey.finished&&journey.time>=journey.nextTick){
+     journey.nextTick=journey.time+5;recordEvent('tick')
+   }
+ }
  if(trek){stepTrek(dt);return}
  if(mode==='play'&&field?.waitingForInput){
    if(!keys.size&&!fingersDown.size&&!edge.size&&!thumbStick.x&&!thumbStick.z)return
@@ -3892,19 +3886,12 @@ function step(dt){
  if(aid||mode!=='play')return
  let moving=false
  if(state==='walk'&&!(bout?.care&&bout.pending)&&!(type==='raft'&&sub===1)&&!(type==='bounce'&&idx>0&&s<end)){
- let dd=dt*speed/(thumbStick.pointer===null&&dx&&dz?1.414:1);if(type==='swim'&&s>4&&s<end)dd*=.54
- x=clamp(x+dx*dd*(type==='log'&&s>4&&s<end?.3:1),-4.35,4.35)
- let before=s;s=clamp(s+dz*dd,-6.3,end+3)
- if(before>=end)s=max(end,s)
- if(type==='cliff'){
-   // Allow one last step while changing buttons. Count only real distance
-   // toward the 4 m run-up and keep the normal lane and wind checks.
-   if(touchRun&&dz>0&&before<=4.16&&s>4.16&&run+(4.16-before)>=4&&ledgeTime<.2-1e-6){
-     s=4.16;ledgeTime+=dt
-   }
-   if(dz>0&&key('ShiftLeft'))run+=touchRun?s-before:dd
-   else if(!hit('touchLaunch'))run=0
- }
+ const before=s
+ const next=walkStep({
+   type,x,s,dx,dz,dt,speed,end,run,ledgeTime,touchRun,
+   analog:thumbStick.pointer!==null,sprint:key('ShiftLeft'),launch:hit('touchLaunch')
+ })
+ x=next.x;s=next.s;run=next.run;ledgeTime=next.ledgeTime
  if(touchRun&&type!=='trek'&&s>=end)setTouchRun(false)
  if(before<end){
  if(['rope','croc','bounce','raft'].includes(type))s=min(s,3.8)
@@ -4226,65 +4213,12 @@ function render(dt){
  let ripples=aid?.n===4?1:type==='swim'&&s>4&&s<end?1:type==='raft'&&sub===1?.91:state==='wet'?max(0,1-st):0
  forest.optics.uniforms.wake.value.set(aid?.n===4?aid.animal.position.x:x,-s,ripples)
  weather(t);forest.clock.value=t;mist.position.y=sin(t)*.34;mist.position.x=sin(t*.6)
- let top=type==='croc'||type==='raft'||type==='bounce',over=type==='echo'||type==='weight'
- let side=type==='rope'?4.15:type==='cliff'?3:L===0?1.52*min(1,max(0,(end-s)/3)):0
- let cy=top?(type==='croc'?6.2:7.2):over?5.45:L===0?4.2+1.5*min(1,max(0,s/3))*min(1,max(0,(end-s)/3)):4.1,cz=top?5.75:6.2
- let h=state==='fall'?y*.84:type==='log'?0:clamp(y,-.65,3)*(calm?.16:.57)
- let lookY=.94+h+(top?-1:type==='rope'&&s<end?1.14:0)
- let lookS=s+(top?2.8:3.42)
- if(!magic&&type==='cliff'&&(s<end||state==='hop'&&hop.mantle)&&state!=='fall'){
-   const close=state==='hang'?1:state==='hop'&&hop.mantle?1-ease(st/hop.duration):
-     ease((s-8.8)/1.79)
-   const edge=ease((s+1)/5)
-   side=(3+edge*1.38)*(1-close)+2.86*close
-   cy=(4.24+edge*1.69)*(1-close)+.21*close
-   cz=(6.15-edge*1.71)*(1-close)+3.53*close
-   h*=1-close
-   lookS=s+3.45-close*3.12
-   lookY=(.94+h-.75*edge)*(1-close)-1.12*close
-   if(state==='hop'&&hop.mantle)lookY+=.77*close*ease(st/.5)
- }
- if(state==='fall'&&forest.gorge){cy=3.1;side=2.5;cz=3.31;lookY=y+.81;lookS=s+.21}
- if(type==='swim'&&state==='walk'){
-   const u=ease((s-1)/3)*(1-ease((s-end+1.5)/2.5))
-   cy+=u*2.6;cz-=u*.9;lookS-=u*.84;lookY-=u*1.23
- }
- if(bout&&mode==='play'){
-   const q=bout,u=objects[idx]?q.near:1-ease((t-max(q.impact,q.relief))/.84)
-   const shake=calm?0:1-ease((t-max(q.impact,q.damage))/.25)
-   const punch=calm?0:1-ease((t-q.impact)/.4)
-   const dir=-clamp((x-1.7)/1.55,-1,1)
-   side=u*dir*(3.52-.44*punch)+shake*.24*cos(t*96)
-   cy-=u*1.94;cz-=u*(3.72+.58*punch)
-   lookS-=u*2.38
-   lookY+=u*(L===19?.5:.42)+shake*.077*sin(t*141)
- }
- if(magic&&mode==='play'){
-   if(type==='croc'){side=.74;cy=4.94;cz=5.38;lookY=.04;lookS=s+3.55}
-   if(type==='cliff'){side=1.85;cy=3.32;lookY=.41;lookS=s+2.25}
-   if(type==='rope'){side=3.35;lookY=1.37+h;lookS=s+2.22}
-   if(type==='swim'){cy=4.13;cz=4.4;lookY=-.4;lookS=s+1.64}
- }
- // Let the first two steps open out to the full obstacle view.
- if(!calm&&mode==='play'&&state==='walk'&&type==='log'&&s<3.45){
-   const close=1-ease((s-.15)/3.3)
-   side+=(.74-side)*close;cy+=(1.9-cy)*close;cz+=(3.83-cz)*close
-   lookY+=(1.04-lookY)*close;lookS+=(s+1.27-lookS)*close
- }
- // Pull up and back on narrow screens. Keep the crossing centered so the
- // opposite bank and both paths stay in frame above the player's thumbs.
- if(cam.aspect<1&&!bout&&mode==='play'){
-   const u=ease((1-cam.aspect)/.56)
-   side*=1-.74*u
-   cz+=u*(top||over?2.6:1.9)
-   cy+=u*(top||over?2:state==='hang'?.48:1.31)
- }
- let targetPos=frameEye.set(x*.73+side,cy+h,-s+cz)
- if(bout){
-   targetPos.x+=.27*x
-   targetPos.z+=max(0,1.2-cam.aspect)*3.65
- }
- cam.position.lerp(targetPos,1-Math.exp(-dt*10));cam.lookAt(x*(bout?1:.55),lookY,-lookS)
+ const view=obstacleView({
+   type,state,level:L,s,end,x,y,t,calm,magic,hop,st,bout,mode,
+   gorge:forest.gorge,engaged:!!objects[idx],aspect:cam.aspect
+ },ease)
+ cam.position.lerp(frameEye.set(view.eyeX,view.eyeY,view.eyeZ),1-Math.exp(-dt*10))
+ cam.lookAt(view.aimX,view.aimY,view.aimZ)
  if(aid&&!calm){
    const u=ease(aid.elapsed/.24)*(1-ease((aid.elapsed-.91)/.27))
    cam.position.lerp(frameEye.set(x+1.66,y+2.65,-s+4.78+max(0,1.4-cam.aspect)*3.3),u)
@@ -4323,7 +4257,7 @@ function loop(now){
  let dt=min(.08,(now-last)/1000);last=now
  syncTheme()
  if(mode==='gallery'){displayAnimal(dt);requestAnimationFrame(loop);return}
- if(mode==='intro'||mode==='epilogue'){if(!document.hidden)direct(dt);requestAnimationFrame(loop);return}
+ if(mode==='intro'||mode==='epilogue'||mode==='chorus'){if(!document.hidden){if(mode==='chorus')playChorus(dt);else direct(dt)}requestAnimationFrame(loop);return}
  if(mode==='menu')fireflies(now*.001)
  if(['play','rescue','death'].includes(mode)){
    const d=dt*(mode==='play'?pace():1),count=max(1,Math.ceil(d*120-1e-6))
@@ -4344,13 +4278,14 @@ function journalUI(){
  return notebook??=fieldJournal({document,store,modal,dismiss,menu})
 }
 function openJournal(back){journalUI().open(back)}
-function recordEvent(event,reason=''){
+function recordEvent(event,reason='',animal){
  if(!journey||practice)return
  const j=journey
  if(j.finished&&event!=='start')return
+ if(event==='start')j.nextTick=5
  const area=j.legs[j.i]
  journalUI().log(event,{stage:j.n+1,area:area?.name||levels[j.n][0]+(j.n===29?' '+(area+1)+'관문':''),
-   difficulty,device:padActive?'gamepad':touch?'touch':'keyboard',seconds:j.time,reason,practice})
+   difficulty,device:padActive?'gamepad':touch?'touch':'keyboard',seconds:j.time,reason,practice,leg:j.i+1,animal})
  j.finished=['clear','fail','exit'].includes(event)
 }
 function campaign(n){
@@ -4398,14 +4333,20 @@ function enterTrek(leg){
  function hurt(reason,restore){
    if(trek!==tr||tr.ready||tr.rest)return
    if(tr.shield>0){restore?.();return}
-   --tr.hearts
+   --tr.hearts;recordEvent('hit',reason)
    tr.reason=reason;tr.restore=restore;tr.rest=.84
    clearPlayInput()
    noise(430,.4,.34);note(238,76,.22,.52);rumblePad()
    msg(reason,.85)
  }
- const make=leg.kind==='ascent'?ascent:leg.kind==='pursuit'?pursuit:reunion?epilogue:expedition
+ function callFriend(id){
+   if(tr!==trek)return
+   recordEvent('call','',id)
+   tr.signal={start:t,beat:0,id}
+ }
+ const make=leg.kind==='survey'?survey:leg.kind==='ascent'?ascent:leg.kind==='pursuit'?pursuit:reunion?epilogue:expedition
  const kit={T,world,hero,group,mesh,box,oval,stick,batch,garbage,glimmer,gem,cone,tube,note,noise,msg,groundShadow,beast,human,voice,croc,
+   get lightning(){return lightning},callFriend,makeVine:z=>makeVine(T,world,forest,garbage,z,0),
    level:L+1,difficulty,seed:73+L*113+journey.i*17,variant:leg.variant??0,calm,length:end,done,hurt,p,section:leg,terrain:forest.trail}
  tr.action=make(kit)
  mode='play';dismiss();$('menu').hidden=true
@@ -4414,9 +4355,10 @@ function enterTrek(leg){
  $('prompt').hidden=false;$('prompt').classList.remove('now');$('meter').textContent=''
  $('hud').setAttribute('data-course','trek')
  const bars=journey.legs.map((_,i)=>'<i class="'+(i<=journey.i?'lit':'')+'"></i>').join('')
- $('level').innerHTML='<b>'+(practice?'연습　':'')+(reunion?'EPILOGUE':'STAGE '+num(L+1)+'　 /　 '+(journey.i+1)+' of '+journey.legs.length)+'</b><div id="bars">'+bars+'</div><strong>'+leg.name+'</strong><small id="trailStatus"></small><div id="bond" hidden></div>'
+ $('level').innerHTML='<b>'+(practice?'연습　':'')+(reunion?'EPILOGUE':'STAGE '+num(L+1)+'　 /　 '+(journey.i+1)+' of '+journey.legs.length)+'</b><div id="bars">'+bars+'</div><strong>'+leg.name+'</strong><small id="trailStatus"></small><span id="callPulse" aria-hidden="true" hidden><i></i><i></i><i></i></span><div id="bond" hidden></div>'
  pads.E='사용';pads.Space='점프'
- touchLayout(leg.team?'partner':'trek');focusGame();heartHUD()
+ const cooperative=leg.kind==='ascent'&&((L>=15&&L<20)||L>=25)
+ touchLayout(leg.team||cooperative?'partner':'trek');focusGame();heartHUD()
  stepTrek(0);renderTrek(1)
 }
 function stepTrek(dt){
@@ -4457,6 +4399,15 @@ function stepTrek(dt){
  }
  const dx=moveStick('x'),dz=moveStick('z'),d=max(1,Math.hypot(dx,dz))
  if(!tr.ready)tr.action.step(dt,{dx:dx/d,dz:dz/d,sprint:key('ShiftLeft'),jump:jump(),act:act(),hold:key('KeyE'),call:hit('KeyJ')})
+ if(tr.signal){
+   const age=t-tr.signal.start,el=$('callPulse')
+   if(age>1.36){el.hidden=true;tr.signal=null}
+   else if(age>=knocks[tr.signal.beat]){
+     el.hidden=false;el.setAttribute('data-beat',++tr.signal.beat)
+     knock(note,noise,.67,.25)
+     if(tr.signal.beat===2)voice(tr.signal.id)
+   }
+ }
  if(tr.ready){
    clearPlayInput();if(journey.i+1<journey.legs.length)chord()
    if(tr.leg.kind==='epilogue'){endingCard();return}
@@ -4489,10 +4440,7 @@ function renderTrek(dt){
 }
 
 
-// Read-only itinerary. Browsing another chapter must not move the checkpoint,
-// enter practice, change the active controls or consume a companion rescue.
-// Read-only itinerary. Browsing another chapter must not move the checkpoint,
-// enter practice, change the active controls or consume a companion rescue.
+// Read-only itinerary. Browsing never advances a checkpoint or spends a rescue.
 function routeMap(ch=chapter(),back=mode==='pause'?pause:chapterList,selected,focus){
  const paused=mode==='pause',home=paused?L:current
  const first=ch*5,n=selected??(Math.floor(home/5)===ch?home:first)
@@ -4517,7 +4465,9 @@ function routeMap(ch=chapter(),back=mode==='pause'?pause:chapterList,selected,fo
    done:'<path d="m4 12 5 5L20 6"/>'
  }
  const svg=k=>'<svg aria-hidden="true" viewBox="0 0 24 24">'+symbols[k]+'</svg>'
- const allies=[...new Set(route.flatMap(section=>section.team||[]))]
+ const ascentHelper=n>=25?19:n>=15&&n<20?0:null
+ const members=leg=>leg.team||(leg.kind==='ascent'&&ascentHelper!==null?[ascentHelper]:[])
+ const allies=[...new Set(route.flatMap(members))]
  const skill=i=>'<div class="trailSkill"><b>'+skills[i][0]+'</b><span>'+skills[i][1]+'</span></div>'
  const callHint='<div class="trailCall">'+svg('partner')+'<span>동행 구간의 표식에서 <kbd>'+call+'</kbd> 버튼으로 친구를 불러 보세요.</span></div>'
  function companions(){
@@ -4547,7 +4497,9 @@ function routeMap(ch=chapter(),back=mode==='pause'?pause:chapterList,selected,fo
    const label=legName(leg)
    const done=i<at||(!here||at<0)&&stars[n]>0
    const tag=i===at?'<em>'+(paused?'현재':'시작')+'</em>':''
-   const team=leg.team?leg.team.map(skill).join(''):''
+   const team=kind==='ascent'&&ascentHelper!==null?
+     '<div class="trailSkill"><b>'+skills[ascentHelper][0]+'</b><span>'+(ascentHelper===0?'손잡이가 움직이면 두리를 불러 고정하세요':'다래를 부르고 금빛 발판을 함께 밟으세요')+'</span></div>':
+     members(leg).map(skill).join('')
    return '<li'+(i===at?' aria-current="step"':done?' class="trailDone"':'')+'><span>'+svg(done?'done':kind)+'</span>'+
      '<div><b>'+prefix+'</b> '+label+tag+team+'</div></li>'
  }).join('')
