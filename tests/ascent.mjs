@@ -5,8 +5,8 @@ import {routes} from '../expedition.js'
 
 // Only renderer-owned meshes are stubbed. Simulate the same input edges
 // delivered by the game, including a touch player who taps E twice.
-function route(variant,difficulty,seed,hz=120,level=1){
-  const world=new T.Group(),p={},garbage=[],failures=[]
+function route(variant,difficulty,seed,hz=120,level=1,calm=false){
+  const world=new T.Group(),p={},garbage=[],failures=[],calls=[]
   let wins=0,resume,time=0
   const group=(parent,x=0,y=0,s=0)=>{
     const g=new T.Group()
@@ -18,8 +18,9 @@ function route(variant,difficulty,seed,hz=120,level=1){
   const box=(g,c,...a)=>group(g,...a)
   const noop=()=>{}
   const api=ascent({
-    p,T,seed,variant,difficulty,level,world,group,box,garbage,gem:new T.OctahedronGeometry(.5),
+    p,T,seed,variant,difficulty,level,calm,world,group,box,garbage,gem:new T.OctahedronGeometry(.5),
     mesh:(g,geometry,...a)=>box(g,...a),stick:box,glimmer:g=>group(g),groundShadow:group,
+    beast:g=>Object.assign(group(g),{pose:noop}),callFriend:id=>calls.push(id),
     batch:g=>g.clear(),msg:noop,note:noop,noise:noop,
     done(){wins++},
     hurt(reason,restore){failures.push(reason);resume=restore}
@@ -36,9 +37,9 @@ function route(variant,difficulty,seed,hz=120,level=1){
     const launch=g.mode==='walk'&&g.ready
     const pullUp=g.mode==='hang'&&!g.crossing
     const dx=g.dx
-    if(seed%2)advance({dx,jump:launch,hold:true})
+    if(seed%2)advance({dx,jump:launch,hold:true,call:g.call})
     else {
-      advance({dx,act:(launch||pullUp)&&!edge})
+      advance({dx,act:(launch||pullUp)&&!edge,call:g.call})
       edge=pullUp||launch
     }
   }
@@ -68,6 +69,11 @@ function route(variant,difficulty,seed,hz=120,level=1){
     assert.equal(wins,1)
     return time
   }
+  function reachFloor(n){
+    while(api.guide.floor<n&&time<90&&!resume)steer()
+    assert.equal(api.guide.floor,n)
+    assert.equal(api.guide.mode,'walk')
+  }
   const fail=()=>{
     for(let i=0;i<10*hz&&!resume;i++)advance()
     assert.equal(api.guide.mode,'lost')
@@ -79,7 +85,7 @@ function route(variant,difficulty,seed,hz=120,level=1){
     assert.equal(api.guide.mode,'walk')
     assert(!p.air)
   }
-  return {p,api,advance,steer,finish,fail}
+  return {p,api,advance,steer,finish,fail,failures,calls,reachFloor}
 }
 
 for(const mode of ['adventure','explore','survival']){
@@ -117,9 +123,72 @@ for(let i=0;i<120*15;i++)slow.advance()
 assert.equal(slow.api.guide.floor,1)
 slow.finish()
 
+// The storm pushes in opposite directions on the two exposed ledges.
+// Observe motion with neutral controls and verify a shelter stays still.
+{
+  const {p,advance,reachFloor}=route(1,'adventure',177,30,24)
+  for(const n of [1,3,4]){
+    reachFloor(n)
+    const x=p.x
+    for(let i=0;i<42;i++)advance()
+    if(n===4)assert.equal(p.x,x)
+    else assert((p.x-x)*(n===1?1:-1)>.1)
+  }
+}
+
+// The second rock sends Tom back to the last shelter. The same impact
+// in explore is harmless.
+for(const difficulty of ['adventure','explore']){
+  const game=route(2,difficulty,650,30,12,true)
+  game.reachFloor(6)
+  assert.match(game.p.status,/낙석/)
+  for(let i=0;i<24;i++)game.advance({jump:true,act:true})
+  assert.equal(game.api.guide.ready,false)
+  assert.match(game.p.hint,/붉은 원/)
+  if(difficulty==='adventure'){
+    game.fail()
+    assert.match(game.failures[0],/낙석/)
+    assert.equal(game.api.guide.floor,4)
+  }else{
+    for(let i=0;i<90;i++)game.advance()
+    assert.equal(game.api.guide.mode,'walk')
+    assert.equal(game.failures.length,0)
+  }
+  game.finish()
+}
+
+// Wait at the relay, call once and move *away* from the lower pedal.
+// Only the animal brake is down. Neither E nor repeated J can skip it.
+{
+  const game=route(3,'adventure',1701,30,29)
+  game.reachFloor(4)
+  const {api,advance,calls,p}=game
+  for(let i=0;i<150;i++)advance({jump:true,hold:true})
+  assert(api.guide.call)
+  assert.match(p.hint,/다래/)
+  for(let i=0;i<75;i++)advance({call:true,act:true,dx:-Math.sign(api.guide.x)})
+  assert.deepEqual(calls,[19])
+  assert.match(p.hint,/함께 밟기/)
+  assert.equal(api.guide.mode,'walk')
+  assert(!api.guide.ready&&!api.guide.call)
+  game.reachFloor(5)
+  game.fail()
+  assert.equal(api.guide.floor,4)
+  assert(!api.guide.call,'winch stays latched on retry')
+  game.finish()
+  assert.deepEqual(calls,[19,19])
+}
+
 for(const [n,legs] of routes.entries()){
   for(const [i,leg] of legs.entries())if(leg.kind==='ascent'){
-    route(leg.variant,'adventure',73+n*113+i*17,120,n+1).finish()
+    const chapter=Math.floor(n/5)+1
+    for(const mode of ['adventure','explore','survival']){
+      const hz=mode==='adventure'?120:30
+      const game=route(leg.variant,mode,73+n*113+i*17,hz,n+1,hz===30)
+      game.finish()
+      const expected=chapter===4?[0,0]:chapter===6?[19,19]:[]
+      assert.deepEqual(game.calls,mode==='explore'?[]:expected)
+    }
   }
 }
 
@@ -136,7 +205,7 @@ runGame({assert,ascent,document,console,window:{},localStorage:{},matchMedia:()=
     L=level-1;phase=0;type='trek';end=46;mode='play';state='walk';t=anim=travel=vy=guard=0
     disposeScene();landscape();hero=explorer()
     const p={}
-    const scene=ascent({T,p,world,hero,group,mesh,box,oval,stick,batch,groundShadow,garbage,glimmer,gem,cone,tube,noise,msg,note,
+    const scene=ascent({T,p,world,hero,group,mesh,box,oval,stick,batch,groundShadow,garbage,glimmer,gem,cone,tube,noise,msg,note,beast,
       difficulty:'adventure',seed:19,level,variant,calm:false,done:()=>{},hurt:assert.fail})
     let contacts=0
     for(let i=0;i<900&&scene.guide.floor<2;i++){

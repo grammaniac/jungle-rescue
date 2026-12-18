@@ -26,6 +26,28 @@ export function pursuit(K){
  let babyS=-.55,babyX=1.08,babyMode=0,greeting=0
  let ready=false
  const state={hazards,holes,locks,checkpoint:1,done:0}
+ // Early crossings teach one verb. Later ones add a readable decision in
+ // the same footprint, so the pace does not depend on a longer runway.
+ const level=K.level||1
+ const flood=level>=6&&level<=10,storm=level>=21&&level<=25
+ const family=level===17&&escort,burning=level===27
+ const forks=chase&&level>=13
+ const lanes=forks?[1,level===18?1:-1,level===20?-1:1].map(d=>sign*d*1.87):[]
+ // Each siding branches and rejoins before the next cargo pile.
+ function siding(s,i){
+   const offset=s-locks[i]
+   return ease((offset+10)/8)*(1-ease((offset-4)/5.6))
+ }
+ function cartX(s){return lanes.reduce((x,lane,i)=>x+lane*siding(s,i),0)}
+ const escapeHops={
+   14:[32.1,63.5],19:[31.9,64.4,90.5],25:[31.9,64.4,90.5],
+   27:[31.9,63.7,90.5],28:[19.9,47.9,64.1,90.5]
+ }
+ const hops=escape?(escapeHops[level]||[]):burning&&chase?[28.8,47,74.6]:[]
+ const barriers=[],surges=[]
+ let courseTime=0,bolt
+ const charged=()=>storm&&courseTime%3.3<1.35
+ Object.assign(state,{lanes,hops,level})
  const progress=()=>{state.done=done;state.checkpoint=checkpoint;p.progress=clamp(p.s/finish,0,1)}
  const ping=()=>{note(523,554,.18,.1);note(783,834,.22,.25,.11)}
  const rod=(parent,c,x,y,s,r,len)=>mesh(parent,tube,c,x,y,s,r,len,r)
@@ -77,7 +99,17 @@ export function pursuit(K){
    start=b
  }
  deck(start,length+.3)
- if(chase)for(const d of [-1,1]){
+ if(forks){
+   for(let z=0;z<length;z++){
+     const i=locks.findIndex(stop=>abs(z+.5-stop)<10)
+     for(const side of i<0?[0]:[-1,1]){
+       const x=s=>side?side*1.87*siding(s,i):0
+       const color=side&&side*lanes[i]>0?honey:rail
+       for(const d of [-.8,.8])stick(fixed,color,x(z)+d,.06,z,x(z+1)+d,.06,z+1,.13)
+     }
+   }
+   for(const [i,x] of lanes.entries())for(const back of [3,6])arrow(x,locks[i]-back)
+ }else if(chase)for(const d of [-1,1]){
    for(const z of [.8,2.63]){
      box(fixed,rail,d*z,.03,length/2,.113,.09,length)
      box(fixed,0x9a9886,d*z,.082,length/2,.13,.022,length)
@@ -138,6 +170,13 @@ export function pursuit(K){
 
  if(chase){
    cart=group(scene,0,0,cartS)
+   if(storm){
+     bolt=group(cart,0,2.93,-1.25)
+     for(const d of [-1,1])stick(bolt,0xa1ffff,0,0,0,d*.37,d*.63,0,.14)
+     stick(bolt,0xa1ffff,-.37,0,0,.37,0,0,.16)
+     batch(bolt)
+     glimmer(bolt,2.62,0x66bbff)
+   }
    const wagon=group(cart)
    for(const d of [-1,1]){
      for(const j of [-1,1]){
@@ -247,6 +286,73 @@ export function pursuit(K){
    shadow=group(scene)
    groundShadow(shadow,0,0,1.66,1.43)
  }
+ // Each short obstacle is one moving batch. Its warning stays on the
+ // deck, even while a rock is descending or a live wire is grounded.
+ const hurdle=burning?'불길':storm?'전선':level===19?'통나무':'낙석'
+ for(const z of hops){
+   const g=group(scene,0,0,z)
+   for(const side of [-1,1]){
+     arrow(side*1.6,z-2.2)
+     box(fixed,honey,side*3.18,.12,z,.29,.29,1.06)
+   }
+   if(storm){
+     for(let j=-8;j<8;j++){
+       const y=i=>.42+.16*sin(i*4)
+       stick(g,0x9fffff,j*.46,y(j),0,(j+1)*.46,y(j+1),0,.115)
+     }
+     for(const d of [-1,1])rod(fixed,ink,d*3.55,.47,z,.26,.95)
+   }else if(burning||level===19){
+     stick(g,burning?0x472a23:0x74432b,-3.7,.29,0,3.7,.29,0,.55)
+     for(let j=-9;j<=9;j++){
+       const h=.97+.48*sin(j*17)
+       if(burning){
+         mesh(g,gem,0xff6223,j*.4,.59,0,.67,h,.51).rotation.z=.25*sin(j*3)
+         mesh(g,gem,0xffce49,j*.4,.43,-.23,.42,h*.67,.28)
+         mesh(g,gem,0xff9b31,j*.4,.49+h*.7,0,.063,.14,.061)
+       }else{
+         stick(g,0x593324,j*.4,.19,0,j*.4+.24,.41+h*.32,.13,.11)
+         oval(g,0x788639,j*.4+.24,.4+h*.32,.13,.46,.19,.31)
+       }
+     }
+   }else for(let j=-5;j<=5;j++)mesh(g,gem,0xbd8864,j*.7,.27,.1*sin(j),1.09,.87+.26*sin(j*3),.88)
+   batch(g)
+   if(burning||storm)for(const x of [-3,-1.5,0,1.5,3]){
+     glimmer(group(g,x,.54,-.26),burning?3.21:1.87,burning?0xff741c:0x63ccff)
+   }
+   barriers.push({g,z})
+ }
+ if(flood){
+   // A shallow crest crosses the boards, without covering the gap markers.
+   for(const d of [-1,1]){
+     const g=group(scene)
+     for(let i=-8;i<=8;i++){
+       const x=i*.46
+       oval(g,0x269d9f,x,-.07,.21*sin(i),.97,.44,1.43)
+       oval(g,0xd2ffff,x,.1,.28+.21*sin(i),.73,.16,.32)
+       mesh(g,gem,0xafffee,x,.35+.19*sin(47*i),.26,.075,.15,.085)
+     }
+     batch(g)
+     surges.push({g,d})
+   }
+ }
+ if(family||storm&&escort)for(const h of hazards){
+   const guard=group(scene,h.switchX,0,h.switchS)
+   if(family){
+     // Lower the fronds over the waiting calf when the player calls it in.
+     for(let i=-3;i<=3;i++){
+       const leaf=oval(guard,i%2?0x239164:0x81bf59,h.side*(1+i*.19),1.03+i*.22,-1.36,.57,.18,2.39)
+       leaf.rotation.z=h.side*.84
+       leaf.rotation.x=.18
+     }
+   }else{
+     for(let i=0;i<6;i++){
+       const x=j=>j===0||j===6?0:.22*(j%2?-1:1)
+       stick(guard,0x8fdcff,x(i),1+i*.36,0,x(i+1),1.36+i*.36,0,.102)
+     }
+   }
+   batch(guard)
+   h.guard=guard
+ }
  batch(fixed)
 
  const near=(s,back,ahead)=>s-p.s>=-back&&s-p.s<ahead
@@ -257,7 +363,8 @@ export function pursuit(K){
  const point=s=>{checkpoint=max(checkpoint,s)}
  function reset(){
    Object.assign(p,{x:0,s:checkpoint,y:0,yaw:0,moving:false,air:false,hint:''})
-   started=false;failed=false;clock=boost=jumpTime=0
+   started=false;failed=false;courseTime=clock=boost=jumpTime=0
+   if(family&&hazards[done])hazards[done].cover=false
    cartS=checkpoint+9
    front=checkpoint-7
    babyS=checkpoint-1.55
@@ -272,7 +379,10 @@ export function pursuit(K){
  }
  function chaseStep(dt,input){
    if(started){
+     const prev=cartS
      cartS+=dt*(done===3?7.2:boost>0?7.66:easy?2.6:hard?3.44:3.04)
+     // Brake under the tram wire. A timed stop cannot skip a lock.
+     if(charged()&&done<3&&cartS>=locks[done])cartS=max(prev,locks[done])
      boost=max(0,boost-dt)
      if(done===3)release+=dt
      if((clock+=dt)>(boost>0?.14:.286)&&cartS-p.s<11){
@@ -283,10 +393,11 @@ export function pursuit(K){
    p.s=min(p.s,cartS-4.31)
    const gap=cartS-p.s
    if(gap>(easy?22:hard?16:18.5)||cartS>length+1)return hit('수레가 너무 멀어졌어요. Shift로 바짝 따라붙으세요.')
+   if(forks&&cartS>locks[done]+7.2)return hit('수레가 갈림길을 지났어요. 금빛 선로에서 E로 자물쇠를 푸세요.')
    const close=gap<(easy?6.37:hard?4.88:5.51)
-   const align=abs(p.x)<1.73
+   const align=forks?abs(p.x-lanes[done])<(easy?1.51:hard?.99:1.26):abs(p.x)<1.73
    const reachable=cartS>=locks[done]&&boost===0
-   ready=reachable&&close&&align
+   ready=reachable&&close&&align&&!charged()
    if(ready&&(input.act||input.hold)){
      done++
      point(locks[done-1]-3)
@@ -295,8 +406,10 @@ export function pursuit(K){
      msg(done===3?'철창이 열렸어요!':'철창 잠금 해제  '+done+' / 3',1.32)
      boost=1.65
      ready=false
+     p.hint=done===3?'금빛 기둥까지 달리세요':'다음 잠금장치를 쫓으세요'
+     return
    }
-   p.hint=ready?'E 자물쇠 풀기':!close?'W + Shift  수레를 쫓으세요':!align?'가운데로 이동해 수레에 붙으세요':'E를 누른 채 철창을 따라가세요'
+   p.hint=ready?'E 자물쇠 풀기':!close?'W + Shift  수레를 쫓으세요':!align?(forks?direction(lanes[done])+' 금빛 선로로 이동':'가운데로 이동해 수레에 붙으세요'):charged()?'번개가 멎으면 E로 자물쇠 풀기':'E를 누른 채 철창을 따라가세요'
  }
  function escapeStep(dt,speed){
    if(started)front=max(front+(easy?2.39:hard?3.76:3.11)*dt,p.s-(easy?9:hard?4.57:6.13))
@@ -314,7 +427,7 @@ export function pursuit(K){
    for(let i=0;i<done;i++)hazards[i].open=min(1,hazards[i].open+dt*4)
    const h=hazards[done],gap=p.s-babyS
    p.s=min(p.s,babyS+4.1)
-   const target=clamp(p.x*.6+1.07,-2.61,2.61)
+   const target=family&&h?.cover?h.switchX:clamp(p.x*.6+1.07,-2.61,2.61)
    babyX+=clamp(target-babyX,-3.14*dt,3.14*dt)
    const follow=clamp((gap-1.26)*3.24,-2.76,hard?2.78:easy?3.43:3.05)
    babyS+=follow*dt
@@ -324,11 +437,24 @@ export function pursuit(K){
    const radius=easy?2.12:hard?1.53:1.87
    const close=hypot(p.x-h.switchX,p.s-h.switchS)<radius
    if(near(h.s,0,10))p.hint=close?'E  그물 내리기':direction(h.side)+' 손잡이로 이동'
-   if(close&&(input.hold||input.act)){
+   // Safe pockets beside the lever let the player shield the calf, or
+   // wait out a discharge. Neither interaction requires holding a key.
+   if(family&&close){
+     p.s=min(p.s,h.switchS+.21)
+     if(input.hold||input.act)h.cover=true
+     p.hint=h.cover?'아기가 잎 아래로 들어오고 있어요':'E  아기 지키기'
+     if(!h.cover||gap>1.51||abs(babyX-h.switchX)>.49)return
+   }else if(family)h.cover=false
+   if(storm&&close&&charged()){
+     p.s=min(p.s,h.switchS+.1)
+     p.hint='번개가 멎으면 금빛 손잡이를 당기세요'
+     return
+   }
+   if(close&&(input.hold||input.act||h.cover)){
      done++
      point(h.switchS)
      ping();noise(850,.16,.32)
-     msg('그물이 내려갔어요  '+done+' / '+hazards.length,1.18)
+     msg((family?'아기가 안전해요  ':'그물이 내려갔어요  ')+done+' / '+hazards.length,1.18)
    }else if(p.s>=h.s-.43)return hit('그물이 길을 막아요. 빛나는 손잡이 옆에서 E를 누르세요.')
  }
  function complete(){
@@ -350,7 +476,8 @@ export function pursuit(K){
    if(finished||failed)return
    time+=dt
    if(greeting>0)return greet(dt)
-   const speed=input.sprint?run:walk
+   const wave=flood&&started&&abs(courseTime%2.15-1.075)<.17
+   const speed=(input.sprint?run:walk)*(wave&&!p.air?.79:1)
    const oldX=p.x,oldS=p.s
    p.x=clamp(p.x+input.dx*5.07*dt,-3.12,3.12)
    p.s=clamp(p.s+input.dz*speed*dt,max(1,checkpoint-1.21),finish)
@@ -363,6 +490,15 @@ export function pursuit(K){
    const arc=jumpTime/duration
    p.y=5.92*arc*(1-arc)
    if(p.s>checkpoint+.16)started=true
+   if(started){
+     const live=charged()
+     courseTime+=dt
+     if(storm&&live!==charged()){
+       if(live)noise(91,.27,.36)
+       else note(735,879,.13,.18)
+     }
+     if(wave&&abs(courseTime%2.15-1.075)>=.17)noise(690,.087,.38)
+   }
    if(chase)chaseStep(dt,input)
    if(escape)escapeStep(dt,speed)
    if(escort)escortStep(dt,input)
@@ -376,12 +512,29 @@ export function pursuit(K){
      }
      if(escape&&p.s>h.s+2.27)point(h.s+2.27)
    }
+   for(const barrier of barriers){
+     const z=barrier.z
+     // Give runners who enter on a dark wire time to clear it.
+     if(storm){
+       if(abs(p.s-z)>1.68)barrier.safe=false
+       else if(!charged())barrier.safe=true
+     }
+     if(abs(p.s-z)<.42&&p.y<.51&&(!storm||charged()&&!barrier.safe)){
+       return hit(hurdle+'에 걸렸어요. 금빛 화살표에서 달리며 Space로 뛰세요.')
+     }
+     if(near(z,0,6.4)&&!p.air){
+       p.hint=storm&&(!charged()||barrier.safe)?'전선이 내려갔어요!  올라오면 Space로 점프':
+         'Space  '+hurdle+(z-p.s<2.15?' 지금 뛰어넘기':' 뛰어넘기')
+     }
+   }
    const vx=p.x-oldX,vz=p.s-oldS
    p.moving=abs(vx)+abs(vz)>dt*.04
    const yaw=Math.atan2(-vx,vz)
    if(p.moving)p.yaw+=Math.atan2(sin(yaw-p.yaw),cos(yaw-p.yaw))*min(1,dt*13)
    progress()
    p.status=chase?'자물쇠  '+done+' / 3'+(done<3?'  ·  '+Math.ceil(cartS-p.s)+'m':''):escort?'그물  '+done+' / 4':'남은 거리  '+Math.ceil(finish-p.s)+'m'
+   if(wave)p.status+='  ·  급류'
+   if(storm)p.status+=charged()?'  ·  ⚡ 감전 위험':'  ·  안전'
    if(escape&&started&&(clock+=dt)>.46){
      clock=0
      noise(84,.17,.54)
@@ -397,13 +550,31 @@ export function pursuit(K){
  }
 
  function draw(){
+   for(const {g,z,safe} of barriers){
+     g.visible=z>p.s-4&&z<p.s+58
+     if(burning)g.scale.y=K.calm?1:1+.12*sin(time*11+z)
+     else if(storm){
+       const live=charged()&&!safe
+       g.position.y=live?0:-.43
+       g.scale.y=live?1:.73
+       if(live&&K.lightning!==false&&!K.calm)g.position.z=-z+.057*sin(time*24)
+     }else if(level===19)g.rotation.z=.45*(1-ease((p.s-z+12)/6))
+     else g.position.y=6*(1-ease((p.s-z+13)/7))
+   }
+   for(const {g,d} of surges){
+     const t=(courseTime/4.3+(d>0?.75:.25))%1
+     g.position.set(0,-1.3*(1-ease((.5-abs(t-.5))*6)),-p.s+24*(t-.5))
+   }
    if(chase){
      cart.position.z=-cartS
+     cart.position.x=cartX(cartS)
+     cart.rotation.y=-Math.atan((cartX(cartS+.1)-cartX(cartS-.1))*5)
      cart.position.y=.014*sin(cartS*8)
      cart.visible=cartS<length-.3
      for(const axle of wheels)axle.rotation.x=-cartS/.365
      door.position.y=1.89*ease(release/.43)
-     halo.visible=done<3
+     halo.visible=done<3&&!charged()
+     if(bolt)bolt.visible=done<3&&charged()
      halo.position.y=3.14+.12*sin(time*4)
      halo.scale.setScalar(ready?1.53:1.03)
      for(let i=0;i<catches.length;i++)catches[i].visible=i>=done
@@ -423,7 +594,7 @@ export function pursuit(K){
      }
      const jump=clamp((release-.17)/.78,0,1)
      const runOut=max(0,release-.95)
-     animal.position.set(2.02*sign*ease(jump),.77*(1-jump)+.93*sin(jump*PI)+.04,-cartS+4.86*jump+5*runOut)
+     animal.position.set(cart.position.x*(1-jump)+2.02*sign*ease(jump),.77*(1-jump)+.93*sin(jump*PI)+.04,-cartS+4.86*jump+5*runOut)
      animal.rotation.y=sign*PI*ease(runOut/.62)
      animal.visible=release<4
      animal.pose(time,release>0?1:.24)
@@ -448,7 +619,12 @@ export function pursuit(K){
        const h=hazards[i]
        h.lever.rotation.x=.57-1.67*h.open
        h.net.scale.y=max(.03,1-h.open)
-       h.light.visible=i>=done
+       h.light.visible=i>=done&&!charged()
+       if(h.guard){
+         h.guard.visible=family?!!h.cover&&i===done:i>=done&&charged()
+         if(family)h.guard.position.z=-p.s
+         if(storm&&K.lightning!==false&&!K.calm)h.guard.rotation.y=.33*sin(17*time)
+       }
        h.light.position.y=1.96+.114*sin(time*5+h.s)
      }
      const reunion=ease((p.s-finish+4)/3)

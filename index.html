@@ -352,12 +352,23 @@ body.calm #prompt.now{animation:none}
 @media(max-width:420px){.trailMap li{font-size:14px;gap:9px}.trailHead b{font-size:15px}.trailLinks button{font-size:13px}.trailMap li>div{line-height:26px}.trailScene strong{font-size:16px}}
 
 #trailStatus{color:#ffe59e}
+.testLog summary{color:#9fefd3;cursor:pointer;min-height:44px;line-height:1.55;padding:11px 0 5px;font-weight:700}
+.testLog summary:focus-visible{outline:2px solid var(--gold)}
+.testLeg{border-top:1px solid var(--line);padding:10px 0 4px;font-size:14px;line-height:1.7}
+.testLeg header{border:none;padding:0}
+.testBar{height:5px;margin:4px 0 6px;border-radius:4px;background:#c1eddd26;overflow:hidden}
+.testBar i{display:block;height:100%;background:linear-gradient(90deg,#58c5af,#b9f1c3);border-radius:4px}
+
+#callPulse{display:flex;gap:8px;padding:6px 0}
+#callPulse i{width:10px;height:10px;border:1px solid #ffedac;border-radius:50%;background:#0e382fc4}
+#callPulse i:first-child,#callPulse:not([data-beat="1"]) i:nth-child(2),#callPulse[data-beat="3"] i{background:#ffedac;box-shadow:0 0 9px #ffa71e}
+#callPulse i:last-child{margin-left:5px}
 </style></head>
 <body>
 <canvas id="view" tabindex="0" aria-label="게임 화면"></canvas>
 <div id="menu" class="full">
 <canvas id="motes"></canvas>
-<span id="release">V 15.0</span><div id="home">
+<span id="release">V 16.0</span><div id="home">
 <div class="brand">
 <div class="english"><i></i>HEART OF THE JUNGLE<i></i></div>
 <h1 class="logo">밀림의<span>심장</span></h1>
@@ -445,5 +456,5 @@ body.calm #prompt.now{animation:none}
 <div id="tools"><button class="round" id="sound"></button><button class="round" id="full"></button><button class="round" id="pause" hidden></button></div>
 <div id="loading" class="full" role="status" hidden>밀림을 준비하는 중…</div>
 <div id="modal" class="full" hidden><div class="panel" id="panel"></div></div>
-<script type=module src="game.js?v=15.0"></script>
+<script type=module src="game.js?v=16.0"></script>
 </body></html>

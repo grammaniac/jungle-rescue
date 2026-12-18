@@ -30,6 +30,10 @@ jobs:
       - run: node tests/pursuit.mjs
       - run: node tests/epilogue.mjs
       - run: node tests/route-map.mjs
+      - run: node tests/systems.mjs
+      - run: node tests/partners.mjs
+      - run: node tests/chorus.mjs
+      - run: node tests/survey.mjs
       - run: node tests/expedition.mjs
       - run: python3 scripts/offline.py
       - run: node tests/offline.mjs
