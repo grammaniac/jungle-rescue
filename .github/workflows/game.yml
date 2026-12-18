@@ -33,6 +33,7 @@ jobs:
       - run: node tests/systems.mjs
       - run: node tests/partners.mjs
       - run: node tests/chorus.mjs
+      - run: node tests/patrol.mjs
       - run: node tests/survey.mjs
       - run: node tests/expedition.mjs
       - run: python3 scripts/offline.py

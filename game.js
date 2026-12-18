@@ -1,27 +1,28 @@
-import {encounterStep,carePose} from './encounter.js?v=16.0'
-import {analogStick,walkStep,hopPosition,crosswind,cliffLaunch} from './movement.js?v=16.0'
-import {retryPlan,stageRewards} from './progress.js?v=16.0'
-import {playPulse,impactSound,animalCall} from './sound.js?v=16.0'
-import {viewportFov,obstacleView} from './camera.js?v=16.0'
-import {routes,skills,expedition} from './expedition.js?v=16.0'
-import {createChorus,knocks,knock} from './chorus.js?v=16.0'
-import {survey} from './survey.js?v=16.0'
-import {ascent} from './ascent.js?v=16.0'
-import {pursuit} from './pursuit.js?v=16.0'
-import {epilogue} from './epilogue.js?v=16.0'
-import {fieldJournal} from './journal.js?v=16.0'
-import {makeHead} from './portrait.js?v=16.0'
-import {createExplorer,posePortrait} from './explorer.js?v=16.0'
-import * as Heart from './heart.js?v=16.0'
-import {createOpening} from './opening.js?v=16.0'
-import {orangutan,contactCloud} from './canopy.js?v=16.0'
-import {swimPath,mouth,buoy} from './wild.js?v=16.0'
-import {actions,names,validKey,readProfile,journal,controllerState} from './camp.js?v=16.0'
-import {makeVine} from './vine.js?v=16.0'
-import {sampleMotion} from './motion.js?v=16.0'
-import * as T from './three.js?v=16.0'
-import {createForest} from './forest.js?v=16.0'
-import {story,fieldNotes} from './story.js?v=16.0'
+import {guardAudio,patrolCycle} from './patrol.js?v=16.1'
+import {encounterStep,carePose} from './encounter.js?v=16.1'
+import {analogStick,walkStep,hopPosition,crosswind,cliffLaunch} from './movement.js?v=16.1'
+import {retryPlan,stageRewards} from './progress.js?v=16.1'
+import {playPulse,impactSound,animalCall} from './sound.js?v=16.1'
+import {viewportFov,obstacleView} from './camera.js?v=16.1'
+import {routes,skills,expedition} from './expedition.js?v=16.1'
+import {createChorus,knocks,knock} from './chorus.js?v=16.1'
+import {survey} from './survey.js?v=16.1'
+import {ascent} from './ascent.js?v=16.1'
+import {pursuit} from './pursuit.js?v=16.1'
+import {epilogue} from './epilogue.js?v=16.1'
+import {fieldJournal} from './journal.js?v=16.1'
+import {makeHead} from './portrait.js?v=16.1'
+import {createExplorer,posePortrait} from './explorer.js?v=16.1'
+import * as Heart from './heart.js?v=16.1'
+import {createOpening} from './opening.js?v=16.1'
+import {orangutan,contactCloud} from './canopy.js?v=16.1'
+import {swimPath,mouth,buoy} from './wild.js?v=16.1'
+import {actions,names,validKey,readProfile,journal,controllerState} from './camp.js?v=16.1'
+import {makeVine} from './vine.js?v=16.1'
+import {sampleMotion} from './motion.js?v=16.1'
+import * as T from './three.js?v=16.1'
+import {createForest} from './forest.js?v=16.1'
+import {story,fieldNotes} from './story.js?v=16.1'
 const $=id=>document.getElementById(id), {sin,cos,PI,sqrt,abs,min,max,random}=Math
 const clamp=(x,l,h)=>max(l,min(x,h)),num=n=>String(n).padStart(2,'0')
 const icons={
@@ -178,6 +179,7 @@ function useHeart(){
    }
    objects.unshift(...objects.splice(-2))
  }
+ stopPatrol()
  const show=Heart.awakening(heartKit(),type,end,L,hero,calm)
  magic={age:0,start:s,fromY:y,fromX:x,show,
    props:objects.map(o=>({p:(o.p||o).position?.clone(),yaw:(o.p||o).rotation?.y,jaw:o.jaw?.rotation.x})),
@@ -1112,6 +1114,7 @@ function restartFromPause(){
 function pause(away=false){
  if(!['play','pause'].includes(mode))return
  if(mode==='play')recordEvent('pause')
+ howlTrack?.stop()
  mode='pause';clearPlayInput()
  const info=away===true?'<p>조작 키를 누르면 바로 이어집니다.<br>Enter로 동작 없이 계속할 수 있습니다.</p>':''
  const restart=practice?'다시 연습':difficulty==='survival'?'챕터 처음부터':'단계 처음부터'
@@ -1301,7 +1304,7 @@ try{
  lightning=localStorage.jungleFlash===undefined?!reduced:localStorage.jungleFlash==='true'
  cinema=localStorage.jungleCinema===undefined?!reduced:localStorage.jungleCinema==='true'
 }catch{}
-let fieldRecording
+let fieldRecording,howlTrack
 async function loadFieldRecording(){
  if(typeof fetch!=='function'||!ac.decodeAudioData)return
  try{
@@ -1784,7 +1787,7 @@ function human(parent,x,s,look){
 let fauna=[]
 // Every rescued species gets its own silhouette on top of the shared body.
 const sizes=[.9,.85,.8,1,1.3,.95,.8,.85,1.05,1,.75,.95,1.05,.7,1.05,1.15,.6,1.1,.6,.8,.9,1.15,1,.9,1.3,1.38,.8,1.05,1.3]
-function beast(parent,x,s,n,distant=false){
+function beast(parent,x,s,n,distant=false,patrol=false){
  let p=group(parent,x,0,s),c=[0xb56b2e,0x93694c,0xf0511d,0xc99a61,0x87919c,0x9e6648,0x875132,0x477e41,0xca8032,0x667078,0x624033,0x885831,0xe7a339,0x8a6443,0xbabcc1,0x402b21,0x996137,0x48454b,0xdd9e43,0xbd4816,0xff7c8a,0x878198,0xbf8838,0x438949,0x5a4532,0x74828a,0xdf4a19,0x30251e,0x423b36][n],g=group(p),is=(...l)=>l.includes(n)
  let bird=is(2,10,11,20),ele=is(4,25),cat=is(12,14,22,27),pale=0xf3ead2,ink=0x24170e
  g.scale.setScalar(sizes[n]);if(n===7)g.scale.y*=.72;if(n===20)g.position.y=.55
@@ -1802,7 +1805,7 @@ function beast(parent,x,s,n,distant=false){
  const focus=!distant&&(mode==='gallery'||parent===cage)
  const heroAnimal=is(0,4,6,9,19,26),apeKid=is(0,19)
  const ears=[],tailRings=[],paws=[]
- let snout,leaf,drop
+ let snout,leaf,drop,jaw,throat,howlSide=0
  // Separate the iris, dark upper lid and two highlights, all in the blinking joint.
  function eye(a,X,Y,Z,W,H){
    const side=a*X
@@ -1846,9 +1849,29 @@ function beast(parent,x,s,n,distant=false){
    oval(face,0xf4ce99,0,.979,-.674,.898,.531,.326)
    oval(body,0xf2d59f,0,.61,-.511,.641,.718,.356)
  }else if(n===9){
-   oval(face,0xaeb9b7,0,.93,-.764,.413,.283,.52)
-   oval(face,0x212024,0,.978,-.995,.235,.146,.132)
-   oval(face,pale,0,.832,-.91,.338,.122,.212)
+   if(patrol){
+     // Only the guard has a hinged jaw. Keep the nose on the skull and
+     // span the opening with a dark palate anchored at the same hinge.
+     jaw=pivot(0,.85,-.655);throat=pivot(0,.85,-.655)
+     face.joint.name='wolfNeck';jaw.joint.name='wolfJaw'
+     oval(face,0xaeb9b7,0,.946,-.809,.434,.248,.591)
+     oval(face,pale,0,.891,-.91,.384,.121,.351)
+     oval(face,0x212024,0,1.002,-1.065,.237,.146,.17)
+     oval(face,0x27222e,0,.847,-.911,.348,.047,.345)
+     oval(throat,0x321824,0,.85,-.798,.308,.061,.316)
+     for(const side of [-1,1]){
+       // A small ivory canine and the eyelid drawn behind each iris.
+       mesh(face,cone,pale,.123*side,.821,-.961,.047,.081,.051).rotation.x=PI
+       for(const sign of [-1,1])stick(face,0x201b24,.203*side,1.087,-.788,.203*side+.063*sign,1.109,-.775,.023)
+     }
+     oval(jaw,pale,0,.783,-.868,.329,.115,.399)
+     oval(jaw,0x2d1928,0,.822,-.881,.323,.051,.374)
+     oval(jaw,0xd16366,0,.844,-.9,.221,.045,.279)
+   }else{
+     oval(face,0xaeb9b7,0,.93,-.764,.413,.283,.52)
+     oval(face,0x212024,0,.978,-.995,.235,.146,.132)
+     oval(face,pale,0,.832,-.91,.338,.122,.212)
+   }
    oval(body,0xdedacb,0,.71,-.535,.714,.795,.371)
  }else if(n===26){
    oval(face,pale,0,.949,-.762,.511,.358,.249)
@@ -2012,7 +2035,7 @@ function beast(parent,x,s,n,distant=false){
  face.joint.attach(eyes.joint)
  if(snout)face.joint.attach(snout.joint)
  for(const [ear] of ears)face.joint.attach(ear.joint)
- for(const part of [leaf,drop])if(part)face.joint.attach(part.joint)
+ for(const part of [leaf,drop,jaw,throat])if(part)face.joint.attach(part.joint)
  p.signature=[
    'Tom을 따라 이마를 닦다가 두 눈까지 가려 버려요.','고개를 숙여 등 비늘을 자랑해요.','부리를 두 번 까딱이고 날개를 활짝 펴요.',
    '앞발로 땅을 고르며 한 번 더 뛰어오를 준비를 해요.','두 번 톡톡, 살짝 망설이다 한 번 더. 접힌 귀가 팔랑여요.',
@@ -2029,6 +2052,8 @@ function beast(parent,x,s,n,distant=false){
  if(n===0)p.arms=legs.filter(([arm])=>arm.joint.position.y>.8).map(([arm])=>arm.joint)
  const ray=new T.Vector3(),tip=new T.Vector3(),turn=new T.Quaternion()
  p.pose=(time,move=0)=>{
+   const call=jaw?clamp(p.howl||0,0,1):0
+   if(jaw)move*=1-call
    const u=time+n*.63,cycle=sin(time*(bird?12:ele?6:10))
    const gallery=mode==='gallery',free=p===captive&&mode==='rescue'
    const greet=p.greetedAt!==undefined
@@ -2103,6 +2128,26 @@ function beast(parent,x,s,n,distant=false){
      face.joint.rotation.y-=1.28*beat
      face.joint.rotation.x-=.31*late
      tail.joint.rotation.y+=.48*tilt
+     if(jaw){
+       // Plant the paws and turn towards the path. Hold that direction
+       // even when the patrol crosses the centre of the boardwalk.
+       if(!call)howlSide=0
+       else if(!howlSide)howlSide=p.position.x>0?-1:1
+       const open=ease((call-.14)/.86),voice=sin(time*16)
+       g.rotation.y=howlSide*.74*call
+       body.joint.rotation.x=-.135*call
+       body.joint.scale.y+=call*(.098+.018*voice)
+       face.joint.position.y=.91+.123*call
+       face.joint.rotation.y*=1-call
+       face.joint.rotation.x=face.joint.rotation.x*(1-call)-call*(1.09+.026*breath)
+       jaw.joint.rotation.x=open*(.58+.024*voice)
+       throat.joint.rotation.x=jaw.joint.rotation.x*.5
+       throat.joint.scale.y=1+open*2.36
+       eyes.joint.scale.y*=1-.9*open
+       eyes.joint.position.z=.55-.133*open
+       tail.joint.rotation.x+=.28*call
+       for(const [ear] of ears)ear.joint.rotation.x=-.30*open
+     }
    }
    for(let j=0;j<tailRings.length;j++){
      const f=j/11,ring=tailRings[j].joint,wrap=pulse(.15+.03*j,.59+.026*j,1.48,2.34)
@@ -2877,7 +2922,7 @@ function build(){
  p.userData.scenery=true;batch(p);plats.push(p)
  }
  if(L===26)wallOfFire()
- if(type==='stealth')objects.push(beast(world,0,12,9))
+ if(type==='stealth')objects.push(beast(world,0,12,9,false,true))
  }
  if(L===25){let baby=beast(world,3.84,2.2,4);baby.rotation.y=1.2;objects[0].friend=baby}
  if(L===29&&phase===1){let wolf=beast(world,-2.3,end+.8,9);wolf.rotation.y=1;objects[0].friend=wolf}
@@ -2891,6 +2936,7 @@ function setupRenderer(){
  return true
 }
 function disposeScene(){
+ stopPatrol()
  chorus=null;trek=null
  field={};bout=null;magic=cache=aid=meeting=null;friendGift=false;$('toast').classList.remove('gift')
  garbage.forEach(g=>g.dispose());garbage=[]
@@ -2935,6 +2981,7 @@ function change(a){state=a;st=0}
 function fail(reason,how='fall'){
  if(mode!=='play')return
  if(magic||aid||intervene())return
+ stopPatrol()
  clearPlayInput()
  $('heart').hidden=true
  recordEvent('fail',reason);retryStage=recordDefeat()
@@ -3753,6 +3800,37 @@ function breathe(dt){
 const matAir=new T.MeshBasicMaterial({color:0x50ffcf})
 
 
+function stopPatrol(){
+ if(type!=='stealth')return
+ howlTrack?.stop()
+ if(objects?.[0]){objects[0].howl=0;objects[0].stopping=false}
+ $('meter').classList.remove('howl')
+}
+function watchWolf(dx,dz,a){
+ const wolf=objects[0]
+ if(s>=end){
+   stopPatrol()
+   wolf.visible=false
+   return
+ }
+ wolf.visible=true
+ const cue=patrolCycle(t,L+1,active()&&hasSecret(1),active()&&stars[9])
+ wolf.position.set(x*.52+cue.side*2.55,0,-s-4)
+ wolf.howl=cue.lift
+ wolf.stride=.81*cue.stride
+ if(!howlTrack&&ac?.decodeAudioData&&typeof fetch==='function'){
+   howlTrack=guardAudio(ac,buses.fx,()=>fetch('assets/wolf-denali.mp3'))
+ }
+ howlTrack?.sync(cue,pace())
+ if(cue.warning&&!wolf.warned)note(431,560,.11,.35)
+ wolf.warned=cue.warning
+ mood=cue.howling?'늑대 하울링 · 멈추세요!':cue.warning?'서리의 경고 · 곧 멈추세요':'이동 가능'
+ if(wolf.stopping!==cue.howling){
+   wolf.stopping=cue.howling
+   $('meter').classList.toggle('howl',cue.howling)
+ }
+ if(cue.detects&&(dx||dz)&&a>=0&&a<7)fail('늑대에게 발각되었습니다.','hit')
+}
 function course(dt,dx,dz){
  if(type==='rope')vines(dt)
  if(type==='croc')crocs(dt,dx)
@@ -3773,14 +3851,9 @@ function course(dt,dx,dz){
  }}
  }
  if(type==='run'||type==='stealth'){
- hint=type==='run'?(touch?'W 유지　·　질주 한 번　·　Space 도약':'Shift + W　질주　·　A / D　방향　·　Space　틈 건너뛰기'):'울음이 들리면 멈추세요　·　W 이동　·　Space 점프'
- let a=floorIdx(s),stealth=type==='stealth',per=L===20?3.8:4.6,cyc=t%per,loud=cyc>per-1.42
- if(stealth){let p=objects[0];p.position.x=3.5*sin(t*1.37);p.position.z=-s-4
- if(cyc<per-1.41&&cyc>=per-1.41-dt)note(330,660,.22,1)
- const warning=active()&&stars[9]&&cyc>per-2.25&&!loud
- if(warning&&cyc-dt<=per-2.25)note(431,560,.11,.35)
- mood=loud?'멈추세요!':warning?'서리의 경고 · 곧 멈추세요':'이동 가능'
- if(loud&&cyc>per-(active()&&hasSecret(1)?.74:1.03)&&(dx||dz)&&a>=0&&a<7)fail('늑대에게 발각되었습니다.','hit')}
+ hint=type==='run'?(touch?'W 유지　·　질주 한 번　·　Space 도약':'Shift + W　질주　·　A / D　방향　·　Space　틈 건너뛰기'):'늑대가 고개를 들고 울면 멈추세요　·　Space 점프'
+ const a=floorIdx(s)
+ if(type==='stealth')watchWolf(dx,dz,a)
  else if(s>4||timer){timer+=dt;if(L===26){let f=min(end-1,timer*5.53-1.1);fire.position.z=-f;fire.scale.y=min(1,.25+timer*1.7);if(t%1<dt)noise(1100,.29,1.5);if(s<end&&s<f+.8){fail('불길에 따라잡혔습니다.','hit');return}}plats.forEach((p,i)=>{
    const after=timer-1.3-i*(L===26?.43:.47)
    p.position.y=-max(0,after)*6
@@ -4186,7 +4259,7 @@ function render(dt){
  for(const animal of fauna){
    const free=animal===captive&&mode==='rescue'
    if(animal===aid?.animal){animal.pose(aid.elapsed,.74);continue}
-   animal.pose(t+animal.position.x*.23,free?clamp((st-.54)*3,0,1):type==='stealth'&&animal!==captive?.81:0)
+   animal.pose(t+animal.position.x*.23,free?clamp((st-.54)*3,0,1):animal.stride??0)
  }
  if(aid)catchPose()
  // Aim the elephant's flexible trunk at the moving hand. The third tap waits.
