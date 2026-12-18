@@ -51,7 +51,7 @@ def build():
         return source
 
     game = read("game.js")
-    for path in ("assets/amazon.mp3", "assets/opening.mp3"):
+    for path in ("assets/amazon.mp3", "assets/opening.mp3", "assets/wolf-denali.mp3"):
         game = game.replace(path, asset(path, "audio/mpeg"))
     game = "globalThis.JungleAtlas=" + json.dumps(textures) + ";\n" + bundle(game)
     entry = f' src="game.js?v={version}">'

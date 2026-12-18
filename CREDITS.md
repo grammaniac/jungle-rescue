@@ -27,6 +27,10 @@ motion.js는 BVH의 관절 위치에서 팔과 다리, 척추 각도를 계산�
 
 [Félix Blume, Toucans singing in the Amazonian rainforest, Brazil](https://commons.wikimedia.org/wiki/File:404114_felix-blume_toucans-singing-in-the-amazonian-rainforest-brazil.ogg) · [CC0](https://creativecommons.org/publicdomain/zero/1.0/). 타우아리 인근에서 녹음한 원본 중 77초부터 60초를 발췌하고, 저역 필터와 페이드 효과를 적용해 스테레오 MP3로 변환했습니다.
 
+## 늑대 하울링
+
+[미국 국립공원관리청(NPS), Wolf](https://www.nps.gov/subjects/sound/sounds-wolf.htm) · 알래스카 데날리 국립공원 및 보호구역에서 녹음한 [퍼블릭 도메인 자료](https://www.nps.gov/subjects/sound/gallery.htm)입니다. [원본](https://www.nps.gov/nps-audiovideo/legacy/mp3/nri/avElement/nri-WolfDENA.mp3)의 0.21~4.41초 구간을 발췌했습니다. 저음역 잡음을 줄이고 음높이를 유지하며 1.4초로 단축한 뒤 양끝에 페이드를 적용했습니다.
+
 ## 라이브러리와 글꼴
 
 Three.js와 Black Han Sans의 라이선스는 THREE-LICENSE.txt와 OFL.txt에 각각 포함했습니다.

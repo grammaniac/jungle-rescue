@@ -7,6 +7,7 @@ const version=fs.readFileSync('index.html','utf8').match(/game\.js\?v=([\d.]+)/)
 const html=fs.readFileSync('dist/Jungle-V'+version+'.html','utf8')
 const script=html.split('<script type=module>')[1].split('</script>')[0]
 assert(script.startsWith('globalThis.JungleAtlas='))
+assert(script.includes(fs.readFileSync('assets/wolf-denali.mp3').toString('base64')))
 assert(!html.includes('src="game.js'))
 assert(!script.includes("from './"))
 const nodes={},noop=()=>{},el=()=>({style:{},classList:{add:noop,toggle:noop,remove:noop},append:noop,setAttribute:noop,focus:noop,getContext:noop})

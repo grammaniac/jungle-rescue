@@ -78,6 +78,7 @@ kbd{display:inline-block;background:#fff2cf19;border:1px solid #fff2cf66;padding
 #toast.gift{bottom:82%}
 #toast{bottom:72%;background:#0a251fd9;color:var(--gold)}
 #meter:empty{display:none}
+#meter.howl{background:#7d2317ed;color:#fff6e2;box-shadow:0 0 0 2px #ffca80,0 3px 14px #210b09a6;font-weight:800}
 #meter{position:absolute;bottom:17%;left:50%;transform:translateX(-50%);width:max-content;max-width:94%;background:#021810c9;padding:5px 16px;border-radius:7px;text-align:center;color:var(--gold);font-weight:900}
 @media(max-aspect-ratio:1/1){#home{font-size:min(2.1vw,1.33vh);top:57%;left:8%}#menu{background-position:85% center;background-image:linear-gradient(90deg,#00150fa6,transparent),url(cover.webp)}#tools{top:16px;gap:6px}.round{width:37px;height:37px;font-size:14px}#level{top:16px}#level small{font-size:12px}#level b{font-size:11px}#prompt{max-width:92%;width:max-content;min-width:0}#level strong{font-size:17px}}
 @media(max-height:520px){.round{width:34px;height:34px;font-size:14px}#level strong{font-size:17px}#level small{font-size:12px}#bars{margin:5px 0}#prompt{bottom:4%;max-width:45vw;padding:8px}#meter{bottom:31%;font-size:14px}#tips,#opts{bottom:2%}}
@@ -368,7 +369,7 @@ body.calm #prompt.now{animation:none}
 <canvas id="view" tabindex="0" aria-label="게임 화면"></canvas>
 <div id="menu" class="full">
 <canvas id="motes"></canvas>
-<span id="release">V 16.0</span><div id="home">
+<span id="release">V 16.1</span><div id="home">
 <div class="brand">
 <div class="english"><i></i>HEART OF THE JUNGLE<i></i></div>
 <h1 class="logo">밀림의<span>심장</span></h1>
@@ -456,5 +457,5 @@ body.calm #prompt.now{animation:none}
 <div id="tools"><button class="round" id="sound"></button><button class="round" id="full"></button><button class="round" id="pause" hidden></button></div>
 <div id="loading" class="full" role="status" hidden>밀림을 준비하는 중…</div>
 <div id="modal" class="full" hidden><div class="panel" id="panel"></div></div>
-<script type=module src="game.js?v=16.0"></script>
+<script type=module src="game.js?v=16.1"></script>
 </body></html>
