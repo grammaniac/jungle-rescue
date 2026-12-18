@@ -168,3 +168,66 @@ for(const [level,variant] of [[13,0],[27,0],[27,1]]){
   assert.equal(log.hits.length,0)
   assert.equal(log.done,1)
 }
+
+// Drive the jump key only from displayed prompts. Movement still has to
+// steer past every pillar. Simulate 120Hz physics and 30/60Hz screen updates.
+function bySignal(level,hz,lag,variant=1,difficulty='adventure'){
+ const index=routes[level-1].findIndex(leg=>leg.variant===variant&&leg.kind==='pursuit')
+ const {p,log,state,advance}=crossing(variant,difficulty,73+(level-1)*113+index*17,{level})
+ let waiting=-1,pressed=0,preparations=0,prior=''
+ for(let n=0;n<120*55&&!log.done&&!log.hits.length;n++){
+   if(!(n%(120/hz))){
+     const cue=p.hint||''
+     if(cue.includes('준비')&&!prior.includes('준비'))preparations++
+     if(cue.includes('지금')&&waiting===-1)waiting=n+Math.round(lag*120/1000)
+     prior=cue
+   }
+   const input=pursuitInput(state,p,{variant})
+   if(input.dx){input.dx*=Math.SQRT1_2;input.dz*=Math.SQRT1_2}
+   input.jump=waiting===n
+   if(input.jump){pressed++;waiting=-1}
+   advance(input)
+ }
+ return {done:log.done,hits:log.hits,pressed,preparations}
+}
+
+for(const hz of [30,60])for(const lag of [0,300,400]){
+  const result=bySignal(14,hz,lag)
+  assert.equal(result.done,1,JSON.stringify({hz,lag,result}))
+  assert.equal(result.pressed,6)
+  assert.equal(result.preparations,6)
+}
+
+// On a diagonal, jumping immediately on the first gold signal must
+// carry the player across the gap even though forward speed is lower.
+for(const sprint of [true,false]){
+  const {advance,p,log}=crossing(1,'adventure',1,{level:14})
+  let issued=false
+  for(let i=0;i<120*15&&p.s<15.7&&!log.hits.length;i++){
+    const jump=!issued&&p.jumpCue==='now'
+    issued||=jump
+    advance({dz:Math.SQRT1_2,dx:Math.SQRT1_2,sprint,jump})
+  }
+  assert.deepEqual(log.hits,[])
+  assert.ok(issued&&p.s>=15.7)
+}
+
+// Clear the first rock, then miss the next gap without pressing jump.
+{
+  const {p,state,advance,log}=crossing(1,'adventure',1,{level:14})
+  for(let i=0;i<120*20&&!log.hits.length;i++){
+    const u=pursuitInput(state,p,{variant:1})
+    if(p.s>35)u.jump=false
+    advance(u)
+  }
+  assert.match(log.hits[0]?.reason,/틈/)
+  assert.ok(Math.abs(state.checkpoint-33.31)<1e-6)
+  assert.equal(p.s,state.checkpoint)
+}
+
+// Sprinting close to the cart limits forward travel over the flames.
+for(const hz of [30,60])for(const lag of [0,300]){
+  const result=bySignal(27,hz,lag,0)
+  assert.equal(result.done,1,JSON.stringify({hz,lag,result}))
+  assert.equal(result.pressed,3)
+}

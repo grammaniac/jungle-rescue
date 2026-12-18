@@ -359,11 +359,46 @@ export function pursuit(K){
  const direction=side=>side<0?'A 왼쪽':'D 오른쪽'
  const walk=escort?3.34:escape?3.76:3.98
  const run=escort?4.71:escape?4.47:5.35
- const duration=.858
+ const duration=.858,arcHeight=5.92,clearance=.51,halfWidth=.42,lip=.16
+ // Solve y = arcHeight * u * (1-u) at the top edge of a solid obstacle.
+ // The runner must already be above it at entry and still clear it at exit.
+ const rise=duration*(1-Math.sqrt(1-4*clearance/arcHeight))/2
+ const inputGrace=hard?0:.12
+ const cartPace=easy?2.6:hard?3.44:3.04,cartBoost=7.66,cartGap=4.31
+ function jumpSpeed(forward){
+   if(!chase||done===3)return forward
+   // The cart caps our travel even at a sprint. Account for any remaining
+   // boost and room to catch up before we descend past the fire.
+   const span=duration-rise-.04
+   const distance=cartS-cartGap-p.s+cartPace*span+(cartBoost-cartPace)*min(span,boost)
+   return min(forward,distance/span)
+ }
+ let takeoff=0
+ function jumpHint(distance,forward,width=0){
+   const obstacle=width?'발판 틈':hurdle
+   const climb=width?0:rise
+   const farEdge=width?width-lip:halfWidth
+   const nearEdge=width?0:halfWidth
+   // A small margin at each edge covers simulation steps and frame rounding.
+   const earliest=forward*(duration-climb-.04)-farEdge
+   const latest=nearEdge+forward*(climb+.018)
+   if(forward<=0||earliest-latest<forward*.1){
+     p.hint=obstacle+' · 정면으로 달리세요'
+   }else if(distance>earliest+forward*inputGrace){
+     p.jumpCue='prepare'
+     p.hint=obstacle+' · 점프 준비'
+   }else if(distance>=latest){
+     p.jumpLead=max(0,(distance-earliest)/forward)
+     p.jumpCue='now'
+     p.hint=obstacle+' · 지금 Space!'
+   }else{
+     p.hint=obstacle+' · 발밑 주의'
+   }
+ }
  const point=s=>{checkpoint=max(checkpoint,s)}
  function reset(){
-   Object.assign(p,{x:0,s:checkpoint,y:0,yaw:0,moving:false,air:false,hint:''})
-   started=false;failed=false;courseTime=clock=boost=jumpTime=0
+   Object.assign(p,{x:0,s:checkpoint,y:0,yaw:0,moving:false,air:false,hint:'',jumpCue:'',jumpLead:0,queued:0})
+   started=false;failed=false;courseTime=clock=boost=jumpTime=takeoff=0
    if(family&&hazards[done])hazards[done].cover=false
    cartS=checkpoint+9
    front=checkpoint-7
@@ -374,13 +409,15 @@ export function pursuit(K){
    draw()
  }
  function hit(reason){
+   p.jumpCue=''
+   p.queued=p.jumpLead=0
    failed=true
    K.hurt(reason,reset)
  }
  function chaseStep(dt,input){
    if(started){
      const prev=cartS
-     cartS+=dt*(done===3?7.2:boost>0?7.66:easy?2.6:hard?3.44:3.04)
+     cartS+=dt*(done===3?7.2:boost>0?cartBoost:cartPace)
      // Brake under the tram wire. A timed stop cannot skip a lock.
      if(charged()&&done<3&&cartS>=locks[done])cartS=max(prev,locks[done])
      boost=max(0,boost-dt)
@@ -390,7 +427,7 @@ export function pursuit(K){
      }
    }
    if(done===3){p.hint='수레의 동물을 구했어요!  금빛 기둥까지 달리세요';return}
-   p.s=min(p.s,cartS-4.31)
+   p.s=min(p.s,cartS-cartGap)
    const gap=cartS-p.s
    if(gap>(easy?22:hard?16:18.5)||cartS>length+1)return hit('수레가 너무 멀어졌어요. Shift로 바짝 따라붙으세요.')
    if(forks&&cartS>locks[done]+7.2)return hit('수레가 갈림길을 지났어요. 금빛 선로에서 E로 자물쇠를 푸세요.')
@@ -411,16 +448,13 @@ export function pursuit(K){
    }
    p.hint=ready?'E 자물쇠 풀기':!close?'W + Shift  수레를 쫓으세요':!align?(forks?direction(lanes[done])+' 금빛 선로로 이동':'가운데로 이동해 수레에 붙으세요'):charged()?'번개가 멎으면 E로 자물쇠 풀기':'E를 누른 채 철창을 따라가세요'
  }
- function escapeStep(dt,speed){
+ function escapeStep(dt){
    if(started)front=max(front+(easy?2.39:hard?3.76:3.11)*dt,p.s-(easy?9:hard?4.57:6.13))
    if(front>p.s-.32)return hit('다리가 무너졌어요. Shift로 달리면 시간을 벌 수 있어요.')
    p.hint=front>p.s-3?'Shift  뒤가 무너져요!':'W + Shift  금빛 기둥까지 탈출하세요'
    for(const [a,b] of holes){
-     if(p.s>a+.16&&p.s<b-.16&&!p.air)return hit('틈에 빠졌어요. 금빛 선 직전에 달리면서 Space로 뛰세요.')
+     if(p.s>a+lip&&p.s<b-lip&&!p.air)return hit('틈에 빠졌어요. 금빛 신호에 맞춰 앞으로 달리며 뛰세요.')
      if(p.s>b+1.21&&!p.air)point(b+1.21)
-     if(near(a,0,8)&&!p.air){
-       p.hint=a-p.s<speed*.4?'Space  지금 뛰세요!':'금빛 선 앞에서 Space로 점프'
-     }
    }
  }
  function escortStep(dt,input){
@@ -477,18 +511,31 @@ export function pursuit(K){
    time+=dt
    if(greeting>0)return greet(dt)
    const wave=flood&&started&&abs(courseTime%2.15-1.075)<.17
-   const speed=(input.sprint?run:walk)*(wave&&!p.air?.79:1)
+   // Retain a single early tap only at the start of a gold prompt. Once
+   // takeoff is safe, respond immediately. Never jump on an unprompted timer.
+   if(input.dz<=0)p.queued=0
+   else if(input.jump&&p.jumpLead>dt&&!p.air)p.queued=inputGrace
+   const launch=(input.jump||p.queued>0)&&(!p.queued||p.jumpLead<=dt||p.queued<=dt)
+   p.queued=max(0,(p.queued||0)-dt)
+   p.jumpCue='';p.jumpLead=0
+   // The wave affects ground speed only. Carry forward momentum through
+   // sideways steering in midair, but release it when the player lets go.
+   const forward=input.dz*(input.sprint?run:walk)
+   if(!p.air||input.dz<=.25)takeoff=0
+   const speed=takeoff>0?max(takeoff,forward):forward*(wave&&!p.air?.79:1)
    const oldX=p.x,oldS=p.s
    p.x=clamp(p.x+input.dx*5.07*dt,-3.12,3.12)
-   p.s=clamp(p.s+input.dz*speed*dt,max(1,checkpoint-1.21),finish)
-   if(input.jump&&!p.air){
+   p.s=clamp(p.s+speed*dt,max(1,checkpoint-1.21),finish)
+   if(launch&&!p.air){
+     p.queued=0
+     if(escape||hops.length)takeoff=max(0,forward)
      jumpTime=duration
      note(163,297,.093,.19)
    }
    jumpTime=max(0,jumpTime-dt)
    p.air=jumpTime>0
    const arc=jumpTime/duration
-   p.y=5.92*arc*(1-arc)
+   p.y=arcHeight*arc*(1-arc)
    if(p.s>checkpoint+.16)started=true
    if(started){
      const live=charged()
@@ -500,17 +547,26 @@ export function pursuit(K){
      if(wave&&abs(courseTime%2.15-1.075)>=.17)noise(690,.087,.38)
    }
    if(chase)chaseStep(dt,input)
-   if(escape)escapeStep(dt,speed)
+   if(escape)escapeStep(dt)
    if(escort)escortStep(dt,input)
    if(failed)return
+   let nextTurn=Infinity
    if(!escort)for(const h of hazards){
      if(near(h.s,1.03,9.1)){
        if(near(h.s,1.03,1.02)&&h.side*p.x>-1.135){
          return hit((escape?'쓰러진 기둥':'화물 상자')+'과 부딪쳤어요. '+direction(-h.side)+'으로 피하세요.')
        }
+       nextTurn=h.s
        p.hint=direction(-h.side)+(escape?'으로 기둥 피하기':'으로 화물 피하기')
      }
      if(escape&&p.s>h.s+2.27)point(h.s+2.27)
+   }
+   // A farther pillar must not hide the jump signal for a nearer gap.
+   for(const [a,b] of holes){
+     if(!p.air&&a<nextTurn&&near(a,0,8)){
+       jumpHint(a-p.s,forward,b-a)
+       nextTurn=a
+     }
    }
    for(const barrier of barriers){
      const z=barrier.z
@@ -519,20 +575,23 @@ export function pursuit(K){
        if(abs(p.s-z)>1.68)barrier.safe=false
        else if(!charged())barrier.safe=true
      }
-     if(abs(p.s-z)<.42&&p.y<.51&&(!storm||charged()&&!barrier.safe)){
-       return hit(hurdle+'에 걸렸어요. 금빛 화살표에서 달리며 Space로 뛰세요.')
+     if(abs(p.s-z)<halfWidth&&p.y<clearance&&(!storm||charged()&&!barrier.safe)){
+       return hit(hurdle+'에 걸렸어요. 금빛 신호가 뜨면 점프하세요.')
      }
-     if(near(z,0,6.4)&&!p.air){
-       p.hint=storm&&(!charged()||barrier.safe)?'전선이 내려갔어요!  올라오면 Space로 점프':
-         'Space  '+hurdle+(z-p.s<2.15?' 지금 뛰어넘기':' 뛰어넘기')
+     if(escape&&p.s>z+1.21&&!p.air)point(z+1.21)
+     if(z<nextTurn&&near(z,0,6.4)&&!p.air){
+       if(storm&&(!charged()||barrier.safe))p.hint=barrier.safe?'전선이 내려갔어요 · 통과':'전선이 올라오면 점프 준비'
+       else jumpHint(z-p.s,jumpSpeed(forward))
      }
    }
+   if(p.queued>0)p.hint='도약!'
    const vx=p.x-oldX,vz=p.s-oldS
    p.moving=abs(vx)+abs(vz)>dt*.04
    const yaw=Math.atan2(-vx,vz)
    if(p.moving)p.yaw+=Math.atan2(sin(yaw-p.yaw),cos(yaw-p.yaw))*min(1,dt*13)
    progress()
    p.status=chase?'자물쇠  '+done+' / 3'+(done<3?'  ·  '+Math.ceil(cartS-p.s)+'m':''):escort?'그물  '+done+' / 4':'남은 거리  '+Math.ceil(finish-p.s)+'m'
+   if(escape&&!started&&checkpoint>1)p.status='안전 지점 · '+p.status
    if(wave)p.status+='  ·  급류'
    if(storm)p.status+=charged()?'  ·  ⚡ 감전 위험':'  ·  안전'
    if(escape&&started&&(clock+=dt)>.46){
