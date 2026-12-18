@@ -1,6 +1,6 @@
 # 밀림의 심장 · Heart of the Jungle
 
-[웹에서 게임 시작](https://jungle-heart-rescue.grammaniac875562.chatgpt.site/) · [릴리스와 다운로드](https://github.com/grammaniac/jungle-rescue/releases) · [개발 및 협업 가이드](CONTRIBUTING.md)
+[웹에서 게임 시작](https://jungle-heart-rescue.grammaniac875562.chatgpt.site/) · [릴리스와 다운로드](https://github.com/grammaniac/jungle-rescue/releases) · [개발 및 협업 가이드](CONTRIBUTING.md) · [세계관과 장기 개발 계획](docs/World-Roadmap-KO.md)
 
 **공식 개발 브랜치** [`main`](https://github.com/grammaniac/jungle-rescue/tree/main)　·　[버전별 소스](https://github.com/grammaniac/jungle-rescue/tags)　·　[자동 테스트](https://github.com/grammaniac/jungle-rescue/actions/workflows/game.yml?query=branch%3Amain)
 
