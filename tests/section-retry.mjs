@@ -1,4 +1,4 @@
-// Reproduce a failed escape with the real game, including its retry modal.
+// Exercise campaign retries through the real failure and rehearsal menus.
 import assert from 'node:assert/strict'
 import {runGame} from './support/game-vm.mjs'
 import {pursuitInput} from './support/pursuits.mjs'
@@ -26,6 +26,16 @@ runGame({assert,pursuitInput,document,console,window:{},localStorage:{},matchMed
    const action=find(pattern)
    assert(action,'No button matching '+pattern)
    action[1]()
+ }
+ function loseObstacle(){
+   fail('추락')
+   assert.equal(mode,'death')
+   step(2)
+   assert.equal(mode,'retry')
+ }
+ function loseTrail(){
+   trek.rest=.01;trek.hearts=0;trek.reason='낙석';step(.02)
+   assert.equal(mode,'retry')
  }
  function open14(){
    // Leave the real cage with a time that misses its speed star.
@@ -81,6 +91,8 @@ runGame({assert,pursuitInput,document,console,window:{},localStorage:{},matchMed
  assert.equal(journey.time,0)
  assert.equal(journey.targetTime,targetTime)
  runEscape(true)
+ assert.match($('prompt').textContent,/재도전 후/)
+ assert($('prompt').textContent.includes(journey.time.toFixed(1)+'초'))
  assert.equal(best[13],18.5)
  assert.equal(stars[13],1)
  assert.equal(current,14)
@@ -109,12 +121,23 @@ runGame({assert,pursuitInput,document,console,window:{},localStorage:{},matchMed
  assert(practice&&!drillFull&&drillGate===0&&!trek)
  menu();open14();runEscape();choose(/^14단계 처음부터/)
  assert(!practice&&journey.i===0&&journey.targetTime===undefined&&clock===0)
- // A failed section before the first cage still restarts the entire stage.
- launch(13,1);trek.rest=.01;trek.hearts=0;trek.reason='낙석';step(.02)
+ // Only the first section has no earlier progress to preserve.
+ loseTrail()
  assert.equal(choices[0][0],'다시 도전')
  choose(/^다시 도전/)
  assert.equal(journey.i,0)
- console.log('PASS: drills stay isolated, stage restart and pre-cage policy')
+ nextArea()
+ const climb=trek
+ loseTrail()
+ assert.equal(choices[0][0],'다시 도전 · 14-2부터')
+ choose(/^다시 도전/)
+ assert(!practice&&journey.i===1&&trek!==climb&&trek.hearts===3)
+ assert.equal(trek.p.s,climb.p.s)
+ assert.equal(journey.targetTime,undefined)
+ assert.equal(clock,0)
+ loseTrail();choose(/^14단계 처음부터/)
+ assert.equal(journey.i,0)
+ console.log('PASS: drill isolation, first section, pre-cage retry and full restart')
 
  for(const name of ['explore','survival']){
    menu();selectDifficulty(name);open14()
@@ -128,7 +151,90 @@ runGame({assert,pursuitInput,document,console,window:{},localStorage:{},matchMed
  }
  console.log('PASS: post-cage explore and survival policies unchanged')
 
- menu();selectDifficulty('adventure');startDrill(13,false,-1,3)
+ // Spend a gem on 29-4 and let a friend catch the first fall on 29-5.
+ // Neither charge may return after a practice run and an obstacle retry.
+ menu();selectDifficulty('adventure')
+ stars[0]=3;bonds.enabled=true;wallet.count=2
+ launch(28,3);useHeart();step(1.5)
+ assert.equal(type,'rope')
+ fail('첫 추락');assert(aid);step(1.3)
+ assert.equal(state,'swing')
+ loseObstacle()
+ assert.equal(choices[0][0],'다시 도전 · 29-5부터')
+ const fall=log().at(-1)
+ assert.equal(fall.result,'fail')
+ assert.equal(fall.legs.map(l=>l.leg).join(','),'4,5')
+ assert.equal(fall.legs[0].gems,1)
+ assert.equal(fall.legs[1].friends,1)
+ const profile29=JSON.stringify(snapshot()),log29=store.junglePlaytestV1
+ choose(/^이 구간 연습/)
+ assert(practice&&L===28&&type==='rope')
+ openCage();step(2.2)
+ assert.equal(JSON.stringify(snapshot()),profile29)
+ assert.equal(store.junglePlaytestV1,log29)
+ choose(/^본편 재도전 · 29-5부터/)
+ assert(!practice&&journey.i===4&&type==='rope'&&state==='walk')
+ assert.equal(clock,0)
+ assert.equal(wallet.count,1)
+ assert(wallet.used&32)
+ assert(bonds.spent&32)
+ assert.equal(helper(),undefined)
+ step(.5);openCage()
+ assert.equal(best[28],.5)
+ assert.equal(stars[28],2)
+ assert.equal(current,29)
+ assert.equal(log().at(-1).legs[0].leg,5)
+ assert.equal(log().at(-1).friends,0)
+ assert.equal(log().at(-1).gems,0)
+ console.log('PASS: 29-5 obstacle practice returns without refunding a gem or a rescue')
+
+ // Each gate is preceded by a distinct trail. Simulate 20 seconds spent
+ // clearing each gate so dropping any of them would award a false speed star.
+ launch(29)
+ for(let gate=0;gate<4;gate++){
+   const leg=gate*2+2
+   assert(trek&&journey.i===leg-2)
+   step(.1);nextArea()
+   assert.equal(phase,gate)
+   step(.5);loseObstacle()
+   assert.equal(choices[0][0],'다시 도전 · 30-'+leg+'부터')
+   assert(find(/^30단계 처음부터/))
+   assert.equal(fails[29],gate+1)
+   assert(!complete&&!stars[29]&&!best[29])
+   if(gate===3){
+     const before=store.junglePlaytestV1
+     choose(/^이 구간 연습/)
+     assert(practice&&phase===3&&type==='echo')
+     loseObstacle();choose(/^같은 구간 연습/)
+     pause();choose(/^다시 연습/)
+     openCage();step(2.2)
+     assert.equal(store.junglePlaytestV1,before)
+     assert(!complete&&!stars[29]&&!best[29])
+     choose(/^본편 재도전 · 30-8부터/)
+   }else choose(/^다시 도전/)
+   assert(!practice&&!trek&&journey.i===leg-1&&phase===gate)
+   assert.equal(clock,20*gate)
+   assert.equal(journey.elapsed,clock)
+   assert.equal(journey.time,0)
+   assert.equal(log().at(-1).legs[0].leg,leg)
+   assert(wallet.count===1&&(wallet.used&32)&&(bonds.spent&32))
+   step(.25);clock+=19.75;openCage()
+ }
+ assert(complete&&mode==='rescue')
+ assert.equal(best[29],80)
+ assert.equal(stars[29],1)
+ assert(!(wallet.medals&32)&&!(bonds.badges&32))
+ assert.equal(log().slice(-5).map(a=>a.result).join(','),'fail,fail,fail,fail,clear')
+ assert.equal(log().at(-1).legs.length,1)
+ const finished=journal(localStorage).load()
+ assert(finished.complete&&finished.s[29]===1&&finished.t[29]===80)
+ launch(29,7);loseObstacle();choose(/^30단계 처음부터/)
+ assert(trek&&journey.i===0&&clock===0)
+ assert.equal(stars[29],1)
+ assert.equal(best[29],80)
+ console.log('PASS: four finale retries, practice isolation, cumulative gate time and awards')
+
+ menu();startDrill(13,false,-1,3)
  keys.add('KeyW');keys.add('ShiftLeft')
  for(let i=0;i<600&&trek.p.jumpCue!=='now';i++)step(1/120)
  render(1/60)

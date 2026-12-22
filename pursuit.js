@@ -466,17 +466,21 @@ export function pursuit(K){
    const follow=clamp((gap-1.26)*3.24,-2.76,hard?2.78:easy?3.43:3.05)
    babyS+=follow*dt
    babyMode=abs(follow)/3.25
-   p.hint=gap>3.72?'아기가 따라오고 있어요':h?'빛나는 손잡이로 그물을 내리세요':'아기와 함께 금빛 기둥까지 가세요'
+   const instruction=family?'금빛 손잡이에서 잎으로 아기를 지켜요':'빛나는 손잡이로 그물을 내리세요'
+   p.hint=gap>3.72?'아기가 따라오고 있어요':h?instruction:'아기와 함께 금빛 기둥까지 가세요'
    if(!h)return
    const radius=easy?2.12:hard?1.53:1.87
    const close=hypot(p.x-h.switchX,p.s-h.switchS)<radius
-   if(near(h.s,0,10))p.hint=close?'E  그물 내리기':direction(h.side)+' 손잡이로 이동'
+   if(near(h.s,0,10)){
+     if(family)p.hint=direction(h.side)+' 손잡이로 이동 · 잎으로 아기 보호'
+     else p.hint=close?'E  그물 내리기':direction(h.side)+' 손잡이로 이동'
+   }
    // Safe pockets beside the lever let the player shield the calf, or
    // wait out a discharge. Neither interaction requires holding a key.
    if(family&&close){
      p.s=min(p.s,h.switchS+.21)
      if(input.hold||input.act)h.cover=true
-     p.hint=h.cover?'아기가 잎 아래로 들어오고 있어요':'E  아기 지키기'
+     p.hint=h.cover?'아기가 잎 아래로 올 때까지 기다려요':'E  잎으로 아기 지키기'
      if(!h.cover||gap>1.51||abs(babyX-h.switchX)>.49)return
    }else if(family)h.cover=false
    if(storm&&close&&charged()){
@@ -489,7 +493,7 @@ export function pursuit(K){
      point(h.switchS)
      ping();noise(850,.16,.32)
      msg((family?'아기가 안전해요  ':'그물이 내려갔어요  ')+done+' / '+hazards.length,1.18)
-   }else if(p.s>=h.s-.43)return hit('그물이 길을 막아요. 빛나는 손잡이 옆에서 E를 누르세요.')
+   }else if(p.s>=h.s-.43)return hit(family?'금빛 손잡이에서 잎을 펼쳐 아기를 지켜 주세요.':'그물이 길을 막아요. 빛나는 손잡이 옆에서 E를 누르세요.')
  }
  function complete(){
    finished=true
@@ -590,7 +594,7 @@ export function pursuit(K){
    const yaw=Math.atan2(-vx,vz)
    if(p.moving)p.yaw+=Math.atan2(sin(yaw-p.yaw),cos(yaw-p.yaw))*min(1,dt*13)
    progress()
-   p.status=chase?'자물쇠  '+done+' / 3'+(done<3?'  ·  '+Math.ceil(cartS-p.s)+'m':''):escort?'그물  '+done+' / 4':'남은 거리  '+Math.ceil(finish-p.s)+'m'
+   p.status=chase?'자물쇠  '+done+' / 3'+(done<3?'  ·  '+Math.ceil(cartS-p.s)+'m':''):escort?(family?'아기 보호  ':'그물  ')+done+' / '+hazards.length:'남은 거리  '+Math.ceil(finish-p.s)+'m'
    if(escape&&!started&&checkpoint>1)p.status='안전 지점 · '+p.status
    if(wave)p.status+='  ·  급류'
    if(storm)p.status+=charged()?'  ·  ⚡ 감전 위험':'  ·  안전'

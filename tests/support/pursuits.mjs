@@ -6,6 +6,6 @@ export function pursuitInput(state,p,leg){
  const dx=Math.abs(p.x-target)>.118?Math.sign(target-p.x):0
  const jump=!p.air&&(state.holes.some(([start])=>start>p.s&&start-p.s<1.46)||
    state.hops.some(z=>z>p.s&&z-p.s<1.53))
- const act=/E +(?:자물쇠 풀기|그물 내리기|아기 지키기)/.test(p.hint)
+ const act=/E +(?:자물쇠 풀기|그물 내리기|잎으로 아기 지키기)/.test(p.hint)
  return {dx,dz:1,jump,act,hold:true,sprint:true}
 }
