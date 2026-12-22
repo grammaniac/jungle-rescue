@@ -1,28 +1,28 @@
-import {guardAudio,patrolCycle} from './patrol.js?v=16.2'
-import {encounterStep,carePose} from './encounter.js?v=16.2'
-import {analogStick,walkStep,hopPosition,crosswind,cliffLaunch} from './movement.js?v=16.2'
-import {retryPlan,stageRewards} from './progress.js?v=16.2'
-import {playPulse,impactSound,animalCall} from './sound.js?v=16.2'
-import {viewportFov,obstacleView} from './camera.js?v=16.2'
-import {routes,skills,expedition} from './expedition.js?v=16.2'
-import {createChorus,knocks,knock} from './chorus.js?v=16.2'
-import {survey} from './survey.js?v=16.2'
-import {ascent} from './ascent.js?v=16.2'
-import {pursuit} from './pursuit.js?v=16.2'
-import {epilogue} from './epilogue.js?v=16.2'
-import {fieldJournal} from './journal.js?v=16.2'
-import {makeHead} from './portrait.js?v=16.2'
-import {createExplorer,posePortrait} from './explorer.js?v=16.2'
-import * as Heart from './heart.js?v=16.2'
-import {createOpening} from './opening.js?v=16.2'
-import {orangutan,contactCloud} from './canopy.js?v=16.2'
-import {swimPath,mouth,buoy} from './wild.js?v=16.2'
-import {actions,names,validKey,readProfile,journal,controllerState} from './camp.js?v=16.2'
-import {makeVine} from './vine.js?v=16.2'
-import {sampleMotion} from './motion.js?v=16.2'
-import * as T from './three.js?v=16.2'
-import {createForest} from './forest.js?v=16.2'
-import {story,fieldNotes} from './story.js?v=16.2'
+import {guardAudio,patrolCycle} from './patrol.js?v=16.3'
+import {encounterStep,carePose} from './encounter.js?v=16.3'
+import {analogStick,walkStep,hopPosition,crosswind,cliffLaunch} from './movement.js?v=16.3'
+import {retryPlan,stageRewards} from './progress.js?v=16.3'
+import {playPulse,impactSound,animalCall} from './sound.js?v=16.3'
+import {viewportFov,obstacleView} from './camera.js?v=16.3'
+import {routes,skills,expedition} from './expedition.js?v=16.3'
+import {createChorus,knocks,knock} from './chorus.js?v=16.3'
+import {survey} from './survey.js?v=16.3'
+import {ascent} from './ascent.js?v=16.3'
+import {pursuit} from './pursuit.js?v=16.3'
+import {epilogue} from './epilogue.js?v=16.3'
+import {fieldJournal} from './journal.js?v=16.3'
+import {makeHead} from './portrait.js?v=16.3'
+import {createExplorer,posePortrait} from './explorer.js?v=16.3'
+import * as Heart from './heart.js?v=16.3'
+import {createOpening} from './opening.js?v=16.3'
+import {orangutan,contactCloud} from './canopy.js?v=16.3'
+import {swimPath,mouth,buoy} from './wild.js?v=16.3'
+import {actions,names,validKey,readProfile,journal,controllerState} from './camp.js?v=16.3'
+import {makeVine} from './vine.js?v=16.3'
+import {sampleMotion} from './motion.js?v=16.3'
+import * as T from './three.js?v=16.3'
+import {createForest} from './forest.js?v=16.3'
+import {story,fieldNotes} from './story.js?v=16.3'
 const $=id=>document.getElementById(id), {sin,cos,PI,sqrt,abs,min,max,random}=Math
 const clamp=(x,l,h)=>max(l,min(x,h)),num=n=>String(n).padStart(2,'0')
 const icons={
@@ -342,7 +342,7 @@ function heartCourse(dt){
 
 const difficulties={
  explore:['탐험','실패하면 가까운 지점부터 다시 도전합니다. 숨을 더 오래 참고 천천히 움직입니다.'],
- adventure:['모험','단계 처음부터 재도전합니다. 우리를 연 뒤에는 실패한 구간부터도 다시 도전할 수 있습니다.'],
+ adventure:['모험','실패한 구간부터 다시 도전합니다. 단계 처음부터 다시 시작할 수도 있습니다.'],
  survival:['생존','실패하면 챕터 첫 단계로 돌아갑니다. 속도가 빨라지고 보석과 자동 구조가 잠깁니다.']
 }
 let difficulty='adventure'
@@ -614,7 +614,7 @@ $('equip').onclick=()=>{
 
 function menu(){
  recordEvent('exit','메인 화면');journey=trek=null;afterIntro=-1
- practice=false
+ practice=false;drillRetry=null
  mode='menu';$('menu').hidden=false;$('modal').hidden=true;$('hud').hidden=$('pause').hidden=true
  button('play','play',complete&&current===29?'최종 미션 다시 하기':current?'이어하기 · STAGE '+num(current+1):'게임 시작',()=>prepareStage(()=>campaign(current)))
 }
@@ -1250,7 +1250,7 @@ function bindKey(e){
  bindings[pending]=k;pending=-1;saveOpts();options()
 }
 function keyLabel(code){return code.replace(/^Key|^Digit/,'').replace('ShiftLeft','Shift')}
-let drillFull=false,drillGate=-1,drillArea=-1
+let drillFull=false,drillGate=-1,drillArea=-1,drillRetry=null
 const gates=['덩굴','악어 수로','절벽','Julia의 신호']
 function practiceList(chapter=0){
  const first=chapter*5
@@ -1273,25 +1273,25 @@ function practiceChoice(n){
 function startDrill(n,full,gate=-1,area=-1,retry=null){
  drillArea=area
  practice=true;drillFull=full;drillGate=gate
+ // Single obstacle drills have no journey. Keep the campaign return point
+ // with the drill selection so it survives repeats, never a new selection.
+ drillRetry=retry
  clock=0
- if(full||area>=0){
-   launch(n,max(0,area))
-   // A return to the campaign belongs only to this rehearsal and its repeats.
-   if(retry)journey.drillRetry=retry
- }else start(n,max(0,gate))
+ if(full||area>=0)launch(n,max(0,area))
+ else start(n,max(0,gate))
 }
 function practiceFailedSection(retry=null){
  if(trek)startDrill(L,false,-1,journey.i,retry)
- else startDrill(L,false,L===29?phase:-1)
+ else startDrill(L,false,L===29?phase:-1,-1,retry)
 }
-function repeatDrill(){startDrill(L,drillFull,drillGate,drillArea,journey?.drillRetry)}
+function repeatDrill(){startDrill(L,drillFull,drillGate,drillArea,drillRetry)}
 function drillResult(cleared){
  mode='retry'
  const detail=drillArea>=0?routes[L][drillArea].name+' 통과':drillGate<0?levels[L][1]+' 구출':gates[drillGate]+' 통과'
- const point=journey?.drillRetry
+ const point=drillRetry
  const actions=[[drillFull?'단계 처음부터 연습':'같은 구간 연습',()=>prepareStage(repeatDrill)]]
  if(!cleared&&drillFull)actions.unshift(['이 구간 연습',()=>prepareStage(()=>practiceFailedSection())])
- if(point)actions.push(['본편 재도전 · '+sectionNumber(point)+'부터',()=>prepareStage(()=>retryAfterCage(point))])
+ if(point)actions.push(['본편 재도전 · '+sectionNumber(point)+'부터',()=>prepareStage(()=>retrySection(point))])
  modal('FIELD TRAINING',cleared?'연습 성공':'다시 해 보세요','<p>'+ (cleared?detail+'　·　'+(journey?.time??clock).toFixed(1)+'초':resetMsg)+'</p>',[...actions,
    ['연습 단계 선택',()=>practiceList(Math.floor(L/5))],['메인 화면',menu]],menu)
 }
@@ -2380,7 +2380,7 @@ function touchLayout(kind=type){
  const jump=!climb&&(['cliff','log','run','trek','stealth','croc','bounce','echo','weight'].includes(course)||fight||item==='jump')
  const verb=finish?(L===29&&phase<3?'통과':'구조'):climb?'오르기':
    item==='mine'?'발굴':item==='chest'?'노크':item&&item!=='jump'?'조사':
-   course==='trek'?'사용':course==='swim'?'숨쉬기':course==='rope'?'잡기':
+   course==='trek'?(L===16&&trek?.leg.kind==='pursuit'?'보호':'사용'):course==='swim'?'숨쉬기':course==='rope'?'잡기':
    course==='raft'&&!sub?'타기':course==='weight'||course==='echo'?'선택':
    /\bE\b/.test(hint)?'살피기':''
  const space=course==='echo'?'재생':course==='weight'?'초기화':course==='fight'?'회피':'점프'
@@ -3023,12 +3023,7 @@ function dying(dt){
  if(state==='wet'){y-=dt*2.6;if(s<=4)s=min(4.78,s+4*dt)}
  if(st<=1.85)return
  if(practice){drillResult(false);return}
- mode='retry'
- const where=fallback?fallback.label:difficulty==='survival'?'챕터 첫 단계 · '+num(retryStage+1)+'단계':num(retryStage+1)+'단계 처음'
- const gift=friendGift?'<br>◆ 숲의 친구가 정글의 심장을 선물했습니다. 다음 도전에서 사용할 수 있어요.':''
- modal('CHAPTER   '+num(chapter()+1)+'　/　'+modeLabel(),'구조 실패','<p>'+resetMsg+gift+'<br>다시 시작할 위치　·　'+where+'</p>',[
-   ['다시 도전',()=>prepareStage(()=>fallback?resumeObstacle(fallback):launch(retryStage))],
-   ['이 장애물 연습',()=>prepareStage(()=>startDrill(L,false,L===29?phase:-1))],['메인 화면',menu]])
+ showDefeat(retryStage,fallback)
 }
 // Only the immediate retry uses a checkpoint. Persisted profiles always resume
 // at a stage boundary. Store indices, never references into a disposed scene.
@@ -3057,7 +3052,7 @@ function obstacleCheckpoint(){
  return point
 }
 function resumeObstacle(point){
- if(journey){journey.time=0;recordEvent('start')}
+ if(journey)restartAttempt()
  start(point.level,point.gate,!!journey)
  if(mode!=='play')return
  // Keep time spent making progress, so a shortcut cannot set a speed record.
@@ -3144,7 +3139,8 @@ function win(){
  current=max(current,min(L+1,29));unlocked=max(unlocked,Math.floor(current/5))
  if(L===29)complete=true
  save()
- $('prompt').classList.remove('now');$('jumpNow').hidden=true;$('prompt').textContent=levels[L][1]+' 구출 성공!　'+rate(n)+'　'+(journey?.time??clock).toFixed(1)+'초'
+ const duration=(journey?.retried?'재도전 후 ':'')+(journey?.time??clock).toFixed(1)+'초'
+ $('prompt').classList.remove('now');$('jumpNow').hidden=true;$('prompt').textContent=levels[L][1]+' 구출 성공!　'+rate(n)+'　'+duration
  if(L===29&&journey&&cinema){beginChorus();return}
  mode='rescue';change('rescue');chord();if(L<29)voice(L)
 }
@@ -4399,38 +4395,55 @@ function nextArea(){
  loadArea()
 }
 function sectionNumber({n,i}){return num(n+1)+'-'+(i+1)}
-function retryAfterCage({n,i,elapsed,targetTime}){
- // Reset the journal attempt, but keep the completed obstacle's clock and par.
- // A fresh scene also discards any hearts or free help used in practice.
- practice=false
- journey={n,legs:routes[n],i,time:0,elapsed,targetTime}
+// Keep only the time from completed obstacles. The failed section and any
+// practice runs must not change the earlier gates' contribution to a record.
+function retrySection({n,i,elapsed,targetTime}){
+ practice=false;drillRetry=null
+ journey={n,legs:routes[n],i,elapsed,targetTime}
  clock=elapsed
- recordEvent('start')
+ restartAttempt()
  loadArea()
+}
+function restartAttempt(){
+ journey.time=0
+ journey.retried=true
+ recordEvent('start')
 }
 function trekDefeat(){
  resetMsg=trek.reason
  if(practice)return drillResult(false)
  recordEvent('fail',resetMsg)
- const retry=recordDefeat(),nearby=difficulty==='explore'
- const {n,i,elapsed,targetTime}=journey
- // Only opening a real cage sets targetTime. A finale gate never earns a retry.
- const point=difficulty==='adventure'&&targetTime!==undefined?{n,i,elapsed,targetTime}:null
- const gift=friendGift?'<br>◆ 친구가 정글의 심장을 선물했어요.':''
- const where=point?sectionNumber(point)+' '+trek.leg.name+' 처음부터 다시 도전할 수 있어요.':
-   nearby?trek.leg.name+'에서 이어갑니다.':num(retry+1)+'단계부터 다시 도전합니다.'
+ showDefeat(recordDefeat())
+}
+function showDefeat(retry,checkpoint=null){
  const actions=[]
- if(point){
-   actions.push(['다시 도전 · '+sectionNumber(point)+'부터',()=>prepareStage(()=>retryAfterCage(point))],
-     [num(n+1)+'단계 처음부터',()=>prepareStage(()=>launch(n))])
- }else{
+ const gift=friendGift?'<br>◆ 친구가 정글의 심장을 선물했어요.':''
+ let where,point=null
+ if(difficulty==='adventure'&&journey){
+   const {n,i,elapsed,targetTime}=journey
+   point={n,i,elapsed,targetTime}
+   const name=trek?trek.leg.name:n===29?(phase+1)+'관문 · '+gates[phase]:obstacleName(n)
+   where=sectionNumber(point)+'　'+name
+   // On the first section both choices would lead to the same start.
+   const label=i?'다시 도전 · '+sectionNumber(point)+'부터':'다시 도전'
+   actions.push([label,()=>prepareStage(()=>retrySection(point))])
+   if(i)actions.push([num(n+1)+'단계 처음부터',()=>prepareStage(()=>launch(n))])
+ }else if(checkpoint){
+   where=checkpoint.label
+   actions.push(['다시 도전',()=>prepareStage(()=>resumeObstacle(checkpoint))])
+ }else if(trek&&difficulty==='explore'){
+   where=trek.leg.name+' · 안전 지점'
    actions.push(['다시 도전',()=>prepareStage(()=>{
-     if(!nearby)return launch(retry)
-     journey.time=0;recordEvent('start');trek.hearts=5;trek.shield=1.5;trek.restore?.();dismiss();mode='play';clearPlayInput();focusGame()
+     restartAttempt()
+     trek.hearts=5;trek.shield=1.5;trek.restore?.()
+     dismiss();mode='play';clearPlayInput();focusGame()
    })])
+ }else{
+   where=(difficulty==='survival'?'챕터 첫 단계 · ':'')+num(retry+1)+'단계 처음'
+   actions.push(['다시 도전',()=>prepareStage(()=>launch(retry))])
  }
  mode='retry'
- modal('STAGE '+num(n+1)+'　/　'+modeLabel(),'구조 실패','<p>'+resetMsg+gift+'<br>'+where+'</p>',[
+ modal('STAGE '+num(L+1)+'　/　'+modeLabel(),'구조 실패','<p>'+resetMsg+gift+'<br>다시 시작할 위치　·　'+where+'</p>',[
    ...actions,['이 구간 연습',()=>prepareStage(()=>practiceFailedSection(point))],['메인 화면',menu]])
 }
 function enterTrek(leg){
@@ -4558,20 +4571,24 @@ function renderTrek(dt){
 }
 
 
+function obstacleName(n){
+ const obstacles={log:'통나무 넘기',rope:'덩굴 건너기',weight:'저울 맞추기',cliff:'절벽 도약',run:'질주',
+   swim:'잠수',croc:'악어 건너기',stealth:'잠입',echo:'메아리 따라 하기',bounce:'가지 도약',raft:'뗏목 조종',
+   fight:n===15?'어미의 올가미 풀기':n===17?'마취침 뽑기':'밀렵꾼과 대결'}
+ return obstacles[levels[n][2]]
+}
+
 // Read-only itinerary. Browsing never advances a checkpoint or spends a rescue.
 function routeMap(ch=chapter(),back=mode==='pause'?pause:chapterList,selected,focus){
  const paused=mode==='pause',home=paused?L:current
  const first=ch*5,n=selected??(Math.floor(home/5)===ch?home:first)
  const route=routes[n],here=home===n
- const [name,target,type]=levels[n]
+ const [name,target]=levels[n]
  const gateNames=['덩굴','악어','절벽','메아리']
- const obstacles={log:'통나무 넘기',rope:'덩굴 건너기',weight:'저울 맞추기',cliff:'절벽 도약',run:'질주',
-   swim:'잠수',croc:'악어 건너기',stealth:'잠입',echo:'메아리 따라 하기',bounce:'가지 도약',raft:'뗏목 조종',
-   fight:n===15?'어미의 올가미 풀기':n===17?'마취침 뽑기':'밀렵꾼과 대결'}
  const core=route.indexOf(n===29?phase:0)
  const epilogue=paused&&trek?.leg?.kind==='epilogue'
  const at=!here||epilogue?-1:paused?(journey?.i??Math.max(0,core)):complete?-1:0
- const legName=leg=>typeof leg==='number'?(n===29?gateNames[leg]:obstacles[type]):leg.name
+ const legName=leg=>typeof leg==='number'?(n===29?gateNames[leg]:obstacleName(n)):leg.name
  const position=epilogue&&here?'에필로그':paused&&at>=0?'현재 '+(at+1)+' / '+route.length+'　·　'+legName(route[at]):target+' 구출　·　'+route.length+'구간'
  const call=touch&&!padActive?'호출':say('J')
  const paw='<path d="M5 17c0-2 2-3 3-5 2-3 6-3 8 0 1 2 3 3 3 5s-1 4-4 3l-3-1-3 1c-3 1-4-1-4-3Z"/><ellipse cx="4" cy="10" rx="1.5" ry="2"/><ellipse cx="9" cy="5" rx="1.5" ry="2.4"/><ellipse cx="15" cy="5" rx="1.5" ry="2.4"/><ellipse cx="20" cy="10" rx="1.5" ry="2"/>'

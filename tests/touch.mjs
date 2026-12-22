@@ -124,4 +124,28 @@ function verify(){
   listeners.keyup(keyboard('ShiftLeft'));frames(60)
   assert.equal(run,0)
   console.log('PASS: running jumps, forward release, reverse, cancellation, blur, restart and physical Shift')
+
+  // The leaf shelter uses a single tap on the same action button as nets.
+  touch=true
+  startDrill(16,false,-1,3)
+  assert.equal(buttons.KeyE.textContent,'보호')
+  assert.match($('trailStatus').textContent,/아기 보호 +0 \/ 4/)
+  const first=trek.action.state.hazards[0]
+  const side=first.switchX>0?'KeyD':'KeyA'
+  hold(side,1)
+  until(60,()=>Math.abs(trek.p.x-first.switchX)<.1)
+  release(side,1)
+  hold('KeyW',2)
+  until(60,()=>trek.p.hint.includes('아기 지키기'))
+  render(1/60)
+  assert.match($('prompt').textContent,/\[보호\].*아기 지키기/)
+  tap('KeyE');frames(60)
+  until(60,()=>trek.action.state.done===1)
+  release('KeyW',2)
+  render(1/60)
+  assert.match($('trailStatus').textContent,/아기 보호 +1 \/ 4/)
+  startDrill(4,false,-1,2)
+  assert.equal(buttons.KeyE.textContent,'사용')
+  assert.match($('trailStatus').textContent,/그물 +0 \/ 4/)
+  console.log('PASS: touch protection prompt, single tap, progress and return to other escorts')
 }

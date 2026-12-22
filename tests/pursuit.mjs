@@ -45,7 +45,7 @@ function crossing(variant,difficulty='adventure',seed=1,options={}){
     const dx=Math.abs(p.x-target)>.128?Math.sign(target-p.x):0
     const jump=state.holes.some(([start])=>start>p.s&&start-p.s<1.49)&&!p.air
     const step=normalized&&dx?Math.SQRT1_2:1
-    const act=edgeOnly&&/E +(?:자물쇠 풀기|그물 내리기)/.test(p.hint)
+    const act=edgeOnly&&/E +(?:자물쇠 풀기|그물 내리기|잎으로 아기 지키기)/.test(p.hint)
     advance({dx:dx*step,dz:step,jump,act,hold:!edgeOnly})
   }
   return {p,log,state,advance,paint,steer}
@@ -110,10 +110,11 @@ for(const [i,legs] of routes.entries())for(const [part,leg] of legs.entries()){
   for(const mode of ['explore','adventure','survival'])for(const tap of [false,true]){
     const level=i+1
     const {p,log,state,advance,paint}=crossing(leg.variant,mode,73+i*113+part*17,{level,calm:tap,lightning:!tap})
-    let shielded=false
+    let shielded=false,actions=0
     for(let frame=0;frame<60*60&&!log.done&&!log.hits.length;frame++){
       const input=pursuitInput(state,p,leg)
       if(tap){
+        if(input.act)actions++
         input.hold=false
         if(input.dx){
           input.dx*=Math.SQRT1_2
@@ -121,14 +122,34 @@ for(const [i,legs] of routes.entries())for(const [part,leg] of legs.entries()){
         }
       }
       advance(input,1/60)
-      shielded||=p.hint.includes('아기가 잎')
+      if(leg.variant===2){
+        if(level===17){
+          assert.doesNotMatch(p.hint,/그물/)
+          assert.equal(p.status,'아기 보호  '+state.done+' / 4')
+          shielded||=p.hint.includes('아기가 잎 아래')
+        }else assert.ok(p.status.startsWith('그물  '+state.done+' / 4'))
+      }
       if(frame%317===0)paint()
     }
     const diagnostic=JSON.stringify({level,leg,mode,tap,p,hits:log.hits})
     assert.deepEqual(log.hits,[],diagnostic)
     assert.equal(log.done,1,diagnostic)
     if(level===17)assert.ok(shielded,diagnostic)
+    if(level===17&&tap)assert.equal(actions,4,diagnostic)
   }
+}
+
+// Missing the first lever should teach the same action that the HUD requested.
+for(const level of [17,7]){
+  const {advance,log,p}=crossing(2,'adventure',1,{level})
+  advance({dz:0,hold:false})
+  if(level===17)assert.match(p.hint,/잎으로 아기 보호/)
+  for(let i=0;i<120*10&&!log.hits.length;i++)advance({hold:false})
+  assert.equal(log.hits.length,1)
+  if(level===17){
+    assert.match(log.hits[0].reason,/잎.*아기/)
+    assert.doesNotMatch(log.hits[0].reason,/그물/)
+  }else assert.match(log.hits[0].reason,/그물/)
 }
 
 // Missing a turnout and touching fire have distinct feedback. Recovery
