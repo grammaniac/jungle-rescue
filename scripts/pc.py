@@ -1,7 +1,9 @@
 """Run with Python 3 and Go 1.24+ on the build machine. No external modules."""
+from offline import build
 import os, shutil, subprocess, tempfile, zipfile
 from pathlib import Path
 src=Path(__file__).resolve().parents[1]
+build()
 out=Path.cwd()/'Jungle-Windows-x64.zip'
 with tempfile.TemporaryDirectory() as tmp:
     work=Path(tmp)
@@ -11,6 +13,9 @@ with tempfile.TemporaryDirectory() as tmp:
     for name in ['index.html','cover.webp','title.ttf','THREE-LICENSE.txt','OFL.txt','CREDITS.md']:
         shutil.copy(src/name,web)
     for path in src.glob('*.js'):shutil.copy(path,web)
+    (web/'arcade'/'beat').mkdir(parents=True)
+    for file in ['beat.html', 'zone.html', 'beat/pose.js']:
+        shutil.copy(src/'arcade'/file,web/'arcade'/file)
     index=web/'index.html'
     page=index.read_text(encoding='utf8')
     tag='<script type=module src="game.js?'

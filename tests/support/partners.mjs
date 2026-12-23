@@ -21,6 +21,7 @@ export function partnerInput({q,n,sites},p){
  }
  if(q.switches)return {...go((q.correct-1)*2.8,q.s+3),hold:q.safe}
  if(q.pads)return {...go(q.pads[q.phase].position.x,q.s+1.68),hold:true}
+ if(q.net)return {...go(q.goal.x,q.goal.s),jump:p.jumpCue==='now'}
  if(q.traps){
    const row=q.traps.find(r=>r.z>p.s-.49)
    if(row)return go(row.safe,abs(p.x-row.safe)>.2?p.s:row.z+.67)

@@ -1,3 +1,4 @@
+import {execFileSync} from 'node:child_process'
 import fs from 'node:fs'
 import assert from 'node:assert/strict'
 import {pathToFileURL} from 'node:url'
@@ -51,3 +52,7 @@ try {
   fs.rmSync(entry,{force:true})
   fs.rmdirSync(temp)
 }
+
+// The standalone file must also contain both playable arcade modules.
+// Start clean so the inline modules above cannot supply missing web assets.
+execFileSync(process.execPath,['tests/playground.mjs'],{stdio:'inherit'})

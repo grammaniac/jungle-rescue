@@ -9,10 +9,13 @@
 ```sh
 git clone --branch main https://github.com/grammaniac/jungle-rescue.git
 cd jungle-rescue
+python3 scripts/offline.py
 python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
 브라우저에서 http://127.0.0.1:8000/ 을 엽니다. WebGL 2를 지원하는 브라우저를 사용하세요. 설치할 게임 패키지는 없습니다.
+
+놀이터의 두 HTML 파일은 빌드 결과물입니다. 캐릭터, 장면, 음악 또는 놀이터 코드를 변경하면 `python3 scripts/offline.py`를 다시 실행하세요.
 
 ## 같은 프로젝트를 여러 도구에서 편집하기
 
@@ -44,6 +47,10 @@ GitHub Actions는 Node.js 24와 Python 3에서 [게임 테스트](.github/workfl
 node scripts/release.mjs --check
 node tests/game.mjs
 node tests/expedition.mjs
+node tests/drums.mjs
+node tests/wildfire.mjs
+node arcade/beat/check.mjs
+node --test arcade/zone/*.test.cjs
 python3 scripts/offline.py
 node tests/offline.mjs
 ```
@@ -51,7 +58,7 @@ node tests/offline.mjs
 - `dist/Jungle-V16.0.html`처럼 현재 버전이 포함된 파일이 생성됩니다. 열어서 네트워크가 끊겨도 표지, 오디오와 주요 구간이 작동하는지 점검하세요. 자동 테스트는 실제 기기에서의 조작감까지 보장하지 않습니다.
 - 다음 버전에서는 `scripts/release.mjs`의 버전을 바꾸고 `node scripts/release.mjs`로 시작 화면과 모듈 주소를 함께 갱신합니다.
 - 릴리스를 준비할 때는 GitHub에 올린 커밋의 전체 SHA를 대상으로 `v16.0` 형식의 릴리스 초안을 먼저 만들고, 같은 커밋을 가리키는 태그를 푸시합니다. Actions가 테스트를 통과한 HTML을 같은 태그와 SHA의 초안에 첨부합니다. 태그만 만들면 소스와 테스트 결과만 남습니다. 파일을 확인한 뒤 릴리스를 직접 게시합니다.
-- Sites에는 같은 커밋의 루트 `index.html`, JavaScript 모듈, `assets/`, 표지 3종, `title.ttf`, `CREDITS.md`, `OFL.txt`, `THREE-LICENSE.txt`를 반영합니다. 게시 전후에 원본과 배포 파일, 시작 화면 버전을 대조합니다.
+- Sites에는 같은 커밋의 루트 `index.html`, JavaScript 모듈, `arcade/beat/pose.js`, 빌드된 `arcade/beat.html`과 `arcade/zone.html`, `assets/`, 표지 3종, `title.ttf`, `CREDITS.md`, `OFL.txt`, `THREE-LICENSE.txt`를 반영합니다. 게시 전후에 원본과 배포 파일, 시작 화면 버전을 대조합니다.
 - 브라우저 저장 데이터와 비공개 설정, 개인 토큰은 공개 저장소에 포함하지 않습니다.
 
 ## 버전 이력

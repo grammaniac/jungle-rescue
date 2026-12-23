@@ -34,3 +34,7 @@ motion.js는 BVH의 관절 위치에서 팔과 다리, 척추 각도를 계산�
 ## 라이브러리와 글꼴
 
 Three.js와 Black Han Sans의 라이선스는 THREE-LICENSE.txt와 OFL.txt에 각각 포함했습니다.
+
+## 정글 놀이터
+
+정글 비트와 타일 러시의 음악과 효과음은 Web Audio로 합성합니다. 서리의 하울링은 본편과 같은 데날리 녹음을 사용합니다. 놀이터의 두 display.ttf는 Black Han Sans의 글자 일부를 담은 파일이며 OFL.txt를 적용합니다.

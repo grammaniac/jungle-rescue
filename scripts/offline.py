@@ -6,7 +6,7 @@ from functools import lru_cache
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-IMPORT = re.compile(r"from '\./([\w.-]+\.js)\?v=([\d.]+)'")
+IMPORT = re.compile(r"from '\./([\w./-]+\.js)\?v=([\d.]+)'")
 
 
 def read(path):
@@ -19,6 +19,53 @@ def data_url(data, mime):
 
 def asset(path, mime):
     return data_url((ROOT / path).read_bytes(), mime)
+
+
+
+def build_arcade(module_url, textures):
+    """Make self-contained iframe documents for the web, PC and offline HTML."""
+    game = read('game.js')
+
+    def part(start, stop):
+        i = game.index(start)
+        return game[i:game.index(stop, i+1)]
+
+    common = part('let forest,software=', 'const leafGeom=') + part('function giftLeaf(', '// Three optional')
+    common += part('function groundShadow(', 'function cageBuild(')
+    common += """
+const $=id=>document.getElementById(id),{sin,cos,PI,sqrt,abs,min,max,random}=Math
+const clamp=(x,l,h)=>max(l,min(x,h)),ease=v=>{let x=clamp(v,0,1);return x*x*(3-2*x)}
+let mode='concert',t=0,st=0,fauna=[],fieldTime=0,stars=[],L=0
+window.JUNGLE=/*JUNGLE_CONFIG*/null
+window.leaveGame=()=>parent.postMessage({channel:'jungle17',kind:'leave'},'*')
+window.reportBest=(score,key='beat')=>parent.postMessage({channel:'jungle17',kind:'score',key,score},'*')
+"""
+    result = {}
+    for name, files in [('beat', ['pose', 'music', 'scene', 'play']),
+                        ('zone', ['course', 'panther', 'runner', 'music', 'stage', 'control'])]:
+        folder = 'arcade/' + name + '/'
+        imports = [('* as T', 'three'), ('{makeHead}', 'portrait'), ('{createExplorer}', 'explorer')]
+        rig = common
+        if name == 'beat':
+            imports.append(('{createForest}', 'forest'))
+            rig += part('function explorer(){', 'function human(')
+            rig += part('const sizes=[', '// A short synthesized call')
+            rig += '\nglobalThis.JungleAtlas=' + json.dumps({'jungle-lite.webp': textures['jungle-lite.webp']}) + ';\n'
+            rig += "JungleAtlas['jungle-4k.webp']=JungleAtlas['jungle-lite.webp'];\n"
+            rig += "globalThis.wolfHowl='" + asset('assets/wolf-denali.mp3', 'audio/mpeg') + "';\n"
+        else:
+            rig += part('function explorer(){', '// The rescue partner')
+        code = ''.join("import " + key + " from '" + module_url(module + '.js') + "'\n"
+                       for key, module in imports)
+        code += rig + '\n' + '\n'.join(read(folder + filename + '.js') for filename in files)
+        html = read(folder + 'index.html').replace('DISPLAYFONT', asset(folder + 'display.ttf', 'font/ttf'))
+        if html.count('/*SCRIPT*/') != 1 or '</script' in code.lower():
+            raise ValueError("Invalid arcade template for " + name)
+        page = html.replace('/*SCRIPT*/', code).encode()
+        (ROOT / 'arcade' / (name + '.html')).write_bytes(page)
+        result[name] = base64.b64encode(page).decode('ascii')
+    return result
+
 
 
 def build():
@@ -53,6 +100,8 @@ def build():
     game = read("game.js")
     for path in ("assets/amazon.mp3", "assets/opening.mp3", "assets/wolf-denali.mp3"):
         game = game.replace(path, asset(path, "audio/mpeg"))
+    pages = build_arcade(module_url, textures)
+    game = "globalThis.JungleArcade=" + json.dumps(pages) + ";\n" + game
     game = "globalThis.JungleAtlas=" + json.dumps(textures) + ";\n" + bundle(game)
     entry = f' src="game.js?v={version}">'
     if html.count(entry) != 1 or "</script" in game.lower():

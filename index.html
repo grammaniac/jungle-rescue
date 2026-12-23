@@ -366,12 +366,33 @@ body.calm #prompt.now{animation:none}
 #callPulse i{width:10px;height:10px;border:1px solid #ffedac;border-radius:50%;background:#0e382fc4}
 #callPulse i:first-child,#callPulse:not([data-beat="1"]) i:nth-child(2),#callPulse[data-beat="3"] i{background:#ffedac;box-shadow:0 0 9px #ffa71e}
 #callPulse i:last-child{margin-left:5px}
+#home #playground{color:#ffde8a;background:linear-gradient(110deg,#372510db,#183c2bf2);border-color:#eab85e99}
+#homeExtras{display:flex;width:84%;gap:.75em}
+#homeExtras .action{flex:1;min-width:0;padding:0 .1em;gap:.35em;letter-spacing:0;white-space:nowrap;font-size:1.34em;min-height:3.52em}
+#homeExtras .action svg{flex:none}
+@media(max-width:540px) and (orientation:portrait){#home{width:35em;left:5%;font-size:min(2.32vw,1.33vh)}#homeExtras .action{font-size:1.52em}}
+@media(min-aspect-ratio:8/5){#home{font-size:min(1vw,1.68vh)}}
+#arcade{position:fixed;inset:0;margin:0;border:0;padding:0;width:100%;height:100%;max-width:none;max-height:none;background:#041916;color:var(--milk)}
+#arcade[open]{display:grid;place-items:center}
+#arcade iframe{display:block;border:none;width:100%;height:100%;position:absolute;inset:0}
+#arcade>div{text-align:center;width:min(82vw,350px)}
+#arcade>div>b{color:var(--gold);font-size:24px}
+.arcadeCard{display:flex;text-align:left;align-items:center;width:100%;gap:17px;margin:10px 0;border:1px solid #ffdb8855;border-radius:12px;padding:14px 16px;color:#fff5db;background:radial-gradient(ellipse at 15% 100%,#973b42,transparent 78%),#3b242a}
+.arcadeCard.rush{background:radial-gradient(ellipse at 15% 100%,#156457,transparent 78%),#06292a}
+.arcadeCard:hover,.arcadeCard:focus-visible{border-color:#ffda83;filter:brightness(1.12)}
+.arcadeCard i{display:flex;align-items:center;justify-content:center;flex:none;width:56px;height:56px;background:#15100759;border-radius:50%;color:#ffd569}
+.arcadeCard svg{width:34px;height:34px}
+.arcadeCard.dance svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.arcadeCard b{font-size:20px}.arcadeCard small,.arcadeCard em{display:block;font-size:13px;line-height:1.6;font-style:normal;letter-spacing:-.025em}
+.arcadeCard em{color:#ffe087;font-weight:bold}.arcadeCard.rush em{color:#81ffd4}
+.arcadeCard+.encore{margin-top:20px}
+@media(max-width:390px){.arcadeCard{padding:12px 8px;gap:9px}.arcadeCard i{width:42px;height:42px}.arcadeCard small,.arcadeCard em{font-size:12px}}
 </style></head>
 <body>
 <canvas id="view" tabindex="0" aria-label="게임 화면"></canvas>
 <div id="menu" class="full">
 <canvas id="motes"></canvas>
-<span id="release">V 16.3</span><div id="home">
+<span id="release">V 17.0</span><div id="home">
 <div class="brand">
 <div class="english"><i></i>HEART OF THE JUNGLE<i></i></div>
 <h1 class="logo">밀림의<span>심장</span></h1>
@@ -380,7 +401,7 @@ body.calm #prompt.now{animation:none}
 <div id="duo">TOM <em>&amp;</em> JULIA</div>
 <button id="play" class="action primary" disabled>불러오는 중…</button>
 <button id="chapters" class="action"></button>
-<button id="album" class="action"></button>
+<div id="homeExtras"><button id="album" class="action"></button><button id="playground" class="action"></button></div>
 </div>
 <button id="tips"></button><button id="opts"></button>
 <button id="theme" aria-label="오프닝 음악 세 번의 노크 · 오프닝 듣기">
@@ -459,5 +480,5 @@ body.calm #prompt.now{animation:none}
 <div id="tools"><button class="round" id="sound"></button><button class="round" id="full"></button><button class="round" id="pause" hidden></button></div>
 <div id="loading" class="full" role="status" hidden>밀림을 준비하는 중…</div>
 <div id="modal" class="full" hidden><div class="panel" id="panel"></div></div>
-<script type=module src="game.js?v=16.3"></script>
+<script type=module src="game.js?v=17.0"></script>
 </body></html>
