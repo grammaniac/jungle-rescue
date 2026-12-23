@@ -1,5 +1,7 @@
 # 밀림의 심장 V18 개발·협업 계획서
 
+> **후속 문서** · 개발을 시작할 때는 [V18 업그레이드 실행 계획서](V18-Upgrade-Plan-KO.md) 또는 [8쪽 PDF](V18-Upgrade-Plan-KO.pdf)를 먼저 읽어 주세요. 아래 8·9장의 교대 개발 방식과 작업 지시문은 새 계획서로 대체합니다. Claude가 개발을 전담하고 Codex와 Claude가 차례로 평가합니다.
+
 2026.12.23 · 검토 기준 [V17.0 공식 소스 b16c43c](https://github.com/grammaniac/jungle-rescue/tree/b16c43c9c82e9b2f1536c39091b49e1b742216af) · 설계 제안 · 게임 변경 전
 
 ## 1. 다음 버전의 목표
