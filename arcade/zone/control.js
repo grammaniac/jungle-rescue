@@ -183,7 +183,7 @@ function playGame(room){
    }else if(k==='Enter'||k==='Space'){
      if(document.activeElement?.tagName==='BUTTON')return
      e.preventDefault();start(false)
-   }
+   }else if(k==='Escape')window.leaveGame()
  })
  document.addEventListener('keyup',e=>keys.delete(e.code))
  addEventListener('blur',pause)

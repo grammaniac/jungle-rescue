@@ -656,20 +656,22 @@ function playground(){
  ]
  modal('JUNGLE PLAYGROUND','정글 놀이터','<p>본편에서 구한 친구들이 무대에 합류해요.<br>'+(unlockedShows.length?'챕터 공연 '+unlockedShows.length+' / 6　·　언제든 다시 볼 수 있어요.':'5단계를 마치면 첫 챕터 공연이 열려요.')+'</p>',choices,dismiss)
 }
+let portal=null
 function launchArcade(game,festival=0,back){
  if(mode==='arcade')return
  const previous=mode
  mode='arcade'
  clearPlayInput()
  ac?.suspend?.()?.catch(()=>{})
- openArcade(game,{stars:stars.slice(),complete,festival,replay:previous==='menu',muted:muted||!volume,photo:!!back},()=>{
-   mode=previous
+ const opened=openArcade(game,{stars:stars.slice(),complete,festival,replay:previous==='menu',muted:muted||!volume,photo:!!back},()=>{
+   mode=previous;portal=null
    clearPlayInput()
    if(!document.hidden)ac?.resume?.()?.catch(()=>{})
    if(back)back()
    else if(previous==='menu')playground()
    $('panel').querySelector('button:not(#close)')?.focus({preventScroll:true})
  })
+ if(mode==='arcade')portal=opened
 }
 function chapterList(){
  if(practice)menu()
@@ -2368,9 +2370,19 @@ function pollPad(){
  try{p=Array.from(navigator.getGamepads()).find(p=>p?.connected&&p.mapping==='standard')}catch{return}
  if(!p&&!padDevice)return
  const next=p?controllerState(p):new Set()
- for(const k of padKeys)if(!next.has(k))keys.delete(k)
+ const released=[...padKeys].filter(k=>!next.has(k))
+ for(const k of released)keys.delete(k)
  const pressed=[...next].filter(k=>!padKeys.has(k))
  padKeys=next;padDevice=p
+ // A stage of the playground has its own sound and its own keys. It gets each press
+ // and each release once, and a button held on the way in or out belongs to neither.
+ if(mode==='arcade'){
+   for(const k of released)portal?.pad(k,false)
+   for(const k of pressed)portal?.pad(k,true)
+   if(pressed.length){padActive=true;touch=false}
+   if(!p)padActive=false
+   return
+ }
  if(!p){
    if(padActive&&mode==='play')pause()
    padActive=false;return
@@ -4443,8 +4455,8 @@ function adjustBudget(dt){
  samples=elapsed=0
 }
 function loop(now){
- if(mode==='arcade'){last=now;requestAnimationFrame(loop);return}
  pollPad()
+ if(mode==='arcade'){last=now;requestAnimationFrame(loop);return}
  adjustBudget((now-last)/1000)
  let dt=min(.08,(now-last)/1000);last=now
  syncTheme()
