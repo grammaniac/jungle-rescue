@@ -1,0 +1,8 @@
+Node v22.24.0 · Playwright 1.63.0 · Chromium 159.0.8154.112 · linux · commit d21d5bab6f
+2 of 40 visits failed
+FAIL badge square 390×360: square + actual - expected    {     covered: [], +   faces: 1,
+FAIL badge wideLow 480×360: wideLow: a name does not fit + actual - expected  + [ +   [ +     '비단털원숭이 합류　·　1/29',
+
+The two failures in full (run again one screen at a time):
+badge 390×360: at the handshake the badge covers one of the five measured points (faces: 1, expected 0); inside the screen, no control covered
+badge 480×360: "비단털원숭이 합류 · 1/29" and "어미 코끼리 합류 · 1/29" cover one of the points; all shorter names fit

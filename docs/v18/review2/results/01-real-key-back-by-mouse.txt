@@ -1,0 +1,14 @@
+ready                                    {"mode":"play","x":0,"at":0,"flying":false,"call":0,"jump":0,"hint":"W　앞으로 이동　·　Space　점프","held":"","focus":true,"hidden":false}
+key down for 1.5 s                       {"mode":"play","x":0,"at":0,"flying":false,"call":0,"jump":1,"hint":"W　앞으로 이동　·　Space　점프","held":"Space","focus":true,"hidden":false}
+other window for 3000 ms                 {"mode":"pause","x":0,"at":0,"flying":false,"call":0,"jump":1,"hint":"W　앞으로 이동　·　Space　점프","held":"","focus":false,"hidden":false}
+clicked 계속하기, key still down             {"mode":"play","x":0,"at":0,"flying":false,"call":0,"jump":2,"hint":"W　앞으로 이동　·　Space　점프","held":"Space","focus":true,"hidden":false}
+released and pressed again               {"mode":"play","x":0,"at":0,"flying":false,"call":0,"jump":3,"hint":"W　앞으로 이동　·　Space　점프","held":"","focus":true,"hidden":false}
+   3352 ms  down Space
+      … 22 repeats
+   4879 ms  blur 
+   8011 ms  focus 
+      … 40 repeats
+   9621 ms  up Space
+   9940 ms  down Space
+  10077 ms  up Space
+Chromium 159.0.8154.112 headed on X11, key space, case log, back by mouse, away 3000 ms

@@ -1,0 +1,5 @@
+STARTS BY ITSELF | 1-2 log: fall with Space still down, start again | jumps before the fall 1, after "다시 도전 · 01-2부터" by mouse 1, after one repeat 2 (at 0.00)
+STARTS BY ITSELF | 3-3 scales: E still down through pause and 계속하기 (mouse) | weights after the press 100, after one repeat 000 | E　무게 1 추 올리기　·　Space　모두 내리기
+STARTS BY ITSELF | 1-1 to 1-2: E still down at the gate, next section | jumps at the start of the log 0, after one repeat 1
+Node v22.24.0 · Playwright 1.63.0 · Chromium 159.0.8154.112 · linux · commit 4cf82bd32c
+3 of 3 cases start an action from a repeat alone, with the window in front all the time

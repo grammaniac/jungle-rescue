@@ -1,0 +1,16 @@
+┌─────────┬───────┬───────────┬─────────┬──────────────────────────────────────────────────────────────────────────────────────┐
+│ (index) │ stage │ type      │ key     │ does                                                                                 │
+├─────────┼───────┼───────────┼─────────┼──────────────────────────────────────────────────────────────────────────────────────┤
+│ 0       │ 1     │ 'log'     │ 'Space' │ 'jumps'                                                                              │
+│ 1       │ 1     │ 'log'     │ 'E'     │ 'jumps'                                                                              │
+│ 2       │ 4     │ 'cliff'   │ 'Space' │ 'jumps, state walk→hop'                                                              │
+│ 3       │ 5     │ 'run'     │ 'Space' │ 'jumps'                                                                              │
+│ 4       │ 9     │ 'stealth' │ 'Space' │ 'jumps'                                                                              │
+│ 5       │ 12    │ 'cliff'   │ 'Space' │ 'jumps, state walk→hop'                                                              │
+│ 6       │ 14    │ 'cliff'   │ 'Space' │ 'jumps, state walk→hop, FAILS: 도움닫기가 짧았어요. 뒤로 물러나 4m 이상 질주하세요.' │
+│ 7       │ 21    │ 'stealth' │ 'Space' │ 'jumps'                                                                              │
+│ 8       │ 27    │ 'run'     │ 'Space' │ 'jumps'                                                                              │
+│ 9       │ 28    │ 'cliff'   │ 'Space' │ 'jumps, state walk→hop'                                                              │
+└─────────┴───────┴───────────┴─────────┴──────────────────────────────────────────────────────────────────────────────────────┘
+Node v22.24.0 · Playwright 1.63.0 · Chromium 159.0.8154.112 · linux · commit d21d5bab6f
+10 of 120 (stage, key) pairs start something from repeats alone; 1 of them end in a failure: 14 Space

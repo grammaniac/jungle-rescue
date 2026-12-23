@@ -1,0 +1,12 @@
+main screen                                   {"polls":6,"modal":false,"title":"","focus":"V 17.0\n\nHEART ","arcade":false,"inner":null}
+A on 정글 놀이터                                   {"polls":66,"modal":true,"title":"정글 놀이터","focus":"playground","arcade":false,"inner":null}
+A on 정글 비트: the playground                    {"polls":79,"modal":true,"title":"정글 놀이터","focus":"IFRAME","arcade":true,"inner":{"studio":false,"photoBox":false,"focus":"BODY","done":"무대로"}}
+pad A inside                                  {"polls":79,"modal":true,"title":"정글 놀이터","focus":"IFRAME","arcade":true,"inner":{"studio":false,"photoBox":false,"focus":"BODY","done":"무대로"}}
+pad Down inside                               {"polls":79,"modal":true,"title":"정글 놀이터","focus":"IFRAME","arcade":true,"inner":{"studio":false,"photoBox":false,"focus":"BODY","done":"무대로"}}
+pad B inside                                  {"polls":79,"modal":true,"title":"정글 놀이터","focus":"IFRAME","arcade":true,"inner":{"studio":false,"photoBox":false,"focus":"BODY","done":"무대로"}}
+pad Start inside                              {"polls":79,"modal":true,"title":"정글 놀이터","focus":"IFRAME","arcade":true,"inner":{"studio":false,"photoBox":false,"focus":"BODY","done":"무대로"}}
+keyboard Esc                                  {"polls":90,"modal":true,"title":"정글 놀이터","focus":"정글 비트친구들과 춤추기 ","arcade":false,"inner":null}
+pad B                                         {"polls":105,"modal":false,"title":"정글 놀이터","focus":"V 17.0\n\nHEART ","arcade":false,"inner":null}
+pad B                                         {"polls":117,"modal":false,"title":"정글 놀이터","focus":"V 17.0\n\nHEART ","arcade":false,"inner":null}
+Node v22.24.0 · Playwright 1.63.0 · Chromium 159.0.8154.112 · linux · commit 4cf82bd32c
+DEAD END: inside, four pad buttons in 48 frames changed nothing and the pad was not read once. After Esc on the keyboard the pad is read again: true

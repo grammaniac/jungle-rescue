@@ -1,0 +1,8 @@
+STARTS BY ITSELF | 1-2 log, Space held through the landing (Enter) | before 1, after return 1, one repeat 2, three more 2, released and pressed again 2 | {"hint":"W　앞으로 이동하며 착지","seen":"Space Space Space"}
+STARTS BY ITSELF | 1-2 log, Space held through the landing (mouse) | before 1, after return 1, one repeat 2, three more 2, released and pressed again 2 | {"hint":"W　앞으로 이동하며 착지","seen":"Space Space Space"}
+quiet            | 1-2 log, Space held, same repeats (control: window never left) | before 1, after return 1, one repeat 1, three more 1, released and pressed again 2 | {"hint":"W　앞으로 이동하며 착지","seen":"Space Space"}
+quiet            | 2-1 bridge, J held before the mark (Enter) | before 0, after return 0, one repeat 0, three more 0, released and pressed again 1 | {"hint":"두리와 길 여는 중","seen":"KeyA KeyJ KeyW KeyJ"}
+STARTS BY ITSELF | 17-1 scaffold, J held while climbing to the brake (Enter) | before 0, after return 0, one repeat 1, three more 1, released and pressed again 1 | {"hint":"친구가 손잡이를 고정하고 있어요","seen":"KeyJ KeyJ KeyJ"}
+STARTS BY ITSELF | 17-1 scaffold, J held while climbing to the brake (mouse) | before 0, after return 0, one repeat 1, three more 1, released and pressed again 1 | {"hint":"친구가 손잡이를 고정하고 있어요","seen":"KeyJ KeyJ KeyJ"}
+Node v22.24.0 · Playwright 1.63.0 · Chromium 159.0.8154.112 · linux · commit d21d5bab6f
+4 of 6 cases start an action from a repeat alone
