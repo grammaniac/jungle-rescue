@@ -47,8 +47,10 @@ export function beckon(K,{x,s,prop}){
  }
  stick(arm,skin,side*-.12,1.26,0,side*-.4,1.42,0,.12);oval(arm,skin,side*-.41,1.43,0,.14,.14,.13)
  batch(arm);arm.scale.setScalar(1.36);arm.name='hand'
- // Early enough for a player who sets off at once.
- let start=.12,left=99,shown=0
+ arm.userData.leaves=clumps.flatMap(c=>c.bunches)
+ // Early enough for a player who sets off at once. The hand has not left yet,
+ // so nothing rustles before its first wave.
+ let start=.12,left=-Infinity,shown=0
  return (time,p)=>{
    const open=prop.visible,near=Math.hypot(X-p.x,S-p.s)<2.8||p.s>S-.5
    if(time>=start&&time<start+2.15&&!near&&open){

@@ -48,9 +48,15 @@ runGame({partnerInput,surveyInput,assert,document,console,window:{},localStorage
  const opening=guide()
  const spans=[]
  let sway=0,rest=0
+ // The leaves at the hiding place, from the very first picture on.
+ const turned=()=>Math.max(...first.userData.leaves.map(o=>Math.abs(o.rotation.z)))
+ let calm=turned(),wild=calm
  for(let i=0;i<120*11;i++){
    press(idle);step(dt)
    if(first.visible!==Boolean(spans.length%2))spans.push(trek.action.guide.time)
+   wild=Math.max(wild,turned())
+   // The rustle begins with the hand, a moment before the hand is tall enough to see.
+   if(trek.action.guide.time<.11)calm=wild
    const swing=Math.abs(clue.prop.rotation.z)
    if(spans.length===2&&t>spans[1]&&t<spans[1]+1.6)sway=Math.max(sway,swing)
    if(spans.length===2&&t>spans[1]+2.4)rest=Math.max(rest,swing)
@@ -65,6 +71,9 @@ runGame({partnerInput,surveyInput,assert,document,console,window:{},localStorage
    }
  }
  assert(spans.length>=3,'The hand must show, hide and come back for a waiting player')
+ assert.equal(first.userData.leaves.length,6)
+ assert(calm<.04,'Before the hand shows the leaves only sway: '+calm)
+ assert(wild<.26,'A bundle of leaves turns over: '+wild)
  near(spans[0],.16,.08,'First sight of the hand')
  assert(spans[1]-spans[0]>1.2&&spans[1]-spans[0]<3,'Hand in view for '+(spans[1]-spans[0]))
  assert(spans[2]>spans[1]+4,'Hand too busy')
@@ -90,7 +99,7 @@ runGame({partnerInput,surveyInput,assert,document,console,window:{},localStorage
  assert(shows>30,'A player who leaves at once must still see the hand: '+shows)
  assert.equal(journey.i,1)
  assert.equal(purse(),before)
- console.log('PASS: 1-1 hand in four screen shapes, repeated for a waiting player, silent rustle to the clue, gone before Tom arrives')
+ console.log('PASS: 1-1 hand in four screen shapes, leaves at rest before it, repeated for a waiting player, silent rustle to the clue, gone before Tom arrives')
 
  // ---- 1-2: hand in hand, then the way on
  const palmOf=j=>hero.bends[j*2].localToWorld(new T.Vector3(0,-.414,0))
