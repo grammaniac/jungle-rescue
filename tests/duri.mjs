@@ -230,6 +230,12 @@ runGame({partnerInput,surveyInput,assert,document,console,window:{},localStorage
    const {gems,friends}=log()
    assert.equal(gems+friends,0)
  }
+ // A key held through a break sends repeats. They call nobody, the next press does.
+ launch(1,0);arrive()
+ listeners.keydown(mapped('KeyL','l'));listeners.blur();resume()
+ for(let i=0;i<5;i++){listeners.keydown({...mapped('KeyJ','j'),repeat:true});step(dt);edge.clear()}
+ assert.equal(calls(),0,'A held key called Duri')
+ pull(()=>listeners.keydown(mapped('KeyJ','j')))
  startDrill(1,false,-1,0)
  arrive();pull(openers.adventure)
  practice=false

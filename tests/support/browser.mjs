@@ -14,19 +14,22 @@ const {chromium}=await import('playwright').catch(()=>require('playwright'))
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript','.webp':'image/webp','.jpg':'image/jpeg',
   '.mp3':'audio/mpeg','.ttf':'font/ttf'}
 
-export async function serve(folder=root){
-  const base=path.resolve(folder)
+// The folder behind the address can change while pages are open, as on a release day.
+// Files are not kept by the browser unless the caller says how long.
+export async function serve(folder=root,keep=()=>'no-store'){
+  const site={folder}
   const server=http.createServer((req,res)=>{
+    const base=path.resolve(site.folder)
     const name=decodeURIComponent(new URL(req.url,'http://localhost').pathname)
     const file=path.join(base,name.endsWith('/')?name+'index.html':name)
     if(!file.startsWith(base+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile()){
       res.writeHead(404);res.end();return
     }
-    res.writeHead(200,{'content-type':types[path.extname(file)]||'application/octet-stream','cache-control':'no-store'})
+    res.writeHead(200,{'content-type':types[path.extname(file)]||'application/octet-stream','cache-control':keep(file)})
     fs.createReadStream(file).pipe(res)
   })
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
-  return {url:'http://127.0.0.1:'+server.address().port+'/',close:()=>server.close()}
+  return Object.assign(site,{url:'http://127.0.0.1:'+server.address().port+'/',close:()=>server.close()})
 }
 export const launch=options=>chromium.launch(options)
 // Name the tools and the exact source with every result.

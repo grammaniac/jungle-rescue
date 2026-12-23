@@ -45,15 +45,18 @@ runGame({document:doc,window:{},localStorage:{...previous},matchMedia:()=>({matc
    assert.equal(choices().length,8)
  })
 
-let receive,frame,closed=0,fetches=0
-const localStorage={...previous}
-Object.assign(globalThis,{document:{getElementById:()=>({textContent:'V 17.0'}),body:{append:noop},
+// Take the version from the page, as the game does. The arcade is asked for by that name.
+const index=fs.readFileSync('index.html','utf8')
+const version=index.match(/<span id="release">V ([\d.]+)</)[1]
+assert.equal(version,index.match(/game\.js\?v=([\d.]+)/)[1])
+let receive,frame,closed=0
+const localStorage={...previous},asked=[]
+Object.assign(globalThis,{document:{getElementById:()=>({textContent:'V '+version}),body:{append:noop},
   createElement:tag=>tag==='dialog'?{showModal:noop,remove:noop,close:noop,querySelector:el,replaceChildren:f=>frame=f}:{contentWindow:{}}},
   window:{addEventListener:(k,f)=>receive=f,removeEventListener:()=>receive=null},localStorage,
-  fetch:async url=>{fetches++;return {ok:true,text:async()=>fs.readFileSync(url.split('?')[0],'utf8')}}})
+  fetch:async url=>{asked.push(url);return {ok:true,text:async()=>fs.readFileSync(url.split('?')[0],'utf8')}}})
 for(const channel of ['web','offline']){
  if(channel==='offline'){
-   const version=fs.readFileSync('index.html','utf8').match(/game\.js\?v=([\d.]+)/)[1]
    const html=fs.readFileSync('dist/Jungle-V'+version+'.html','utf8')
    globalThis.JungleArcade=JSON.parse(html.match(/globalThis\.JungleArcade=(\{[^\n]+\});/)[1])
  }
@@ -81,7 +84,7 @@ for(const channel of ['web','offline']){
  }
 }
 assert.equal(closed,4)
-assert.equal(fetches,2)
+assert.deepEqual(asked,['beat','zone'].map(game=>'arcade/'+game+'.html?v='+version))
 const {jungleArcade,...unchanged}=localStorage
 assert.deepEqual(unchanged,previous)
 assert.deepEqual(JSON.parse(jungleArcade),{beat:1800,normal:155,rush:233})

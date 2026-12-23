@@ -41,6 +41,7 @@ jobs:
       - run: node tests/expedition.mjs
       - run: node tests/drums.mjs
       - run: node tests/wildfire.mjs
+      - run: node tests/old-bugs.mjs
       - run: node arcade/beat/check.mjs
       - run: node --test arcade/zone/*.test.cjs
       - run: python3 scripts/offline.py

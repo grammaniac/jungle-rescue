@@ -96,7 +96,20 @@ function verify(){
   assert(!key('KeyW')&&!key('ShiftLeft'))
   base.onpointerdown(at(0,43));tap('ShiftLeft');listeners.resize()
   assert(!key('KeyW')&&!key('ShiftLeft'))
-  console.log('PASS: two-thumb sprint, jump, slide, grip, climb, blur and rotation')
+  // A browser clicks for the first finger only. The second one still pauses and uses a gem.
+  const hit=document.elementFromPoint
+  for(const id of ['pause','heart']){
+    let clicks=0
+    $(id).click=()=>clicks++
+    const release=(isPrimary,inside)=>{
+      document.elementFromPoint=()=>({closest:q=>inside&&q==='#'+id})
+      $(id).onpointerup({...at(0,0,2),isPrimary})
+    }
+    release(false,true);assert.equal(clicks,1)
+    release(true,true);release(false,false);assert.equal(clicks,1,'one press, one click, none after sliding away')
+  }
+  document.elementFromPoint=hit
+  console.log('PASS: two-thumb sprint, jump, slide, grip, climb, blur, rotation, pause and gem')
 
   assert.equal(cam.aspect,390/844)
   for(const [level,visible] of [

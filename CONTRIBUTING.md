@@ -56,7 +56,7 @@ node tests/offline.mjs
 ```
 
 - `dist/Jungle-V16.0.html`처럼 현재 버전이 포함된 파일이 생성됩니다. 열어서 네트워크가 끊겨도 표지, 오디오와 주요 구간이 작동하는지 점검하세요. 자동 테스트는 실제 기기에서의 조작감까지 보장하지 않습니다.
-- 화면이나 구간을 바꿨다면 [README의 브라우저 검사](README.md#실행과-테스트)도 실행하세요. GitHub Actions에는 브라우저가 없어 30단계 시작, 105구간 진입, 공연 기록 보호, 우리들의 사진, 두 표지의 비교는 로컬에서 확인합니다.
+- 화면이나 구간을 바꿨다면 [README의 브라우저 검사](README.md#실행과-테스트)도 실행하세요. GitHub Actions에는 브라우저가 없어 30단계 시작, 105구간 진입, 공연 기록 보호, 우리들의 사진, 두 표지의 비교, 화면 전환과 두 손가락 조작, 오프라인 파일은 로컬에서 확인합니다.
 - 동물이나 Tom, Julia의 모습을 바꿨다면 `node scripts/portraits.mjs`로 `friends.webp`를 다시 만듭니다. 사진과 합류 표시에 쓰는 얼굴 31개를 게임 모델에서 그대로 찍습니다. 여기에도 Playwright가 필요합니다.
 - 첫 화면에는 후보 표지가 한 벌 더 있습니다. 기본 표지는 그대로이고, 주소 끝에 `?cover=b`를 붙이면 두리, 콩이와 Tom이 있는 후보가 나옵니다. 후보로 만든 단일 파일은 `python3 scripts/offline.py --cover b`로 제작합니다. 그림은 `node scripts/cover.mjs`가 게임 모델에서 그대로 찍으며, 가로 화면용 `cover-b.webp`와 세로 화면용 `cover-b-tall.webp`가 나옵니다. 후보를 채택할 때는 `index.html`의 `--wide`와 `--tall`에 후보 값을 옮기고 미리 불러오는 그림의 이름도 바꿉니다. 채택하지 않으면 두 그림과 `data-cover=b` 규칙을 지웁니다.
 - 다음 버전에서는 `scripts/release.mjs`의 버전을 바꾸고 `node scripts/release.mjs`로 시작 화면과 모듈 주소를 함께 갱신합니다.

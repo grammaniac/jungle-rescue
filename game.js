@@ -123,6 +123,11 @@ function heartHUD(){
  $('heartKey').textContent=padActive?'LB':touch?'사용':keyLabel(bindings[actions.indexOf('KeyQ')])
 }
 $('heart').onclick=()=>{if(mode==='play'){audio();focusGame();useHeart()}}
+// A browser makes no click for a second finger while the first one holds the stick.
+// These two buttons are needed exactly then.
+for(const id of ['pause','heart'])$(id).onpointerup=e=>{
+ if(!e.isPrimary&&document.elementFromPoint(e.clientX,e.clientY)?.closest('#'+id))$(id).click()
+}
 function treasureStep(dt){
  if(!cache||cache.claimed||mode!=='play')return
  const c=cache,dist=Math.hypot(x-c.x,s-c.s)
@@ -2583,7 +2588,8 @@ addEventListener('keydown',e=>{
  }
  if(playKey&&!e.repeat)touch=false
  if(mode==='play'&&(playKey||e.code==='Space'))e.preventDefault()
- if(e.repeat&&(k==='Escape'||k==='KeyQ'||keys.has(k)))return
+ // A call key held through a break must not call by itself.
+ if(e.repeat&&(k==='Escape'||k==='KeyQ'||k==='KeyJ'&&trek?.leg.kind==='partner'||keys.has(k)))return
  if(k==='Escape'){if(!$('modal').hidden){if($('close'))$('close').click()}else pause();return}
  if(mode==='menu'&&e.target===themeButton&&(k==='Enter'||e.code==='Space'))return
  if(mode==='menu'&&$('modal').hidden&&k==='Enter'&&document.activeElement===document.body){audio();$('play').click();return}
