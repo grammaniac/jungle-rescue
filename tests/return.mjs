@@ -2,7 +2,7 @@
 // fingers: another window, a hidden tab, a turned screen and the pause button. Nothing
 // may stay pressed, and no call, jump or sprint may start by itself.
 // Headless Chromium never hides a page, so that one signal is sent by hand.
-// Usage: node tests/return.mjs. About half a minute.
+// Usage: node tests/return.mjs. About a minute and a half.
 import assert from 'node:assert/strict'
 import {launch,probe,serve,tools,watch} from './support/browser.mjs'
 
@@ -11,14 +11,22 @@ const save={format:'jungle-7',current:1,unlocked:0,complete:false,s:Array(30).fi
   t:Array(30).fill(0),opts:{cinema:false,quality:'low'}}
 // Pictures are not needed here. Without them every frame arrives in time.
 const inner=`
-const count={call:0,jump:0}
-{const record=recordEvent,leap=takeOff
+const count={call:0,jump:0,press:0}
+{const record=recordEvent,leap=takeOff,pressed=down
  recordEvent=(...a)=>{if(a[0]==='call')count.call++;return record(...a)}
- takeOff=()=>{const flying=travel>0;leap();if(!flying&&travel>0)count.jump++}}
-window.go=(n,leg)=>{launch(n,leg);forest.optics.draw=()=>{};hurdles=[];Object.assign(count,{call:0,jump:0})}
+ takeOff=()=>{const flying=travel>0;leap();if(!flying&&travel>0)count.jump++}
+ down=(k,button)=>{count.press++;return pressed(k,button)}}
+window.go=(n,leg)=>{launch(n,leg);forest.optics.draw=()=>{};hurdles=[];Object.assign(count,{call:0,jump:0,press:0})}
 // Back to the start of the clear log without touching any input.
 window.home=()=>{s=0}
-window.look=()=>({mode,area:journey.i+1,x:trek?trek.p.x:x,at:trek?trek.p.s:s,pad:trek?.action.guide.sites[0].x,time:t,flying:travel>0,...count,gems:wallet.count,sound:ac?.state,hint:$('prompt').textContent,
+// Stand on the first scale of 3-3, or on the next mark of 1-1 (its gate is entered from the front).
+window.stand=()=>{
+  if(type==='weight'){x=objects[0].position.x;s=2;return}
+  const g=trek.action.guide,gate=!g.sites.includes(g.q)
+  trek.p.x=g.q.x;trek.p.s=g.q.s-gate
+  return gate}
+window.look=()=>({mode,area:journey.i+1,x:trek?trek.p.x:x,at:trek?trek.p.s:s,pad:trek?.action.guide.sites?.[0].x,time:t,flying:travel>0,...count,gems:wallet.count,sound:ac?.state,hint:$('prompt').textContent,
+  weights:type==='weight'?on.map(Number).join(''):'',
   held:[...keys,...fingersDown.keys(),...thumbStick.pointer===null?[]:['stick'],...touchRun?['run']:[]].sort().join(' ')})
 window.frames=n=>new Promise(done=>{const next=()=>n--?requestAnimationFrame(next):done(look());next()})`
 
@@ -75,7 +83,7 @@ async function open(browser,name){
 
 async function keyboard(browser){
   const p=await open(browser,'pc')
-  const codes={KeyW:['w',87],KeyA:['a',65],KeyD:['d',68],KeyJ:['j',74],Space:[' ',32],Enter:['Enter',13],ShiftLeft:['Shift',16]}
+  const codes={KeyW:['w',87],KeyA:['a',65],KeyD:['d',68],KeyJ:['j',74],KeyE:['e',69],KeyR:['r',82],Space:[' ',32],Enter:['Enter',13],ShiftLeft:['Shift',16]}
   const send=(type,code,more)=>p.cdp.send('Input.dispatchKeyEvent',{type,code,key:codes[code][0],windowsVirtualKeyCode:codes[code][1],...more})
   const press=code=>send('rawKeyDown',code),lift=code=>send('keyUp',code)
   // A key that stays down sends repeats.
@@ -109,6 +117,59 @@ async function keyboard(browser){
   await p.leave();await p.back();await hold('KeyJ');await p.still('pause');await lift('KeyJ')
   await walk('KeyD',()=>look().x>-.3);assert.equal((await p.look()).call,1)
   await walk('KeyW',()=>look().area===2)
+
+  // A key that stays down goes on repeating. Whatever the game does in between, the
+  // repeats start nothing, and the key acts again only when it is pressed again.
+  const acts=({jump,call,press,weights,held})=>({jump,call,press,weights,held})
+  async function silent(code,where){
+    const before=acts(await p.look())
+    await hold(code)
+    assert.deepEqual(acts(await p.page.evaluate(()=>frames(20))),before,where+': a held '+code+' acts by itself')
+    await p.still('play')
+  }
+  const button=name=>p.page.click('#panel button:has-text("'+name+'")')
+  const resumed=()=>p.until(()=>look().mode==='play')
+  async function pauseAndContinue(code){
+    await p.page.click('#pause');await p.until(()=>look().mode==='pause');await hold(code)
+    await p.still('pause');await button('계속하기');await resumed()
+  }
+  // 1-2: Space jumps straight from the key event.
+  await p.go(0,1)
+  await press('Space');await hold('Space');await p.until(()=>!look().flying)
+  assert.equal((await p.look()).jump,1)
+  await p.leave();await p.back();await hold('Space');await p.still('pause')
+  await press('Enter');await lift('Enter');await resumed();await silent('Space','1-2 after another window and Enter')
+  await p.leave();await p.back();await hold('Space');await button('계속하기');await resumed()
+  await silent('Space','1-2 after another window and the button')
+  await pauseAndContinue('Space');await silent('Space','1-2 after a pause')
+  await lift('Space');await press('Space');assert.equal((await p.look()).jump,2,'The next press jumps')
+  await hold('Space');await p.until(()=>!look().flying);assert.equal((await p.look()).jump,2);await lift('Space')
+  // Off the side of the log with Space down, and on with the button of the dialog.
+  await walk('KeyW',()=>look().at>4.4)
+  await press('KeyD');await press('Space');await hold('Space');await p.until(()=>look().mode!=='play');await lift('KeyD')
+  await p.page.waitForSelector('#panel button:has-text("다시 도전")',{timeout:20000})
+  await hold('Space');await button('다시 도전');await resumed()
+  await silent('Space','1-2 after a fall');await lift('Space')
+  // 3-3: E moves the weight under Tom, R takes all weights off.
+  await p.go(2,2);await p.page.evaluate(()=>stand())
+  await press('KeyE');await hold('KeyE');await p.until(()=>look().weights==='100')
+  await pauseAndContinue('KeyE');await silent('KeyE','3-3 after a pause')
+  await lift('KeyE');await press('KeyE');await p.until(()=>look().weights==='000');await lift('KeyE')
+  await press('KeyR');await hold('KeyR');await pauseAndContinue('KeyR');await silent('KeyR','3-3 after a pause');await lift('KeyR')
+  // 17-1: J calls a friend here too, though this is no section with a partner.
+  await p.go(16,0)
+  await press('KeyJ');await hold('KeyJ');await pauseAndContinue('KeyJ');await silent('KeyJ','17-1 after a pause');await lift('KeyJ')
+  // 1-1: the gate is opened with E, and E is still down when the log of 1-2 begins.
+  await p.go(0,0)
+  for(let i=0;i<12;i++){
+    const gate=await p.page.evaluate(async()=>{const gate=stand();await frames(3);return gate})
+    await press('KeyE')
+    if(gate)break
+    await lift('KeyE');await p.page.evaluate(()=>frames(20))
+  }
+  await hold('KeyE');await p.until(()=>look().area===2&&look().mode==='play')
+  assert.equal((await p.look()).jump,0);await silent('KeyE','1-2 after the gate of 1-1')
+  await lift('KeyE');await press('KeyE');assert.equal((await p.look()).jump,1,'The next press jumps');await lift('KeyE')
   await p.done()
 }
 
@@ -187,4 +248,5 @@ try{
 }finally{web.close()}
 console.log(about)
 console.log('PASS: keys released elsewhere or still held on return start nothing, a new key walks, sprints or jumps at once, one press is one call')
+console.log('PASS: Space, E, R and J held through another window, a pause, a fall and the next section start nothing by their repeats')
 console.log('PASS: two fingers on phone and tablet through a turned screen, another tab, the pause button and a system gesture')

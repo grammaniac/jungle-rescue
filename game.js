@@ -2394,7 +2394,7 @@ function pollPad(){
  }
 }
 
-const gameKeys=new Set(actions)
+const gameKeys=new Set(actions),moveKeys=new Set(['KeyW','KeyS','KeyA','KeyD','ShiftLeft'])
 // Keep the on-screen controls independent of keyboard and gamepad releases.
 // A sprint belongs to the current forward touch, never to the next one.
 const fingersDown=new Map()
@@ -2594,8 +2594,13 @@ addEventListener('keydown',e=>{
  }
  if(playKey&&!e.repeat)touch=false
  if(mode==='play'&&(playKey||e.code==='Space'))e.preventDefault()
- // A call key held through a break must not call by itself.
- if(e.repeat&&(k==='Escape'||k==='KeyQ'||k==='KeyJ'&&trek?.leg.kind==='partner'||keys.has(k)))return
+ // A held key sends repeats, and a repeat is no press. A break empties the held keys,
+ // so the repeats that follow would jump, grab, call or reset by themselves. They only
+ // bring a direction or the sprint back, as long as that key is still down.
+ if(e.repeat&&(playKey||k==='Escape')){
+   if(mode==='play'&&moveKeys.has(k)&&!keys.has(k)){keys.add(k);if(k==='KeyS')setTouchRun(false)}
+   return
+ }
  if(k==='Escape'){if(!$('modal').hidden){if($('close'))$('close').click()}else pause();return}
  if(mode==='menu'&&e.target===themeButton&&(k==='Enter'||e.code==='Space'))return
  if(mode==='menu'&&$('modal').hidden&&k==='Enter'&&document.activeElement===document.body){audio();$('play').click();return}
