@@ -75,7 +75,8 @@ try{
         const r=o.getBoundingClientRect();return [o.id||o.className||o.tagName,...[r.left,r.top,r.width,r.height].map(Math.round)].join(' ')
       }))
       const tall=size[0]<=size[1],wanted=cover==='a'?'cover.webp':tall?'cover-b-tall.webp':'cover-b.webp'
-      assert(pictures.includes(wanted),name+' '+cover+': '+pictures)
+      // The picture that shows is fetched once, and the other cover not at all.
+      assert.deepEqual(pictures,[wanted],name+' '+cover)
       assert((await page.evaluate(()=>getComputedStyle(document.querySelector('#menu')).backgroundImage)).includes(wanted+'?v='+version),name+' '+cover)
       if(folder)await page.screenshot({path:path.join(folder,`cover-${cover}-${name}.png`)})
       const stands=await contrast(page)

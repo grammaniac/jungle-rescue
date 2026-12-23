@@ -75,9 +75,8 @@ window.reportBest=(score,key='beat')=>parent.postMessage({channel:'jungle17',kin
 
 def one_cover(html, cover):
     """The page can show either cover. A single file carries only the chosen one."""
-    html, preload = re.subn(r'<link rel="preload"[^>]*>\n', "", html)
-    html, choice = re.subn(r"<script>if\([^\n]*dataset\.cover='b'</script>", "", html)
-    if (preload, choice) != (1, 1):
+    html, choice = re.subn(r'<script id="cover">.*?</script>\n', "", html, flags=re.S)
+    if choice != 1 or 'rel="preload"' in html or "dataset.cover" in html:
         raise ValueError("The page chooses its cover in another way now")
     if cover == "b":
         html = html.replace("<html ", '<html data-cover="b" ', 1)
