@@ -255,6 +255,63 @@ runGame({partnerInput,surveyInput,assert,document,console,window:{},localStorage
  padActive=true;assert(say('J　두리와').startsWith('[B]'));padActive=false
  console.log('PASS: 2-1 one Duri on the knot, no movement before the call, one call per press, touchdown with its sound, three difficulties, practice, own key')
 
+ // ---- 2-1: the picture holds Tom and Duri wherever Tom may stand, on every shape of screen
+ difficulty='adventure';practice=false;launch(1,0)
+ for(let i=0;i<150;i++){press(idle);step(dt)}
+ const corner=new T.Vector3()
+ // The least room between a model's outline and the sides of a picture, as a share of its width.
+ const room=(o,camera)=>{
+   let least=1
+   o.traverseVisible(m=>{
+     const at=m.isMesh&&m.geometry.attributes.position
+     if(at)for(let i=0;i<at.count;i++)least=Math.min(least,(1-Math.abs(corner.fromBufferAttribute(at,i).applyMatrix4(m.matrixWorld).project(camera).x))/2)
+   })
+   return least
+ }
+ const shapes={phone:390/844,narrow:360/800,fold:344/882,slim:280/653,short:360/640,tablet:768/1024,square:1,
+   'tablet on its side':1024/768,'small window':800/600,wide:16/9,'phone on its side':844/390}
+ const cameras=Object.entries(shapes).map(([name,aspect])=>[name,new T.PerspectiveCamera(viewportFov(aspect,ease),aspect,.08,115)])
+ const knot=trek.action.guide.sites[0],friend=ropeOf().animal
+ const least={tom:1,duri:1}
+ function pictures(where,tom,duri){
+   render(dt);world.updateMatrixWorld()
+   for(const [name,camera] of cameras){
+     trek.action.view(camera);camera.updateMatrixWorld()
+     const a=room(hero,camera),b=room(friend,camera)
+     least.tom=Math.min(least.tom,a);least.duri=Math.min(least.duri,b)
+     assert(a>=tom,'Tom leaves the picture on a '+name+' screen '+where+': '+a)
+     assert(b>=duri,'Duri leaves the picture on a '+name+' screen '+where+': '+b)
+   }
+ }
+ // Both walls, the middle of the path and both ends of the circle, from the start to the water's edge.
+ for(const s of [.47,knot.s-1.67,knot.s,knot.s+1.24])for(const x of [-3.88,knot.x-1.67,knot.x,knot.x+1.67,0,3.88]){
+   trek.p.x=x;trek.p.s=s
+   pictures('at '+[x,s],.02,.02)
+ }
+ // Where nothing has to give way the view is the old one: between the two on a phone, with Tom on a wide screen.
+ // On screens about as wide as they are tall, following Tom would leave Duri outside even here.
+ trek.p.x=knot.x;trek.p.s=knot.s
+ for(const [name,camera] of cameras){
+   const {aspect}=camera,widen=Math.max(0,1.28-aspect)
+   if(['square','tablet on its side','small window'].includes(name))continue
+   trek.action.view(camera)
+   const x=knot.x+(.55-knot.x)*Math.min(1,widen*1.6)
+   near(camera.position.x,x*.84,1e-9,'View on a '+name+' screen');near(camera.position.z+knot.s,6.85+widen*4.4,1e-9,'Distance on a '+name+' screen')
+ }
+ // The call from the left end of the circle: Tom's raised arm, Duri's heave, until she leaves for the far bank.
+ trek.p.x=knot.x-1.67
+ edge.add('KeyJ')
+ for(let i=0;i<120*2.2;i++){
+   step(dt);edge.clear()
+   if(i%12===0)pictures('during the call',.012,.012)
+ }
+ assert(knot.called&&knot.lit)
+ // Once Tom is on the bridge the view is his alone again.
+ trek.p.x=1;trek.p.s=knot.s+3.5
+ for(const [name,camera] of cameras){trek.action.view(camera);near(camera.position.x,.84,1e-9,'View on the bridge, '+name)}
+ console.log('PASS: 2-1 Tom and Duri both in the picture on '+cameras.length+' shapes of screen, least room '+
+   (least.tom*100).toFixed(1)+'% and '+(least.duri*100).toFixed(1)+'% of the width')
+
  // A fall after the bridge is down brings Tom back, not the bridge up.
  difficulty='adventure';stars.fill(0);launch(1,0)
  arrive();pull(openers.adventure)

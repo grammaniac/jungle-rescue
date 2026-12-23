@@ -48,7 +48,7 @@ export const skills={
  19:['다래','빗장을 풀면 힘을 모아 문을 미세요'],
  26:['모루','숨은 덫을 찾아 안전한 길을 표시해요']
 }
-const {sin,cos,PI,max,min,hypot,abs}=Math
+const {sin,cos,tan,PI,max,min,hypot,abs}=Math
 const sat=t=>max(0,min(1,t)),smooth=t=>sat(t)**2*(3-2*sat(t))
 const sand=0xd7ad64,jade=0x267866,amber=0xffce55,wood=0x633826
 export function expedition(K){
@@ -623,12 +623,31 @@ export function expedition(K){
  function view(cam,dt){
    const q=target()
    if(q.vine&&q.called)q.vine.shape(dt,q.hanging)
-   const widen=max(0,1.28-cam.aspect)
-   const back=6.85+widen*4.4
-   // On a narrow screen keep both Tom and Duri in the frame until the bridge is down.
-   const pair=sites[0]?.rope?min(1,widen*1.6)*(1-smooth((p.s-sites[0].s-1.4)/2)):0
-   const x=p.x+(.55-p.x)*pair
-   cam.position.set(x*.84,5.24+widen*1.8,-p.s+back)
+   const widen=max(0,1.28-cam.aspect),first=sites[0]
+   // Until the bridge is down the picture holds both Tom and Duri.
+   const pair=first?.rope?1-smooth((p.s-first.s-1.4)/2):0
+   // A wide screen follows Tom. A narrow one has no room for that and rests between the two.
+   const rest=p.x+(.55-p.x)*min(1,widen*1.6)
+   let aim=rest,far=0,back,high
+   for(let i=0;i<4;i++){
+     back=6.85+(widen+far)*4.4;high=5.24+(widen+far)*1.8
+     if(!pair)break
+     const drop=high-.75,deep=back+2.43,wide=tan(cam.fov*PI/360)*cam.aspect
+     // The middles of the view that keep a point in the picture, with room beside it.
+     const room=(X,y,ahead,beside)=>{
+       const half=wide*((high-y)*drop+(back+ahead)*deep)/hypot(drop,deep)-beside,lean=.84+.1*(back+ahead)/deep
+       return [(X-half)/lean,(X+half)/lean]
+     }
+     const [a,b]=room(p.x,2.2,0,1),[c,d]=room(3.04,1.5,first.s+.52-p.s,1.3)
+     // Tom comes first: the view goes with him before he reaches its edge.
+     aim=max(a,min(b,max(c,min(d,rest))))
+     // Where the two no longer fit side by side, step back as on a narrower screen.
+     const short=max(a,c)-min(b,d)
+     if(short<=0||i===3)break
+     far=min(.8,far+short/(10*wide))
+   }
+   const x=p.x+(aim-p.x)*pair
+   cam.position.set(x*.84,high,-p.s+back)
    cam.lookAt(x*.94,.75,-p.s-2.43)
  }
  return {step,view,pose,get guide(){const q=target();return {q,n,sites,time}}}
