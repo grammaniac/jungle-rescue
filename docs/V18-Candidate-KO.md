@@ -7,7 +7,7 @@
 | 항목 | 값 |
 | --- | --- |
 | 브랜치 | `claude/v18-upgrade` |
-| PR | PR_LINK |
+| PR | [PR #10](https://github.com/grammaniac/jungle-rescue/pull/10) · 초안, 병합 보류 |
 | 기준 커밋 | `4cf82bd32cd1bc7fed23cc3eaa6286d7d3f4bc4d` (PR #9의 끝, 게임은 V17.0과 같음) |
 | 후보 커밋 | `d21d5bab6f1f550831583e4f572aeb221d3517c8` |
 | 기준과의 차이 | [4cf82bd...d21d5ba](https://github.com/grammaniac/jungle-rescue/compare/4cf82bd32cd1bc7fed23cc3eaa6286d7d3f4bc4d...d21d5bab6f1f550831583e4f572aeb221d3517c8) · 커밋 8개, 파일 37개, +3022 / −118줄 |
