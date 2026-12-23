@@ -659,13 +659,18 @@ function verify(){
   for(const sign of [-1,1]){
     start(0);x=sign*.38;s=end+1.47;win();step(.89);render(.016)
     checkPose()
-    const palm=hero.palms[sign<0?1:0].localToWorld(new T.Vector3(0,-.09,0))
-    assert(Math.abs(palm.y-hero.neck.getWorldPosition(new T.Vector3()).y-.173)<.05)
+    // Tom's near hand and Duri's near hand meet between the two of them, below both faces.
+    const near=sign>0?0:1
+    const palm=hero.bends[near*2].localToWorld(new T.Vector3(0,-.414,0))
+    const paw=captive.arms[near].localToWorld(new T.Vector3((near?1:-1)*.292,-.833,.32))
+    assert(palm.distanceTo(paw)<.05,'Hands apart by '+palm.distanceTo(paw))
+    assert((palm.x-hero.position.x)*sign<-.3&&(palm.x-captive.getWorldPosition(new T.Vector3()).x)*sign>.3)
+    assert(palm.y>.6&&palm.y<hero.neck.getWorldPosition(new T.Vector3()).y-.25)
   }
   start(6);s=6;render(.6);checkPose()
   const shine=forest.optics.uniforms.damp.value
   assert(shine>.9)
   s=end+1;render(1)
   assert(hero.wet>0&&hero.wet<shine)
-  console.log('PASS: Tom stance, planted feet, hand and cloth deformation, forehead gesture, water and gradual drying')
+  console.log('PASS: Tom stance, planted feet, hand and cloth deformation, first handshake, water and gradual drying')
 }

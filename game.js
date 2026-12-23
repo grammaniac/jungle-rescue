@@ -14,6 +14,7 @@ import {survey} from './survey.js?v=17.0'
 import {ascent} from './ascent.js?v=17.0'
 import {pursuit} from './pursuit.js?v=17.0'
 import {epilogue} from './epilogue.js?v=17.0'
+import {welcome} from './duri.js?v=17.0'
 import {fieldJournal} from './journal.js?v=17.0'
 import {makeHead} from './portrait.js?v=17.0'
 import {createExplorer,posePortrait} from './explorer.js?v=17.0'
@@ -2091,7 +2092,7 @@ function beast(parent,x,s,n,distant=false,patrol=false){
    '앞지느러미로 물살을 가르듯 저어요.','큰 뿔을 내밀며 고개를 힘차게 흔들어요.','아기에게 화답하듯 귀를 흔들고 코를 들어요.',
    '꼬리에 숨어 있다가 한쪽 눈을 빼꼼 내밀어요.','발소리를 죽이고 몸을 낮춰요.','양팔로 가슴을 번갈아 두드려요.'
  ][n]
- p.species=n;p.trunk=snout?.joint;p.tailBone=tail.joint
+ p.species=n;p.trunk=snout?.joint;p.tailBone=tail.joint;p.head=face.joint
  if(n===0)p.arms=legs.filter(([arm])=>arm.joint.position.y>.8).map(([arm])=>arm.joint)
  const ray=new T.Vector3(),tip=new T.Vector3(),turn=new T.Quaternion()
  p.pose=(time,move=0)=>{
@@ -2100,7 +2101,7 @@ function beast(parent,x,s,n,distant=false,patrol=false){
    const u=time+n*.63,cycle=sin(time*(bird?12:ele?6:10))
    const gallery=mode==='gallery',free=p===captive&&mode==='rescue'
    const greet=p.greetedAt!==undefined
-   const scene=gallery?fieldTime%5:free?clamp((st-.78)*2.08,0,2.55):greet?clamp((t-p.greetedAt)*2.4,0,2.55):0
+   const scene=gallery?fieldTime%5:free&&n?clamp((st-.78)*2.08,0,2.55):greet?clamp((t-p.greetedAt)*2.4,0,2.55):0
    const pulse=(a,b,d,e)=>ease((scene-a)/(b-a))*(1-ease((scene-d)/(e-d)))
    const beat=pulse(.15,.82,1.53,2.41),late=pulse(.39,1.12,1.75,2.47)
    const breath=sin(u*3.6),look=sin(u*1.6)*sin(u*.69)*(1-.91*beat)
@@ -3002,6 +3003,7 @@ function start(n,part=0,attached=false){
  state='walk';x=y=v=vy=t=st=anim=run=flash=0;life=3;timer=0;s=type==='cliff'?2.6:0;hint='';mood='';hop=null
  fauna=[];landscape();build();fieldDetails();cageBuild();batch(land)
  hero=explorer()
+ if(!L)firstFriend=welcome(T)
  if(friends[bonds.charm]&&stars[bonds.charm])charm(hero,bonds.charm)
  placeMeeting()
  const site=Heart.findSite(L,wallet)
@@ -3190,6 +3192,7 @@ function success(dt){
    captive.rotation.y=dir*.58*sin(out*PI)
    if([2,10,11,20].includes(L))captive.position.y=out*(L===20?.64:1.24)
  }
+ if(L===0)firstFriend.leave(captive,st,-dir)
  if(L===4){
    captive.rotation.y=-dir*1.49*ease((st-.88)/.91)
    for(const beat of [1.92,2.22,2.76])if(st>=beat&&st-dt<beat){
@@ -4181,6 +4184,7 @@ function animateExplorer(dt,time){
 }
 // Keep the closing fingers on the grip while the free arm counterbalances.
 // Adjust only the rendered pose, never the physics root or landing distances.
+let firstFriend
 const frameRotation=new T.Quaternion(),palm=new T.Vector3(),frameEye=new T.Vector3(),frameAim=new T.Vector3()
 const frameSubject=new T.Vector3(),audioPosition=new T.Vector3()
 function rideVine(){
@@ -4262,10 +4266,7 @@ function render(dt){
        hero.limbs[j].rotation.x-=1.02*u*(j?.57:1.12)
        hero.bends[j].rotation.x-=.41*u
      }
-     if(L===0){
-       const w=ease((st-.31)/.42)*(1-ease((st-1.06)/.45))
-       hero.wipe(-side,w,ease((st-.68)/.42))
-     }
+     if(L===0)firstFriend.tom(hero,st,side,x,s,end)
    }
    if(L===4){
      const u=ease(st/1.44)
@@ -4300,8 +4301,9 @@ function render(dt){
  for(const animal of fauna){
    const free=animal===captive&&mode==='rescue'
    if(animal===aid?.animal){animal.pose(aid.elapsed,.74);continue}
-   animal.pose(t+animal.position.x*.23,free?clamp((st-.54)*3,0,1):animal.stride??0)
+   animal.pose(t+animal.position.x*.23,free?L===0?sin(PI*clamp((st-.26)/.7,0,1)):clamp((st-.54)*3,0,1):animal.stride??0)
  }
+ if(mode==='rescue'&&L===0)firstFriend.duri(captive,hero,st,x>0?1:-1)
  if(aid)catchPose()
  // Aim the elephant's flexible trunk at the moving hand. The third tap waits.
  if(mode==='rescue'&&L===4&&st>1.32){
@@ -4346,9 +4348,12 @@ function render(dt){
      eye.set(.16,1.67,z+6.78+max(0,1.42-cam.aspect)*3.9)
    }else if(friends[L]){
      eye.set(dir*.32,1.55,z+6.22+max(0,1.34-cam.aspect)*3.58)
+     if(L===0)eye.z+=.35
    }
    cam.position.lerp(eye,q)
-   cam.lookAt(frameAim.set(x*.55,.94,-s-3.42).lerp(frameSubject.set(friends[L]?0:captive.position.x*.78,.94+captive.position.y,z+captive.position.z),q))
+   // On the first rescue both faces stay below the message.
+   const aimY=L===0?1.24:.94+captive.position.y
+   cam.lookAt(frameAim.set(x*.55,.94,-s-3.42).lerp(frameSubject.set(friends[L]?0:captive.position.x*.78,aimY,z+captive.position.z),q))
  }
  forest.optics.draw(renderer,cam,forest.water,mode==='rescue'?4.7:bout&&objects[idx]?5.8:0,s/end)
 }

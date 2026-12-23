@@ -1,3 +1,4 @@
+import {beckon} from './duri.js?v=17.0'
 // Clues share the forest's stone path, but each chapter has its own rules.
 // Always provide a non-audio route, including in reduced-motion mode.
 const {sin,cos,PI,max,min,hypot,abs}=Math
@@ -188,6 +189,7 @@ export function survey(K){
  else path(x,s,0,length)
  K.terrain(banks,steps,width)
  batch(set)
+ const hand=level===1?beckon(K,sites[0]):null
  const friendId=level===26?4:level===20?9:0
  const friend=family?beast(world,0,chimes?13:3,friendId):null
  if(friend)friend.scale.setScalar(friendId===4?.88:1.11)
@@ -339,7 +341,7 @@ export function survey(K){
    moveSites();listen()
    const q=target(),here=dist(q)<1.68
    const help=assist||time-lastProgress>8||misses>=2
-   moveFriend(q,dt);signal(q,help)
+   moveFriend(q,dt);signal(q,help);hand?.(time,p)
    if(q===exit){
      p.hint=here?'E　다음 구간으로':'청록색 문　'+point(q)
      if(here&&(input.act||p.s>=length-.4)){finished=true;done();return}

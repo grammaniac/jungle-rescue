@@ -413,16 +413,15 @@ export function createExplorer({T,world,group,mesh,oval,stick,batch,skinMaterial
  }
  actor.cloth(0)
  for(const f of fingers)grasp(f,.57)
- // The gibbon copies this gesture. Solve the elbow with a pole outside the
- // face, then sweep once across the brow without clipping the head.
+ // Reach a point in the world with one hand. The pole keeps the elbow low and outside.
  const axis=new T.Vector3(),pole=new T.Vector3(),along=new T.Vector3(),up=new T.Vector3()
  const basis=new T.Matrix4(),pose=new T.Quaternion()
- actor.wipe=(side,w,slide)=>{
-   const j=side<0?0:2,arm=actor.limbs[j]
-   axis.set(side*(.092-.16*slide),.173,-.181).applyQuaternion(neck.quaternion).add(neck.position).sub(arm.position)
-   const d=axis.length(),a=elbowLength,b=.392
+ actor.reach=(j,point,w)=>{
+   const arm=actor.limbs[j],a=elbowLength,b=.414
+   arm.parent.worldToLocal(axis.copy(point)).sub(arm.position)
+   const d=Math.min(axis.length(),a+b-.003)
    axis.normalize()
-   pole.set(side*.63,-.71,-1.12)
+   pole.set((j?1:-1)*.4,-1,.3)
    pole.addScaledVector(axis,-axis.dot(pole)).normalize()
    const f=(a*a+d*d-b*b)/(2*a*d)
    up.copy(axis).multiplyScalar(-f).addScaledVector(pole,-sqrt(1-f*f))
@@ -431,7 +430,6 @@ export function createExplorer({T,world,group,mesh,oval,stick,batch,skinMaterial
    basis.makeBasis(along.negate(),up,pole.negate())
    arm.quaternion.slerp(pose.setFromRotationMatrix(basis),w)
    actor.bends[j].rotation.x+=(Math.acos((d*d-a*a-b*b)/(2*a*b))-actor.bends[j].rotation.x)*w
-   actor.palms[j/2].rotation.y=side*.42*w
  }
  return actor
 }

@@ -1,8 +1,10 @@
 // Run after changing this version. Keep static module URLs for older browsers.
-import {readFileSync,writeFileSync} from 'node:fs'
-const version='17.0'
-for(const file of ['index.html','game.js','forest.js','expedition.js']){
-  const url=new URL('../'+file,import.meta.url)
+import {readFileSync,readdirSync,writeFileSync} from 'node:fs'
+const version='17.0',root=new URL('../',import.meta.url)
+// Every module beside index.html, so that a new one can never keep an old address.
+const modules=readdirSync(root).filter(name=>name.endsWith('.js')&&name!=='three.js')
+for(const file of ['index.html',...modules]){
+  const url=new URL(file,root)
   const source=readFileSync(url,'utf8')
   const output=source.replace(/((?:from '\.\/|src=")[\w.\/-]+\.js)(?:\?v=[\d.]+)?/g,'$1?v='+version)
     .replace(/(<span id="release">V )[\d.]+/,(_,prefix)=>prefix+version)

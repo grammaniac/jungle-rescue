@@ -36,6 +36,7 @@ jobs:
       - run: node tests/chorus.mjs
       - run: node tests/patrol.mjs
       - run: node tests/survey.mjs
+      - run: node tests/duri.mjs
       - run: node tests/expedition.mjs
       - run: node tests/drums.mjs
       - run: node tests/wildfire.mjs
