@@ -2561,7 +2561,10 @@ addEventListener('keydown',e=>{
  if(mode==='arcade')return
  // Leave browser shortcuts (reload, dev tools, tab switching) alone.
  if(document.hidden||e.ctrlKey||e.metaKey||e.altKey)return
- if(pending>=0){bindKey(e);return}
+ // A repeat presses no button. A key held from before must not answer the dialog that
+ // opens under it, and a long Enter must not go on to the next one.
+ if(e.repeat&&(e.key==='Enter'||inputCode(e)==='Space'))e.preventDefault()
+ if(pending>=0){if(!e.repeat)bindKey(e);return}
  padActive=false
  let k=mappedKey(e),playKey=gameKeys.has(k)
  if(mode==='pause'&&resumeButton){
@@ -2588,7 +2591,7 @@ addEventListener('keydown',e=>{
    return
  }
  if(mode==='gallery'&&$('modal').hidden){
-   if(k==='Escape'){if(studio.clean)cleanPortrait(false);else closeGallery()}
+   if(k==='Escape'&&!e.repeat){if(studio.clean)cleanPortrait(false);else closeGallery()}
    if(k==='KeyA'||k==='KeyD')angle+=k==='KeyA'?-.23:.23
    return
  }
@@ -2603,7 +2606,7 @@ addEventListener('keydown',e=>{
  }
  if(k==='Escape'){if(!$('modal').hidden){if($('close'))$('close').click()}else pause();return}
  if(mode==='menu'&&e.target===themeButton&&(k==='Enter'||e.code==='Space'))return
- if(mode==='menu'&&$('modal').hidden&&k==='Enter'&&document.activeElement===document.body){audio();$('play').click();return}
+ if(mode==='menu'&&$('modal').hidden&&k==='Enter'&&!e.repeat&&document.activeElement===document.body){audio();$('play').click();return}
  if(mode==='play'&&playKey)down(k)
  audio()
 },true)

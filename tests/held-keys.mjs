@@ -2,7 +2,7 @@
 // game forget the held keys (another window, a pause, a fall, the next section, a new
 // start), the repeats that follow start nothing: no jump, grab, call, reset or gem, and
 // nothing that works while a key is down. Only a direction or the sprint comes back.
-// Run with node tests/held-keys.mjs.
+// A repeat presses no button of a dialog either. Run with node tests/held-keys.mjs.
 import {surveyInput} from './support/surveys.mjs'
 import {runGame} from './support/game-vm.mjs'
 import assert from 'node:assert/strict'
@@ -205,4 +205,33 @@ runGame({surveyInput,assert,document,console,window:{},localStorage:{},matchMedi
  lift('Escape');press('Escape');assert.equal(mode,'play')
  repeats('Escape');assert.equal(mode,'play','A held Escape pauses again');lift('Escape')
  console.log('PASS: remapped keys and Escape')
+
+ // A repeat of Enter or Space never reaches a button: the browser would press it. The
+ // first press is left to the browser, so the buttons still work from the keyboard.
+ const kept=(code,more)=>{const e=event(code,more);e.preventDefault=()=>{e.kept=true};listeners.keydown(e);return Boolean(e.kept)}
+ launch(0,1);frames(2);press('Space');frame();pause()
+ // The dialog opens with its first button chosen, under a Space that is still down.
+ for(const code of ['Space','Enter'])assert(kept(code,{repeat:true}),'A repeat of '+code+' reaches the button of the dialog')
+ assert.equal(mode,'pause');lift('Space')
+ assert(!kept('Space'),'The first press must reach the button');lift('Space');assert.equal(mode,'pause')
+ // On the main screen Enter starts the game, a repeat of it does not.
+ let starts=0
+ menu();document.body={};document.activeElement=document.body;$('modal').hidden=true;$('play').click=()=>{starts++}
+ for(let i=0;i<4;i++)assert(kept('Enter',{repeat:true}))
+ assert.equal(starts,0,'A long Enter starts the game from the main screen')
+ press('Enter');lift('Enter');assert.equal(starts,1)
+ delete document.body
+ // A key that is down while a new key is asked for is not taken by its repeat.
+ const slot=actions.indexOf('KeyJ')
+ pending=slot;listeners.keydown(event('KeyK',{repeat:true}))
+ assert.equal(pending,slot);assert.deepEqual([...bindings],[...actions],'A repeat was taken for the new key')
+ press('KeyK');lift('KeyK');assert.equal(bindings[slot],'KeyK');assert.equal(pending,-1)
+ bindings=actions.slice()
+ // In the gallery Escape leaves the clean view first. Held, it goes no further.
+ stars[26]=2;album();$('animal26').onclick();assert.equal(mode,'gallery');cleanPortrait(true)
+ press('Escape');assert(!studio.clean)
+ for(let i=0;i<3;i++)listeners.keydown(event('Escape',{repeat:true}))
+ assert.equal(mode,'gallery','A held Escape left the gallery');lift('Escape')
+ press('Escape');lift('Escape');assert.equal(mode,'menu');stars[26]=0
+ console.log('PASS: repeats of Enter and Space press no button, start no game from the main screen and choose no key, a held Escape takes one step')
 })

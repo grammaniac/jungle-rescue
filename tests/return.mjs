@@ -28,7 +28,8 @@ window.stand=()=>{
 window.look=()=>({mode,area:journey.i+1,x:trek?trek.p.x:x,at:trek?trek.p.s:s,pad:trek?.action.guide.sites?.[0].x,time:t,flying:travel>0,...count,gems:wallet.count,sound:ac?.state,hint:$('prompt').textContent,
   weights:type==='weight'?on.map(Number).join(''):'',
   held:[...keys,...fingersDown.keys(),...thumbStick.pointer===null?[]:['stick'],...touchRun?['run']:[]].sort().join(' ')})
-window.frames=n=>new Promise(done=>{const next=()=>n--?requestAnimationFrame(next):done(look());next()})`
+window.frames=n=>new Promise(done=>{const next=()=>n--?requestAnimationFrame(next):done(look());next()})
+window.screenNow=()=>mode+($('modal').hidden?'':' with a dialog')`
 
 const web=await serve()
 async function open(browser,name){
@@ -170,6 +171,29 @@ async function keyboard(browser){
   await hold('KeyE');await p.until(()=>look().area===2&&look().mode==='play')
   assert.equal((await p.look()).jump,0);await silent('KeyE','1-2 after the gate of 1-1')
   await lift('KeyE');await press('KeyE');assert.equal((await p.look()).jump,1,'The next press jumps');await lift('KeyE')
+
+  // A dialog opens with a button chosen. The repeats of a key that is still down do not
+  // press it, and a long Enter does not go on to the next screen. These keys pass through
+  // the browser's own handling of buttons; a second down of a held key is a repeat.
+  const board=p.page.keyboard
+  await p.until(()=>!look().flying);await board.down('Space');await p.until(()=>!look().flying)
+  await p.page.click('#pause');await p.until(()=>look().mode==='pause')
+  for(let i=0;i<3;i++)await board.down('Space')
+  await board.up('Space');await p.still('pause')
+  // Pressed anew, the same key does press the button.
+  await board.down('Space');await board.up('Space');await resumed()
+  // Out to the main screen by keys alone, with a long Enter on its button.
+  await board.press('Escape');await p.until(()=>look().mode==='pause')
+  for(let i=0;i<14&&!/^메인 화면/.test(await p.page.evaluate(()=>document.activeElement.textContent.trim()));i++)await board.press('Tab')
+  await board.down('Enter');await p.page.waitForFunction(()=>screenNow()==='menu')
+  // The first repeat comes later than the browser takes the focus off the closed dialog.
+  // Nothing is chosen then, and the game's own start key hears the repeats.
+  await p.page.waitForFunction(()=>document.activeElement===document.body)
+  for(let i=0;i<3;i++)await board.down('Enter')
+  await board.up('Enter')
+  // A start from the main screen takes a moment to show.
+  const left=await p.page.waitForFunction(()=>screenNow()!=='menu',null,{timeout:4000}).then(()=>p.page.evaluate(()=>screenNow()),()=>'')
+  assert.equal(left,'','A long Enter went on from the main screen')
   await p.done()
 }
 
@@ -249,4 +273,5 @@ try{
 console.log(about)
 console.log('PASS: keys released elsewhere or still held on return start nothing, a new key walks, sprints or jumps at once, one press is one call')
 console.log('PASS: Space, E, R and J held through another window, a pause, a fall and the next section start nothing by their repeats')
+console.log('PASS: a held Space does not answer the pause dialog and a long Enter stays on the main screen')
 console.log('PASS: two fingers on phone and tablet through a turned screen, another tab, the pause button and a system gesture')
