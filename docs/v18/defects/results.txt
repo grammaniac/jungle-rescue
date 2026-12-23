@@ -1,0 +1,198 @@
+03  control passes     8s  control: no defect  ·  node tests/duri.mjs
+03  caught             1s  hand stays when Tom is near  ·  node tests/duri.mjs
+      tests/duri.mjs:13  Hand after the first clue
+03  caught             1s  hand comes too late  ·  node tests/duri.mjs
+      tests/duri.mjs:13  First sight of the hand: 1.4249999999999974 instead of 0.16
+03  caught             1s  no rustle at the clue  ·  node tests/duri.mjs
+      tests/duri.mjs:13  The rustle must reach the first clue: 0.054996881906032614,0.05499705287756749
+03  caught             1s  hands miss each other  ·  node tests/duri.mjs
+      tests/duri.mjs:13  Hands 1.2745708507755251 apart at 0.8416666666666661
+03  caught             2s  rescue takes longer  ·  node tests/duri.mjs
+      tests/duri.mjs:13  The rescue must keep its two seconds: 2.308333333333333 instead of 2
+03  caught             2s  second save in the rescue  ·  node tests/duri.mjs
+      tests/duri.mjs:13  No second save during it 2 !== 1
+03  caught             2s  Duri does not point the way  ·  node tests/duri.mjs
+      tests/duri.mjs:13  Duri must point down the path
+03  caught             3s  bridge falls before the call  ·  node tests/duri.mjs
+      tests/duri.mjs:13  The bridge moved before the call + actual - expected + -1.5707047960292584 - -1.5707963267948966 ^
+03  caught             3s  second Duri appears on the call  ·  node tests/duri.mjs
+      tests/duri.mjs:13  Expected values to be strictly equal: 2 !== 1
+03  caught             3s  a held key calls again  ·  node tests/duri.mjs
+      tests/duri.mjs:13  One press, one call 3 !== 1
+03  caught             3s  the scene spends the real rescue  ·  node tests/duri.mjs
+      tests/duri.mjs:13  Calling Duri is free + actual - expected + '[2,0,1,0,0,[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],9,1,false]' - '[2,0,0,0,0,[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+03  caught             5s  the gem counts as a call  ·  node tests/duri.mjs
+      tests/duri.mjs:13  Expected values to be strictly equal: 1 !== 0
+03  caught             3s  two knocks of wood  ·  node tests/duri.mjs
+      tests/duri.mjs:13  One knock of wood, not 2 2 !== 1
+03  caught             3s  hand jumps at the leap  ·  node tests/duri.mjs
+      tests/duri.mjs:13  Hand 0 jumps 0.4196666073789078 at 2.3166666666666407
+03  caught             6s  no rescue left in 2-2  ·  node tests/duri.mjs
+      tests/duri.mjs:13  Expected values to be strictly equal: 'death' !== 'play'
+03  caught             3s  own key ignored  ·  node tests/duri.mjs
+      tests/duri.mjs:13  Time of touchdown: 0 instead of 1.66
+04  control passes     4s  control: no defect  ·  node tests/family.mjs
+04  control passes     1s  control: no defect  ·  node arcade/beat/check.mjs
+04  caught             0s  stage 30 counts as an animal  ·  node tests/family.mjs
+      tests/family.mjs:21  Expected values to be strictly equal: 32 !== 31
+04  caught             0s  Julia appears by her star  ·  node tests/family.mjs
+      tests/family.mjs:21  The rating of stage 30 is neither an animal nor Julia '[29,30]' !== '[30]'
+04  caught             1s  a replay counts as joining  ·  node tests/family.mjs
+      tests/family.mjs:21  Rescued twice
+04  caught             2s  practice shows the badge  ·  node tests/family.mjs
+      tests/family.mjs:21  Practice
+04  caught             1s  the badge stays in the next stage  ·  node tests/family.mjs
+      tests/family.mjs:21  The expression evaluated to a falsy value: assert(!shown())
+04  caught             1s  the badge counts too few  ·  node tests/family.mjs
+      tests/family.mjs:21  Expected values to be strictly equal: + actual - expected + '두리 합류 · 0/29' - '두리 합류 · 1/29' ^
+04  caught             4s  instant photo after every chapter  ·  node tests/family.mjs
+      tests/family.mjs:21  Only the first chapter
+04  caught             3s  instant photo after every replay  ·  node tests/family.mjs
+      tests/family.mjs:21  Only the first time
+04  caught             0s  looking writes a save  ·  node tests/family.mjs
+      tests/family.mjs:21  Looking wrote a save + actual - expected + '{"hearts":{"count":1,"found":0,"used":0,"medals":0,"misses":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},"bonds":{"spent":0,"badges":0,"gold":0,"secrets":0,"enabled":true,"charm"
+04  caught             0s  closing leads elsewhere  ·  node tests/family.mjs
+      tests/family.mjs:21  Expected values to be strictly equal: '우리들의 사진' !== '동물 도감'
+04  caught             0s  full photo open before the ending  ·  node tests/family.mjs
+      tests/family.mjs:21  Expected values to be strictly equal: false !== true
+04  caught             4s  old save is filled up  ·  node tests/family.mjs
+      tests/family.mjs:21  Expected values to be strictly equal: + actual - expected + '<figure class="family"><span class="crowd" role="img" aria-label="Tom 곁에 모인 친구 27마리: 두리, 천산갑, 뿔새, 산양, 콩이, 나무늘보, 보글, 물왕도마뱀, 사슴, 서리, 과일박쥐, 독수리, 표범, 바위너구리, 눈표범, 말레이곰, 안경원숭이, 맥, 비단털원숭
+04  caught             4s  3D stage loads without a request  ·  node tests/family.mjs
+      tests/family.mjs:21  The 3D stage was opened without a request 8 !== 0
+04  caught             0s  Duri stands far from Tom  ·  node tests/family.mjs
+      tests/family.mjs:21  Duri stands next to Tom
+04  caught             0s  rows hide each other  ·  node tests/family.mjs
+      tests/family.mjs:21  Face 29 hides face 9
+04  caught             5s  photo flag is lost  ·  node tests/family.mjs
+      tests/family.mjs:21  Expected values to be strictly equal: false !== true
+04  caught             5s  way back leads to the playground  ·  node tests/family.mjs
+      tests/family.mjs:21  Expected values to be strictly equal: + actual - expected + '정글 놀이터' - '우리들의 사진'
+04  caught             3s  chapter dialog gets another button  ·  node tests/family.mjs
+      tests/family.mjs:21  Expected values to be strictly equal: + actual - expected + 'action primary 다음 챕터 시작|action 함께 춤추기 · 세 번의 노크|action 메인 화면' - 'action primary 다음 챕터 시작|action 함께 춤추기 · 세 번의 노크|action 메인 화면|undefined 사진'
+04  caught             2s  instant photo gone after a look  ·  node tests/family.mjs
+      tests/family.mjs:21  The expression evaluated to a falsy value: assert(!$('snapshot').hidden)
+04  caught             1s  Escape in the studio leads nowhere  ·  node arcade/beat/check.mjs
+      arcade/beat/check.mjs:106  Expected values to be strictly equal: 0 !== 1
+04  caught             1s  studio does not open for the photo  ·  node arcade/beat/check.mjs
+      arcade/beat/check.mjs:102  Expected values to be strictly equal: true !== false
+04  control passes    36s  control: no defect  ·  node tests/photo.mjs pictures smallWide
+04  caught            20s  badge under the jump button  ·  node tests/photo.mjs pictures smallWide
+      tests/photo.mjs:158  smallWide + actual - expected { + covered: [ + 'touchJump' + ], - covered: [], faces: 0, inside: true, mode: 'rescue', pointer: 'none', shown: true,
+04  caught             5s  photo buttons cut off  ·  node tests/photo.mjs pictures pc
+      tests/photo.mjs:71  pc nobody: [{"id":"close","text":"close","disabled":false,"width":32,"height":22,"seen":true},{"id":"","text":"돌아가기","disabled":false,"width":1114,"height":50,"seen":false},{"id":"","text":"전원 기념사진 · 잠김","disabled":true,"width":1114,"height
+04  caught             8s  instant photo over the dialog, room above  ·  node tests/photo.mjs pictures phone
+      tests/photo.mjs:196  phone: the instant photo covers the dialog + actual - expected + [ + '챕터 01 완료' + ] - []
+04  caught             7s  instant photo over the dialog, no room  ·  node tests/photo.mjs pictures short
+      tests/photo.mjs:196  short: the instant photo covers the dialog + actual - expected + [ + '챕터 01 완료', + '코끼리 우리 아래에서 강 하류로 이어지는 수송 지도를 찾았습니다.이번 챕터 ★ 10 / 15' + ] - []
+04  caught             7s  instant photo over the dialog, room beside  ·  node tests/photo.mjs pictures pc
+      tests/photo.mjs:196  pc: the instant photo covers the dialog + actual - expected + [ + '챕터 01 완료', + '코끼리 우리 아래에서 강 하류로 이어지는 수송 지도를 찾았습니다.이번 챕터 ★ 10 / 15', + '다음 챕터 시작', + '함께 춤추기 · 세 번의 노크' + ] - []
+04  caught            15s  badge over the joined hands on a short phone  ·  node tests/photo.mjs pictures short
+      tests/photo.mjs:158  short + actual - expected { covered: [], + faces: 2, - faces: 0, inside: true, mode: 'rescue', pointer: 'none', shown: true, stage: 0
+04  caught            14s  badge over the scene on a phone held sideways  ·  node tests/photo.mjs pictures oldWide
+      tests/photo.mjs:158  oldWide + actual - expected { covered: [], + faces: 1, - faces: 0, inside: true, mode: 'rescue', pointer: 'none', shown: true, stage: 0
+04  caught            15s  the longest name leaves the screen  ·  node tests/photo.mjs pictures old
+      tests/photo.mjs:164  old: a name does not fit + actual - expected + [ + [ + '비단털원숭이 합류 · 1/29', + { + covered: [], + faces: 0, + inside: false + } + ] + ] - []
+04  caught             7s  instant photo on the title of an old phone  ·  node tests/photo.mjs pictures old
+      tests/photo.mjs:196  old: the instant photo covers the dialog + actual - expected + [ + '챕터 01 완료' + ] - []
+05  control passes    29s  control: no defect  ·  node tests/cover.mjs
+05  caught             5s  title moves with cover b  ·  node tests/cover.mjs
+      tests/cover.mjs:116  pc: title and buttons moved + actual - expected [ 'release 1188 672 50 16', + 'logo 149 46 372 307', + 'duo 261 387 148 17', + 'play 183 427 305 57', + 'chapters 183 501 305 57', + 'album 183 569 148 57', + 'playground 340 569 148 57', - 'l
+05  caught            17s  tall picture sits too low  ·  node tests/cover.mjs
+      tests/cover.mjs:128  Expected values to be strictly deep-equal: + actual - expected + [ + 'phoneShort: eyes in view {"duri":0,"kongi":1}', + 'small: eyes in view {"duri":0,"kongi":1}', + 'tablet: eyes in view {"duri":0,"kongi":0}', + 'short: eyes in view {"duri
+05  caught            10s  present cover repeats on tablets  ·  node tests/cover.mjs
+      tests/cover.mjs:91  tablet a: the picture repeats
+05  caught            17s  bright haze behind the title  ·  node tests/cover.mjs
+      tests/cover.mjs:128  Expected values to be strictly deep-equal: + actual - expected + [ + 'pc .english: 11.5 on a, 1.7 on b', + 'pc .logo: 7.7 on a, 2.1 on b', + 'pc .logo span: 6.6 on a, 1.4 on b', + 'pc #duo: 16.5 on a, 3.1 on b', + 'pc #tips: 16.8 on a, 3.3 
+05  caught             1s  wide picture on tall screens  ·  python3 scripts/offline.py --cover b
+      ValueError: The page no longer uses cover-b-tall.webp
+05  caught            25s  single file b forgets its choice  ·  node tests/cover.mjs
+      tests/cover.mjs:148  Jungle-V18.0-cover-b.html on pc differs from the page by 29.25703803168403
+05  caught            17s  button covers Duri on wide screens  ·  node tests/cover.mjs
+      tests/cover.mjs:128  Expected values to be strictly deep-equal: + actual - expected + [ + 'pc: eyes in view {"duri":0,"kongi":2}', + 'phoneWide: eyes in view {"duri":0,"kongi":2}', + 'shortWide: eyes in view {"duri":0,"kongi":2}', + 'tabletWide: eyes in view {"
+05  caught            19s  English line faint on a tablet held sideways  ·  node tests/cover.mjs
+      tests/cover.mjs:128  Expected values to be strictly deep-equal: + actual - expected + [ + 'tabletWide .english: 6.1 on a, 3.9 on b' + ] - []
+06  control passes    29s  control: no defect  ·  node tests/return.mjs
+06  caught            35s  leaving the window does not pause  ·  node tests/return.mjs
+      tests/return.mjs:61  page.waitForFunction: Timeout 30000ms exceeded.
+06  caught            10s  fingers stay down after a break  ·  node tests/return.mjs
+      tests/return.mjs:48  phone: something moved by itself + actual - expected [ 'pause', + 'ShiftLeft', - '', 1.7264200000000094, 0, 3 ]
+06  caught            14s  stick stays down after turning  ·  node tests/return.mjs
+      tests/return.mjs:58  Error: phone: waited for ([w])=>innerWidth===w&&!/stick|run/.test(look().held) at {"mode":"play","area":2,"x":0.48505601918013797,"at":18,"time":10.81280000000003,"flying":false,"call":0,"jump":1,"gems":1,"sound":"running","hint":"[구조] 긴팔원숭
+06  caught             4s  keys stay down after a break  ·  node tests/return.mjs
+      tests/return.mjs:48  pc: something moved by itself + actual - expected [ 'pause', + 'KeyW', - '', 1.5879819999999978, 0, 0 ]
+06  caught             9s  a held key continues the game  ·  node tests/return.mjs
+      tests/return.mjs:48  pc: something moved by itself + actual - expected [ + 'play', + 'KeyW', + 2.367552, - 'pause', - '', - 0.9743579999999981, 0, 0 ]
+06  caught            16s  second finger cannot pause  ·  node tests/return.mjs
+      tests/return.mjs:48  phone: something moved by itself + actual - expected [ + 'play', + 'run stick', + 4.439259999999992, - 'pause', - '', - 1.9728399999999904, 0, 4 ]
+06  caught            20s  second finger cannot use the gem  ·  node tests/return.mjs
+      tests/return.mjs:167  phone: the gem did not answer 1 !== 0
+06  caught            19s  a held call key calls after a break  ·  node tests/return.mjs
+      tests/return.mjs:48  pc: something moved by itself + actual - expected [ 'play', + 'KeyJ', - '', 4.373179999999994, + 1, 0, - 0 ]
+06  caught            18s  a system gesture leaves the stick down  ·  node tests/return.mjs
+      tests/return.mjs:48  phone: something moved by itself + actual - expected [ 'play', + 'run stick', + 4.192839999999985, - '', - 1.7256799999999795, 0, 5 ]
+06  caught             7s  sound goes on in a hidden tab  ·  node tests/return.mjs
+      tests/return.mjs:63  pc: sound goes on behind another tab + actual - expected + 'running' - 'suspended'
+06  caught            37s  sound stays off on return  ·  node tests/return.mjs
+      tests/return.mjs:66  page.waitForFunction: Timeout 30000ms exceeded.
+06  control passes    57s  control: no defect  ·  node tests/standalone.mjs
+06  caught             0s  opening music missing from the file  ·  python3 scripts/offline.py
+      ValueError: Unresolved module or asset in offline build
+06  caught            26s  portraits missing from the file  ·  node tests/standalone.mjs
+      tests/standalone.mjs:46  page.evaluate: EncodingError: The source image cannot be decoded.
+06  caught            55s  the page asks another site for a style  ·  node tests/standalone.mjs
+      tests/standalone.mjs:92  Expected values to be strictly deep-equal: + actual - expected [ + [ + 'https://example.com/x.css', + 'https://example.com/x.css' + ], + [ + 'Failed https://example.com/x.css', + 'Failed to load resource: net::ERR_INTERNET_DISCONNECTED', + 
+06  caught            58s  arcade pages missing from the file  ·  node tests/standalone.mjs
+      tests/standalone.mjs:72  locator.click: Timeout 30000ms exceeded. Call log: - waiting for locator('#arcade iframe').contentFrame().locator('#allPhoto')
+06  caught            26s  save not written  ·  node tests/standalone.mjs
+      tests/standalone.mjs:67  Expected values to be strictly equal: + actual - expected + '0 / 29' - '29 / 29 + Julia'
+06  caught            65s  arcade does not close  ·  node tests/standalone.mjs
+      tests/standalone.mjs:43  page.click: Timeout 30000ms exceeded. Call log: - waiting for locator('#panel button:has-text("돌아가기")') - locator resolved to <button class="action">돌아가기</button> - attempting click action 2 × waiting for element to be visible, enabled and 
+06  caught            97s  portrait export breaks  ·  node tests/standalone.mjs
+      tests/standalone.mjs:50  page.waitForEvent: Timeout 60000ms exceeded while waiting for event "download" =========================== logs =========================== waiting for event "download" ============================================================
+06  control passes    55s  control: no defect  ·  node tests/update.mjs
+06  caught            58s  old saves refused  ·  node tests/update.mjs
+      tests/update.mjs:43  page.click: Timeout 30000ms exceeded. Call log: - waiting for locator('#panel button:has-text("이 기록 사용")')
+06  caught             0s  a changed module keeps its old address  ·  python3 scripts/offline.py
+      ValueError: Unresolved module or asset in offline build
+06  caught             0s  an old stamp survives  ·  python3 scripts/offline.py
+      ValueError: Stale version for survey.js
+06  caught            94s  an old open page cannot leave the dance  ·  node tests/update.mjs
+      tests/update.mjs:68  page.waitForSelector: Timeout 30000ms exceeded. Call log: - waiting for locator('#arcade') to be detached 25 × locator resolved to visible <dialog open="" id="arcade">…</dialog>
+06  caught            38s  best scores lost  ·  node tests/update.mjs
+      tests/update.mjs:93  Expected values to be strictly equal: + actual - expected + undefined - '1,800'
+06  caught            34s  the new save cannot go back  ·  node tests/update.mjs
+      tests/update.mjs:128  middle + actual - expected ... Skipped lines { bonds: { badges: 0, charm: 0, enabled: true, ... ], + format: 'jungle-8', - format: 'jungle-7', hearts: { count: 0, found: 0, medals: 0, misses: [
+06  caught            41s  the first rescue is saved too late  ·  node tests/update.mjs
+      tests/update.mjs:142  The expression evaluated to a falsy value: assert(first.s[0]>0)
+06  control passes    78s  control: no defect  ·  node tests/old-bugs.mjs {v17}
+06  caught             4s  7-2: holding E no longer breathes  ·  node tests/old-bugs.mjs
+      tests/old-bugs.mjs:32  7-2 breathing survival: 숨이 다했습니다. 황금 원에 다가갈 때부터 E를 누르고 계세요.
+06  caught             7s  7-2: explore forgets the last ring  ·  node tests/old-bugs.mjs
+      tests/old-bugs.mjs:32  7-2 breathing does not return to its safe point
+06  caught            14s  14-4: the retry starts the stage again  ·  node tests/old-bugs.mjs
+      tests/old-bugs.mjs:32  The expression evaluated to a falsy value: assert(L===stage&&journey.i===leg)
+06  caught            14s  17-2: a wrong beat starts from the first phrase  ·  node tests/old-bugs.mjs
+      tests/old-bugs.mjs:32  stalled {"L":16,"i":1,"mode":"play","state":"walk","x":0,"s":8,"hint":"친구들의 춤으로 북을 깨워요"}
+06  caught            12s  17-2: a wrong beat costs a heart  ·  node tests/old-bugs.mjs
+      tests/old-bugs.mjs:32  The expression evaluated to a falsy value: assert(trek.action.guide.phrase===1&&trek.hearts===(easy()?5:hard()?1:3)&&mode==='play')
+06  caught            23s  30-2: explore forgets the vine  ·  node tests/old-bugs.mjs
+      tests/old-bugs.mjs:32  30-2 vines does not return to its safe point
+06  caught            29s  30-4: explore forgets the head  ·  node tests/old-bugs.mjs
+      tests/old-bugs.mjs:32  30-4 crocodiles does not return to its safe point
+06  caught            31s  30-8: explore closes the bridge  ·  node tests/old-bugs.mjs
+      tests/old-bugs.mjs:32  30-8 Julia does not return to its safe point
+06  caught            67s  the crocodiles are a little faster  ·  node tests/old-bugs.mjs {v17}
+      tests/old-bugs.mjs:222  30-4 crocodiles, adventure, cleared with keys, sample 4 + actual - expected + 'play|head|29|3|1|-1.06839|-0.35259|7.02236||1.25|0|왼쪽 입을 닫았습니다 · 발밑 1.6초||A / D 방향 선택 Space 도약' - 'play|head|29|3|1|-1.06839|-0.3526|7.02236||1.25|0|왼쪽 입을 닫았습니다 
+06  caught            13s  27-4: explore returns to the first pad  ·  node tests/old-bugs.mjs
+      tests/old-bugs.mjs:32  27-4 fire returns to 1
+06  caught            11s  14-4: explore returns to the start  ·  node tests/old-bugs.mjs
+      tests/old-bugs.mjs:32  14-4 falling rocks returns to 1
+06  caught            62s  the net of 29-3 moves a little faster  ·  node tests/old-bugs.mjs {v17}
+      tests/old-bugs.mjs:222  29-3 net, adventure, failed, sample 39 + actual - expected + 'play|walk|28|2|0|1.14848|0|23.11848|1|0|0|협동 1 / 3||서리의 표식 ↑ 6m' - 'play|walk|28|2|0|1.17559|0|23.14559|1|0|0|협동 1 / 3||서리의 표식 ↑ 6m'
+06  caught            56s  the cliff grip is a little shorter  ·  node tests/old-bugs.mjs {v17}
+      tests/old-bugs.mjs:222  30-6 cliff, adventure, cleared with keys, sample 11 + actual - expected + 'play|hop|29|5|2|0|-1.35716|10.59||3|1.58333|||' - 'play|hop|29|5|2|0|-1.35716|10.59||3|1.63333|||'
+06  caught             6s  survival returns to the same stage  ·  node tests/old-bugs.mjs
+      tests/old-bugs.mjs:32  The expression evaluated to a falsy value: assert(L===first&&journey.i===0&&trek.hearts===1&&current===first)
+06  caught             6s  survival keeps the later stage in the save  ·  node tests/old-bugs.mjs
+      tests/old-bugs.mjs:32  The expression evaluated to a falsy value: assert(L===first&&journey.i===0&&trek.hearts===1&&current===first)
+94 of 94 planted defects caught, 9 of 9 controls pass

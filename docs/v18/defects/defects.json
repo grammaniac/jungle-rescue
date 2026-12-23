@@ -1,0 +1,1464 @@
+[
+ {
+  "task": "03",
+  "name": "control: no defect",
+  "run": [
+   "node tests/duri.mjs"
+  ],
+  "edits": []
+ },
+ {
+  "task": "03",
+  "name": "hand stays when Tom is near",
+  "run": [
+   "node tests/duri.mjs"
+  ],
+  "edits": [
+   [
+    "duri.js",
+    "near=Math.hypot(X-p.x,S-p.s)<2.8||p.s>S-.5",
+    "near=false"
+   ]
+  ]
+ },
+ {
+  "task": "03",
+  "name": "hand comes too late",
+  "run": [
+   "node tests/duri.mjs"
+  ],
+  "edits": [
+   [
+    "duri.js",
+    "let start=.12,",
+    "let start=1.4,"
+   ]
+  ]
+ },
+ {
+  "task": "03",
+  "name": "no rustle at the clue",
+  "run": [
+   "node tests/duri.mjs"
+  ],
+  "edits": [
+   [
+    "duri.js",
+    "+.2*exp(-(((run-s+S)/1.7)**2))*sin(time*17)",
+    ""
+   ]
+  ]
+ },
+ {
+  "task": "03",
+  "name": "hands miss each other",
+  "run": [
+   "node tests/duri.mjs"
+  ],
+  "edits": [
+   [
+    "duri.js",
+    "hold.set(-side*.02,.83+",
+    "hold.set(-side*.02,.98+"
+   ],
+   [
+    "duri.js",
+    "hero.bends[near*2].localToWorld(hold.set(0,-.414,0))",
+    "hold.set(0,.8,-9)"
+   ]
+  ]
+ },
+ {
+  "task": "03",
+  "name": "rescue takes longer",
+  "run": [
+   "node tests/duri.mjs"
+  ],
+  "edits": [
+   [
+    "game.js",
+    "L===19?3.26:2)",
+    "L===19?3.26:L?2:2.3)"
+   ]
+  ]
+ },
+ {
+  "task": "03",
+  "name": "second save in the rescue",
+  "run": [
+   "node tests/duri.mjs"
+  ],
+  "edits": [
+   [
+    "game.js",
+    " if(L===0)firstFriend.leave(captive,st,-dir)",
+    " if(L===0)firstFriend.leave(captive,st,-dir)\n if(L===0&&st>.9&&st-dt<=.9){wallet.count=3;save()}"
+   ]
+  ]
+ },
+ {
+  "task": "03",
+  "name": "Duri does not point the way",
+  "run": [
+   "node tests/duri.mjs"
+  ],
+  "edits": [
+   [
+    "duri.js",
+    "hold.x-=side*.72;hold.y+=.46;hold.z-=.44",
+    "hold.x-=side*.72;hold.y+=.46;hold.z+=.44"
+   ]
+  ]
+ },
+ {
+  "task": "03",
+  "name": "bridge falls before the call",
+  "run": [
+   "node tests/duri.mjs"
+  ],
+  "edits": [
+   [
+    "duri.js",
+    "const called=age>=0\n",
+    "if(age<0&&time>5)age=time-5\n   const called=age>=0\n"
+   ]
+  ]
+ },
+ {
+  "task": "03",
+  "name": "second Duri appears on the call",
+  "run": [
+   "node tests/duri.mjs"
+  ],
+  "edits": [
+   [
+    "expedition.js",
+    "   if(!q.rope){\n     if(friend&&!trio&&!q.ruin)friend.visible=false",
+    "   {\n     if(friend&&!trio&&!q.ruin&&!q.rope)friend.visible=false"
+   ]
+  ]
+ },
+ {
+  "task": "03",
+  "name": "a held key calls again",
+  "run": [
+   "node tests/duri.mjs"
+  ],
+  "edits": [
+   [
+    "game.js",
+    "hold:key('KeyE'),call:hit('KeyJ')})",
+    "hold:key('KeyE'),call:hit('KeyJ')})\n if(L===1&&key('KeyJ')&&tr.leg.kind==='partner'&&st>9&&st<9.01)callFriendAgain()"
+   ],
+   [
+    "game.js",
+    "function hasJumpCue(){",
+    "function callFriendAgain(){recordEvent('call','',0)}\nfunction hasJumpCue(){"
+   ]
+  ]
+ },
+ {
+  "task": "03",
+  "name": "the scene spends the real rescue",
+  "run": [
+   "node tests/duri.mjs"
+  ],
+  "edits": [
+   [
+    "game.js",
+    "   recordEvent('call','',id)\n",
+    "   recordEvent('call','',id);if(L===1)bonds.spent|=chapterBit()\n"
+   ]
+  ]
+ },
+ {
+  "task": "03",
+  "name": "the gem counts as a call",
+  "run": [
+   "node tests/duri.mjs"
+  ],
+  "edits": [
+   [
+    "game.js",
+    "     recordEvent('gem');wallet.count--;wallet.used|=chapterBit();commit()",
+    "     recordEvent('gem');recordEvent('call','',0);wallet.count--;wallet.used|=chapterBit();commit()"
+   ]
+  ]
+ },
+ {
+  "task": "03",
+  "name": "two knocks of wood",
+  "run": [
+   "node tests/duri.mjs"
+  ],
+  "edits": [
+   [
+    "duri.js",
+    "     noise(310,.68,.27,0,1.3);",
+    "     noise(310,.68,.27,0,1.3);noise(310,.68,.27,.1,1.3);"
+   ]
+  ]
+ },
+ {
+  "task": "03",
+  "name": "hand jumps at the leap",
+  "run": [
+   "node tests/duri.mjs"
+  ],
+  "edits": [
+   [
+    "duri.js",
+    "sat(leap*6)*sat((1-leap)*6)",
+    "leap>0&&leap<1?1:0"
+   ]
+  ]
+ },
+ {
+  "task": "03",
+  "name": "no rescue left in 2-2",
+  "run": [
+   "node tests/duri.mjs"
+  ],
+  "edits": [
+   [
+    "game.js",
+    " const n=helper()\n if(n===undefined)return false",
+    " const n=helper()\n if(n===undefined||L===1)return false"
+   ]
+  ]
+ },
+ {
+  "task": "03",
+  "name": "own key ignored",
+  "run": [
+   "node tests/duri.mjs"
+  ],
+  "edits": [
+   [
+    "game.js",
+    "call:hit('KeyJ')})",
+    "call:hit('KeyJ')&&bindings.includes('KeyJ')})"
+   ]
+  ]
+ },
+ {
+  "task": "04",
+  "name": "control: no defect",
+  "run": [
+   "node tests/family.mjs"
+  ],
+  "edits": []
+ },
+ {
+  "task": "04",
+  "name": "control: no defect",
+  "run": [
+   "node arcade/beat/check.mjs"
+  ],
+  "edits": []
+ },
+ {
+  "task": "04",
+  "name": "stage 30 counts as an animal",
+  "run": [
+   "node tests/family.mjs"
+  ],
+  "edits": [
+   [
+    "family.js",
+    "animals=[...Array(29).keys()]",
+    "animals=[...Array(30).keys()]"
+   ]
+  ]
+ },
+ {
+  "task": "04",
+  "name": "Julia appears by her star",
+  "run": [
+   "node tests/family.mjs"
+  ],
+  "edits": [
+   [
+    "family.js",
+    "n===julia?complete:stars[n]>0",
+    "n===julia?stars[29]>0:stars[n]>0"
+   ]
+  ]
+ },
+ {
+  "task": "04",
+  "name": "a replay counts as joining",
+  "run": [
+   "node tests/family.mjs"
+  ],
+  "edits": [
+   [
+    "game.js",
+    "firstTime=!stars[L]&&L<29",
+    "firstTime=L<29"
+   ]
+  ]
+ },
+ {
+  "task": "04",
+  "name": "practice shows the badge",
+  "run": [
+   "node tests/family.mjs"
+  ],
+  "edits": [
+   [
+    "game.js",
+    "   $('prompt').textContent='연습 성공'\n",
+    "   $('prompt').textContent='연습 성공';showJoined(L)\n"
+   ]
+  ]
+ },
+ {
+  "task": "04",
+  "name": "the badge stays in the next stage",
+  "run": [
+   "node tests/family.mjs"
+  ],
+  "edits": [
+   [
+    "game.js",
+    " chorus=null;trek=null;showJoined(-1)\n",
+    " chorus=null;trek=null\n"
+   ]
+  ]
+ },
+ {
+  "task": "04",
+  "name": "the badge counts too few",
+  "run": [
+   "node tests/family.mjs"
+  ],
+  "edits": [
+   [
+    "game.js",
+    "friendCount(stars)+'/29</span>",
+    "(friendCount(stars)-1)+'/29</span>"
+   ]
+  ]
+ },
+ {
+  "task": "04",
+  "name": "instant photo after every chapter",
+  "run": [
+   "node tests/family.mjs"
+  ],
+  "edits": [
+   [
+    "game.js",
+    "const photo=joined===4",
+    "const photo=joined>=0"
+   ]
+  ]
+ },
+ {
+  "task": "04",
+  "name": "instant photo after every replay",
+  "run": [
+   "node tests/family.mjs"
+  ],
+  "edits": [
+   [
+    "game.js",
+    "const photo=joined===4",
+    "const photo=L===4"
+   ]
+  ]
+ },
+ {
+  "task": "04",
+  "name": "looking writes a save",
+  "run": [
+   "node tests/family.mjs"
+  ],
+  "edits": [
+   [
+    "game.js",
+    "function familyPanel(back){\n",
+    "function familyPanel(back){\n save()\n"
+   ]
+  ]
+ },
+ {
+  "task": "04",
+  "name": "closing leads elsewhere",
+  "run": [
+   "node tests/family.mjs"
+  ],
+  "edits": [
+   [
+    "game.js",
+    "familyPanel(album)",
+    "familyPanel(dismiss)"
+   ]
+  ]
+ },
+ {
+  "task": "04",
+  "name": "full photo open before the ending",
+  "run": [
+   "node tests/family.mjs"
+  ],
+  "edits": [
+   [
+    "game.js",
+    "   complete?[['전원 기념사진',all]",
+    "   found?[['전원 기념사진',all]"
+   ]
+  ]
+ },
+ {
+  "task": "04",
+  "name": "old save is filled up",
+  "run": [
+   "node tests/family.mjs"
+  ],
+  "edits": [
+   [
+    "game.js",
+    " stars=p.s;best=p.t",
+    " stars=p.s.map((v,n)=>v||+(n<p.current));best=p.t"
+   ]
+  ]
+ },
+ {
+  "task": "04",
+  "name": "3D stage loads without a request",
+  "run": [
+   "node tests/family.mjs"
+  ],
+  "edits": [
+   [
+    "game.js",
+    "function familyPanel(back){\n",
+    "function familyPanel(back){\n openArcade('beat',{photo:true},()=>{})\n"
+   ]
+  ]
+ },
+ {
+  "task": "04",
+  "name": "Duri stands far from Tom",
+  "run": [
+   "node tests/family.mjs"
+  ],
+  "edits": [
+   [
+    "family.js",
+    "i%2?line.push(first+i):line.unshift(first+i)",
+    "line.push(first+i)"
+   ]
+  ]
+ },
+ {
+  "task": "04",
+  "name": "rows hide each other",
+  "run": [
+   "node tests/family.mjs"
+  ],
+  "edits": [
+   [
+    "family.js",
+    "tall-lift*row-h",
+    "tall-lift*.35*row-h"
+   ]
+  ]
+ },
+ {
+  "task": "04",
+  "name": "photo flag is lost",
+  "run": [
+   "node tests/family.mjs"
+  ],
+  "edits": [
+   [
+    "game.js",
+    "photo:!!back}",
+    "photo:false}"
+   ]
+  ]
+ },
+ {
+  "task": "04",
+  "name": "way back leads to the playground",
+  "run": [
+   "node tests/family.mjs"
+  ],
+  "edits": [
+   [
+    "game.js",
+    "   if(back)back()\n   else if(previous==='menu')playground()",
+    "   if(previous==='menu')playground()\n   else if(back)back()"
+   ]
+  ]
+ },
+ {
+  "task": "04",
+  "name": "chapter dialog gets another button",
+  "run": [
+   "node tests/family.mjs"
+  ],
+  "edits": [
+   [
+    "game.js",
+    " if(photo)showSnapshot(",
+    " if(photo){const b=document.createElement('button');b.innerHTML='사진';$('panel').append(b)}\n if(photo)showSnapshot("
+   ]
+  ]
+ },
+ {
+  "task": "04",
+  "name": "instant photo gone after a look",
+  "run": [
+   "node tests/family.mjs"
+  ],
+  "edits": [
+   [
+    "game.js",
+    "showSnapshot(()=>familyPanel(()=>chapterEnd(photo)))",
+    "showSnapshot(()=>familyPanel(()=>chapterEnd()))"
+   ]
+  ]
+ },
+ {
+  "task": "04",
+  "name": "Escape in the studio leads nowhere",
+  "run": [
+   "node arcade/beat/check.mjs"
+  ],
+  "edits": [
+   [
+    "arcade/beat/play.js",
+    "if(k==='Escape')leaveStudio();return}",
+    "if(k==='Escape')closeStudio();return}"
+   ]
+  ]
+ },
+ {
+  "task": "04",
+  "name": "studio does not open for the photo",
+  "run": [
+   "node arcade/beat/check.mjs"
+  ],
+  "edits": [
+   [
+    "arcade/beat/play.js",
+    "   openStudio();$('allPhoto').focus",
+    "   $('allPhoto').focus"
+   ]
+  ]
+ },
+ {
+  "task": "04",
+  "name": "control: no defect",
+  "run": [
+   "python3 scripts/offline.py",
+   "node tests/photo.mjs pictures smallWide"
+  ],
+  "edits": []
+ },
+ {
+  "task": "04",
+  "name": "badge under the jump button",
+  "run": [
+   "python3 scripts/offline.py",
+   "node tests/photo.mjs pictures smallWide"
+  ],
+  "edits": [
+   [
+    "game.js",
+    "(verbs.width?verbs.left:innerWidth)",
+    "innerWidth+99"
+   ]
+  ]
+ },
+ {
+  "task": "04",
+  "name": "photo buttons cut off",
+  "run": [
+   "python3 scripts/offline.py",
+   "node tests/photo.mjs pictures pc"
+  ],
+  "edits": [
+   [
+    "index.html",
+    "@media(min-aspect-ratio:1/1){",
+    "@media(min-aspect-ratio:9/1){"
+   ]
+  ]
+ },
+ {
+  "task": "04",
+  "name": "instant photo over the dialog, room above",
+  "run": [
+   "python3 scripts/offline.py",
+   "node tests/photo.mjs pictures phone"
+  ],
+  "edits": [
+   [
+    "game.js",
+    "above?(r.top-h)/2:max(6,r.top-14)",
+    "above?r.top-h/2:max(6,r.top-14)"
+   ]
+  ]
+ },
+ {
+  "task": "04",
+  "name": "instant photo over the dialog, no room",
+  "run": [
+   "python3 scripts/offline.py",
+   "node tests/photo.mjs pictures short"
+  ],
+  "edits": [
+   [
+    "game.js",
+    "min(r.top-48,214):58",
+    "min(r.top-48,214):158"
+   ]
+  ]
+ },
+ {
+  "task": "04",
+  "name": "instant photo over the dialog, room beside",
+  "run": [
+   "python3 scripts/offline.py",
+   "node tests/photo.mjs pictures pc"
+  ],
+  "edits": [
+   [
+    "game.js",
+    "beside?r.right+(side-w)/2",
+    "beside?r.right-w"
+   ]
+  ]
+ },
+ {
+  "task": "04",
+  "name": "badge over the joined hands on a short phone",
+  "run": [
+   "python3 scripts/offline.py",
+   "node tests/photo.mjs pictures short"
+  ],
+  "edits": [
+   [
+    "game.js",
+    "innerHeight*.58",
+    "innerHeight*.28"
+   ]
+  ]
+ },
+ {
+  "task": "04",
+  "name": "badge over the scene on a phone held sideways",
+  "run": [
+   "python3 scripts/offline.py",
+   "node tests/photo.mjs pictures oldWide"
+  ],
+  "edits": [
+   [
+    "game.js",
+    "if(verbs.width&&innerWidth>innerHeight)",
+    "if(0)"
+   ]
+  ]
+ },
+ {
+  "task": "04",
+  "name": "the longest name leaves the screen",
+  "run": [
+   "python3 scripts/offline.py",
+   "node tests/photo.mjs pictures old"
+  ],
+  "edits": [
+   [
+    "game.js",
+    "low.right+w+12<=innerWidth&&",
+    ""
+   ],
+   [
+    "index.html",
+    "@media(max-width:340px){#joined{gap:5px;padding-right:9px;font-size:12px}}\n",
+    ""
+   ]
+  ]
+ },
+ {
+  "task": "04",
+  "name": "instant photo on the title of an old phone",
+  "run": [
+   "python3 scripts/offline.py",
+   "node tests/photo.mjs pictures old"
+  ],
+  "edits": [
+   [
+    "game.js",
+    "min(r.right-w+8,innerWidth-w-6)",
+    "r.right-w-12"
+   ],
+   [
+    "game.js",
+    "max(6,r.top-14)",
+    "r.top+12"
+   ]
+  ]
+ },
+ {
+  "task": "05",
+  "name": "control: no defect",
+  "run": [
+   "python3 scripts/offline.py",
+   "python3 scripts/offline.py --cover b",
+   "node tests/cover.mjs"
+  ],
+  "edits": []
+ },
+ {
+  "task": "05",
+  "name": "title moves with cover b",
+  "run": [
+   "python3 scripts/offline.py",
+   "python3 scripts/offline.py --cover b",
+   "node tests/cover.mjs"
+  ],
+  "edits": [
+   [
+    "index.html",
+    "\nbody{margin:0;background:#041714",
+    "\n:root[data-cover=b] #home{left:12%!important}\nbody{margin:0;background:#041714"
+   ]
+  ]
+ },
+ {
+  "task": "05",
+  "name": "tall picture sits too low",
+  "run": [
+   "python3 scripts/offline.py",
+   "python3 scripts/offline.py --cover b",
+   "node tests/cover.mjs"
+  ],
+  "edits": [
+   [
+    "index.html",
+    "center 80%/cover}",
+    "center 20%/cover}"
+   ]
+  ]
+ },
+ {
+  "task": "05",
+  "name": "present cover repeats on tablets",
+  "run": [
+   "python3 scripts/offline.py",
+   "python3 scripts/offline.py --cover b",
+   "node tests/cover.mjs"
+  ],
+  "edits": [
+   [
+    "index.html",
+    "auto max(100%,941px)}",
+    "auto}"
+   ]
+  ]
+ },
+ {
+  "task": "05",
+  "name": "bright haze behind the title",
+  "run": [
+   "python3 scripts/offline.py",
+   "python3 scripts/offline.py --cover b",
+   "node tests/cover.mjs"
+  ],
+  "edits": [
+   [
+    "index.html",
+    "--wide:linear-gradient(90deg,#00150f8c,transparent 48%),linear-gradient(0deg,#00130f80,transparent 24%),url(cover-b.webp",
+    "--wide:linear-gradient(0deg,#fff7,#fff7),url(cover-b.webp"
+   ]
+  ]
+ },
+ {
+  "task": "05",
+  "name": "wide picture on tall screens",
+  "run": [
+   "python3 scripts/offline.py",
+   "python3 scripts/offline.py --cover b",
+   "node tests/cover.mjs"
+  ],
+  "edits": [
+   [
+    "index.html",
+    "url(cover-b-tall.webp?v=18.0)",
+    "url(cover-b.webp?v=18.0)"
+   ]
+  ]
+ },
+ {
+  "task": "05",
+  "name": "single file b forgets its choice",
+  "run": [
+   "python3 scripts/offline.py",
+   "python3 scripts/offline.py --cover b",
+   "node tests/cover.mjs"
+  ],
+  "edits": [
+   [
+    "scripts/offline.py",
+    "'<html data-cover=\"b\" '",
+    "'<html '"
+   ]
+  ]
+ },
+ {
+  "task": "05",
+  "name": "button covers Duri on wide screens",
+  "run": [
+   "python3 scripts/offline.py",
+   "python3 scripts/offline.py --cover b",
+   "node tests/cover.mjs"
+  ],
+  "edits": [
+   [
+    "index.html",
+    "\nbody{margin:0;background:#041714",
+    "\n@media(min-aspect-ratio:1/1){#theme{left:60%!important;right:auto!important;top:46%!important;bottom:auto!important}}\nbody{margin:0;background:#041714"
+   ]
+  ]
+ },
+ {
+  "task": "05",
+  "name": "English line faint on a tablet held sideways",
+  "run": [
+   "python3 scripts/offline.py",
+   "python3 scripts/offline.py --cover b",
+   "node tests/cover.mjs"
+  ],
+  "edits": [
+   [
+    "index.html",
+    "--wide:linear-gradient(90deg,#00150f8c,transparent 48%),linear-gradient(0deg",
+    "--wide:linear-gradient(0deg"
+   ]
+  ]
+ },
+ {
+  "task": "06",
+  "name": "control: no defect",
+  "run": [
+   "node tests/return.mjs"
+  ],
+  "edits": []
+ },
+ {
+  "task": "06",
+  "name": "leaving the window does not pause",
+  "run": [
+   "node tests/return.mjs"
+  ],
+  "edits": [
+   [
+    "game.js",
+    "addEventListener('blur',leaveGame)\n",
+    "\n"
+   ]
+  ]
+ },
+ {
+  "task": "06",
+  "name": "fingers stay down after a break",
+  "run": [
+   "node tests/return.mjs"
+  ],
+  "edits": [
+   [
+    "game.js",
+    " fingersDown.clear();releaseStick();setTouchRun(false)\n if(type==='swim')",
+    " releaseStick();setTouchRun(false)\n if(type==='swim')"
+   ]
+  ]
+ },
+ {
+  "task": "06",
+  "name": "stick stays down after turning",
+  "run": [
+   "node tests/return.mjs"
+  ],
+  "edits": [
+   [
+    "game.js",
+    "addEventListener('resize',()=>{releaseStick();resize()",
+    "addEventListener('resize',()=>{resize()"
+   ]
+  ]
+ },
+ {
+  "task": "06",
+  "name": "keys stay down after a break",
+  "run": [
+   "node tests/return.mjs"
+  ],
+  "edits": [
+   [
+    "game.js",
+    " keys.clear();edge.clear();jumpBuffer=0\n if(hasJumpCue",
+    " edge.clear();jumpBuffer=0\n if(hasJumpCue"
+   ]
+  ]
+ },
+ {
+  "task": "06",
+  "name": "a held key continues the game",
+  "run": [
+   "node tests/return.mjs"
+  ],
+  "edits": [
+   [
+    "game.js",
+    "     if(e.repeat)return\n     resume()",
+    "     resume()"
+   ]
+  ]
+ },
+ {
+  "task": "06",
+  "name": "second finger cannot pause",
+  "run": [
+   "node tests/return.mjs"
+  ],
+  "edits": [
+   [
+    "game.js",
+    "for(const id of ['pause','heart'])",
+    "for(const id of ['heart'])"
+   ]
+  ]
+ },
+ {
+  "task": "06",
+  "name": "second finger cannot use the gem",
+  "run": [
+   "node tests/return.mjs"
+  ],
+  "edits": [
+   [
+    "game.js",
+    "for(const id of ['pause','heart'])",
+    "for(const id of ['pause'])"
+   ]
+  ]
+ },
+ {
+  "task": "06",
+  "name": "a held call key calls after a break",
+  "run": [
+   "node tests/return.mjs"
+  ],
+  "edits": [
+   [
+    "game.js",
+    "k==='KeyJ'&&trek?.leg.kind==='partner'||",
+    ""
+   ]
+  ]
+ },
+ {
+  "task": "06",
+  "name": "a system gesture leaves the stick down",
+  "run": [
+   "node tests/return.mjs"
+  ],
+  "edits": [
+   [
+    "game.js",
+    "base.onpointerup=base.onpointercancel=base.onlostpointercapture=releaseStick",
+    "base.onpointerup=releaseStick"
+   ]
+  ]
+ },
+ {
+  "task": "06",
+  "name": "sound goes on in a hidden tab",
+  "run": [
+   "node tests/return.mjs"
+  ],
+  "edits": [
+   [
+    "game.js",
+    "   leaveGame()\n   ac?.suspend?.()?.catch(()=>{})\n",
+    "   leaveGame()\n"
+   ]
+  ]
+ },
+ {
+  "task": "06",
+  "name": "sound stays off on return",
+  "run": [
+   "node tests/return.mjs"
+  ],
+  "edits": [
+   [
+    "game.js",
+    "   if(mode!=='arcade')ac?.resume?.()?.catch(()=>{})\n",
+    "\n"
+   ]
+  ]
+ },
+ {
+  "task": "06",
+  "name": "control: no defect",
+  "run": [
+   "python3 scripts/offline.py",
+   "node tests/standalone.mjs"
+  ],
+  "edits": []
+ },
+ {
+  "task": "06",
+  "name": "opening music missing from the file",
+  "run": [
+   "python3 scripts/offline.py",
+   "node tests/standalone.mjs"
+  ],
+  "edits": [
+   [
+    "scripts/offline.py",
+    "for path in (\"assets/amazon.mp3\", \"assets/opening.mp3\", ",
+    "for path in (\"assets/amazon.mp3\", "
+   ]
+  ]
+ },
+ {
+  "task": "06",
+  "name": "portraits missing from the file",
+  "run": [
+   "python3 scripts/offline.py",
+   "node tests/standalone.mjs"
+  ],
+  "edits": [
+   [
+    "scripts/offline.py",
+    "(\"title.ttf\", \"font/ttf\"), (\"friends.webp\", \"image/webp\"),",
+    "(\"title.ttf\", \"font/ttf\"),"
+   ]
+  ]
+ },
+ {
+  "task": "06",
+  "name": "the page asks another site for a style",
+  "run": [
+   "python3 scripts/offline.py",
+   "node tests/standalone.mjs"
+  ],
+  "edits": [
+   [
+    "index.html",
+    "</head>",
+    "<link rel=\"stylesheet\" href=\"https://example.com/x.css\"></head>"
+   ]
+  ]
+ },
+ {
+  "task": "06",
+  "name": "arcade pages missing from the file",
+  "run": [
+   "python3 scripts/offline.py",
+   "node tests/standalone.mjs"
+  ],
+  "edits": [
+   [
+    "scripts/offline.py",
+    "\"globalThis.JungleArcade=\"",
+    "\"globalThis.JungleArcades=\""
+   ]
+  ]
+ },
+ {
+  "task": "06",
+  "name": "save not written",
+  "run": [
+   "python3 scripts/offline.py",
+   "node tests/standalone.mjs"
+  ],
+  "edits": [
+   [
+    "camp.js",
+    "     storage.jungleV7=data\n",
+    ""
+   ]
+  ]
+ },
+ {
+  "task": "06",
+  "name": "arcade does not close",
+  "run": [
+   "python3 scripts/offline.py",
+   "node tests/standalone.mjs"
+  ],
+  "edits": [
+   [
+    "playground.js",
+    "if(kind==='leave')return close()",
+    "if(kind==='left')return close()"
+   ]
+  ]
+ },
+ {
+  "task": "06",
+  "name": "portrait export breaks",
+  "run": [
+   "python3 scripts/offline.py",
+   "node tests/standalone.mjs"
+  ],
+  "edits": [
+   [
+    "game.js",
+    "   renderer.setDrawingBufferSize(w,h,1)\n",
+    "   renderer.setDrawingBufferSize(w,h,1);throw Error()\n"
+   ]
+  ]
+ },
+ {
+  "task": "06",
+  "name": "control: no defect",
+  "run": [
+   "python3 scripts/offline.py",
+   "node tests/update.mjs"
+  ],
+  "edits": []
+ },
+ {
+  "task": "06",
+  "name": "old saves refused",
+  "run": [
+   "python3 scripts/offline.py",
+   "node tests/update.mjs"
+  ],
+  "edits": [
+   [
+    "camp.js",
+    "if(p?.format!=='jungle-7'",
+    "if(p?.photo===undefined||p?.format!=='jungle-7'"
+   ]
+  ]
+ },
+ {
+  "task": "06",
+  "name": "a changed module keeps its old address",
+  "run": [
+   "python3 scripts/offline.py",
+   "node tests/update.mjs"
+  ],
+  "edits": [
+   [
+    "game.js",
+    "from './forest.js?v=18.0'",
+    "from './forest.js'"
+   ]
+  ]
+ },
+ {
+  "task": "06",
+  "name": "an old stamp survives",
+  "run": [
+   "python3 scripts/offline.py",
+   "node tests/update.mjs"
+  ],
+  "edits": [
+   [
+    "game.js",
+    "from './survey.js?v=18.0'",
+    "from './survey.js?v=17.0'"
+   ]
+  ]
+ },
+ {
+  "task": "06",
+  "name": "an old open page cannot leave the dance",
+  "run": [
+   "python3 scripts/offline.py",
+   "node tests/update.mjs"
+  ],
+  "edits": [
+   [
+    "playground.js",
+    "!=='jungle17'",
+    "!=='jungle18'"
+   ],
+   [
+    "scripts/offline.py",
+    "{channel:'jungle17',kind:'leave'}",
+    "{channel:'jungle18',kind:'leave'}"
+   ]
+  ]
+ },
+ {
+  "task": "06",
+  "name": "best scores lost",
+  "run": [
+   "python3 scripts/offline.py",
+   "node tests/update.mjs"
+  ],
+  "edits": [
+   [
+    "playground.js",
+    "JSON.parse(localStorage.jungleArcade||'{}')",
+    "JSON.parse(localStorage.jungleArcade18||'{}')"
+   ]
+  ]
+ },
+ {
+  "task": "06",
+  "name": "the new save cannot go back",
+  "run": [
+   "python3 scripts/offline.py",
+   "node tests/update.mjs"
+  ],
+  "edits": [
+   [
+    "game.js",
+    " return {format:'jungle-7',current,",
+    " return {format:'jungle-8',current,"
+   ],
+   [
+    "camp.js",
+    "p?.format!=='jungle-7'",
+    "!/^jungle-[78]$/.test(p?.format)"
+   ]
+  ]
+ },
+ {
+  "task": "06",
+  "name": "the first rescue is saved too late",
+  "run": [
+   "python3 scripts/offline.py",
+   "node tests/update.mjs"
+  ],
+  "edits": [
+   [
+    "game.js",
+    " if(L===29)complete=true\n save()\n",
+    " if(L===29)complete=true\n setTimeout(save,4000)\n"
+   ]
+  ]
+ },
+ {
+  "task": "06",
+  "name": "control: no defect",
+  "run": [
+   "node tests/old-bugs.mjs {v17}"
+  ],
+  "edits": []
+ },
+ {
+  "task": "06",
+  "name": "7-2: holding E no longer breathes",
+  "run": [
+   "node tests/old-bugs.mjs"
+  ],
+  "edits": [
+   [
+    "game.js",
+    "if(contact&&(field.buffer>0||key('KeyE'))){",
+    "if(contact&&field.buffer>0){"
+   ]
+  ]
+ },
+ {
+  "task": "06",
+  "name": "7-2: explore forgets the last ring",
+  "run": [
+   "node tests/old-bugs.mjs"
+  ],
+  "edits": [
+   [
+    "game.js",
+    " if(type==='swim'&&field.lastAir){",
+    " if(type==='swim'&&field.lastRing){"
+   ]
+  ]
+ },
+ {
+  "task": "06",
+  "name": "14-4: the retry starts the stage again",
+  "run": [
+   "node tests/old-bugs.mjs"
+  ],
+  "edits": [
+   [
+    "game.js",
+    " journey={n,legs:routes[n],i,elapsed,targetTime}",
+    " journey={n,legs:routes[n],i:n===13?0:i,elapsed,targetTime}"
+   ]
+  ]
+ },
+ {
+  "task": "06",
+  "name": "17-2: a wrong beat starts from the first phrase",
+  "run": [
+   "node tests/old-bugs.mjs"
+  ],
+  "edits": [
+   [
+    "drums.js",
+    "phase='retry';retries++;index=0",
+    "phase='retry';retries++;index=phrase=0"
+   ]
+  ]
+ },
+ {
+  "task": "06",
+  "name": "17-2: a wrong beat costs a heart",
+  "run": [
+   "node tests/old-bugs.mjs"
+  ],
+  "edits": [
+   [
+    "drums.js",
+    "phase='retry';retries++;index=0",
+    "phase='retry';retries++;index=0;K.hurt?.('박자',()=>{})"
+   ]
+  ]
+ },
+ {
+  "task": "06",
+  "name": "30-2: explore forgets the vine",
+  "run": [
+   "node tests/old-bugs.mjs"
+  ],
+  "edits": [
+   [
+    "game.js",
+    " }else if(type==='rope'&&state==='swing'){\n",
+    " }else if(type==='rope'&&state==='swinging'){\n"
+   ]
+  ]
+ },
+ {
+  "task": "06",
+  "name": "30-4: explore forgets the head",
+  "run": [
+   "node tests/old-bugs.mjs"
+  ],
+  "edits": [
+   [
+    "game.js",
+    " }else if(type==='croc'&&idx>0&&target){",
+    " }else if(type==='croc'&&idx>9&&target){"
+   ]
+  ]
+ },
+ {
+  "task": "06",
+  "name": "30-8: explore closes the bridge",
+  "run": [
+   "node tests/old-bugs.mjs"
+  ],
+  "edits": [
+   [
+    "game.js",
+    " }else if((type==='echo'||type==='weight')&&idx>=route.length){\n   point.bridge=true",
+    " }else if((type==='echo'||type==='weight')&&idx>=route.length){\n   point.bridge=false"
+   ]
+  ]
+ },
+ {
+  "task": "06",
+  "name": "the crocodiles are a little faster",
+  "run": [
+   "node tests/old-bugs.mjs {v17}"
+  ],
+  "edits": [
+   [
+    "game.js",
+    "const rate=L===7?.68:L===9?.8:L===24?.97:.91",
+    "const rate=L===7?.68:L===9?.8:L===24?.97:.915"
+   ]
+  ]
+ },
+ {
+  "task": "06",
+  "name": "27-4: explore returns to the first pad",
+  "run": [
+   "node tests/old-bugs.mjs"
+  ],
+  "edits": [
+   [
+    "wildfire.js",
+    "   const pad=pads[state.done]\n   Object.assign(p,{x:pad.x",
+    "   const pad=pads[0]\n   Object.assign(p,{x:pad.x"
+   ]
+  ]
+ },
+ {
+  "task": "06",
+  "name": "14-4: explore returns to the start",
+  "run": [
+   "node tests/old-bugs.mjs"
+  ],
+  "edits": [
+   [
+    "pursuit.js",
+    "Object.assign(p,{x:0,s:checkpoint,",
+    "Object.assign(p,{x:0,s:1,"
+   ]
+  ]
+ },
+ {
+  "task": "06",
+  "name": "the net of 29-3 moves a little faster",
+  "run": [
+   "node tests/old-bugs.mjs {v17}"
+  ],
+  "edits": [
+   [
+    "wildfire.js",
+    "(easy?1.31:hard?2.06:1.68)+.21*index",
+    "(easy?1.31:hard?2.06:1.68)+.21*index+(net?.02:0)"
+   ]
+  ]
+ },
+ {
+  "task": "06",
+  "name": "the cliff grip is a little shorter",
+  "run": [
+   "node tests/old-bugs.mjs {v17}"
+  ],
+  "edits": [
+   [
+    "game.js",
+    "const gripLimit=()=>(L===3?2.3:1.65)",
+    "const gripLimit=()=>(L===3?2.3:1.6)"
+   ]
+  ]
+ },
+ {
+  "task": "06",
+  "name": "survival returns to the same stage",
+  "run": [
+   "node tests/old-bugs.mjs"
+  ],
+  "edits": [
+   [
+    "progress.js",
+    "const retry=survival?level-level%5:level",
+    "const retry=level"
+   ]
+  ]
+ },
+ {
+  "task": "06",
+  "name": "survival keeps the later stage in the save",
+  "run": [
+   "node tests/old-bugs.mjs"
+  ],
+  "edits": [
+   [
+    "progress.js",
+    "===Math.floor(level/5)?retry:current",
+    "===Math.floor(level/5)?level:current"
+   ]
+  ]
+ }
+]

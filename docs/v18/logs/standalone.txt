@@ -1,0 +1,3 @@
+$ node tests/standalone.mjs
+Node v22.24.0 · Playwright 1.63.0 · Chromium 159.0.8154.112 · linux · commit d21d5bab6f
+PASS: without a network: cover, opening, forest and wolf recordings, photo, two PNG files, both games in and out, save kept · Jungle-V18.0-cover-b.html, Jungle-V18.0.html

@@ -1,0 +1,4 @@
+$ node tests/return.mjs
+Node v22.24.0 · Playwright 1.63.0 · Chromium 159.0.8154.112 · linux · commit d21d5bab6f
+PASS: keys released elsewhere or still held on return start nothing, a new key walks, sprints or jumps at once, one press is one call
+PASS: two fingers on phone and tablet through a turned screen, another tab, the pause button and a system gesture

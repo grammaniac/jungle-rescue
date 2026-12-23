@@ -1,0 +1,5 @@
+$ node tests/photo.mjs
+Node v22.24.0 · Playwright 1.63.0 · Chromium 159.0.8154.112 · linux · commit d21d5bab6f
+PASS: five saves show exactly the friends in the save, and looking writes nothing · pc, phone, phoneWide, small, smallWide, tablet, short, shortWide, old, oldWide
+PASS: the full photo opens after the ending, saves a PNG (3363 KB) and leads back to the same photo
+PASS: the badge appears once at a first rescue, clear of faces, hands and controls. The instant photo appears once after the first chapter and moves no button · pc, phone, phoneWide, small, smallWide, short, shortWide, old, oldWide

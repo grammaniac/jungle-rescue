@@ -1,0 +1,4 @@
+$ node tests/update.mjs
+Node v22.24.0 · Playwright 1.63.0 · Chromium 159.0.8154.112 · linux · commit d21d5bab6f
+PASS: V17.0 to V18.0 at one address with a full cache: 36 files of the new version, 3 unchanged ones, same save, same scores, an old page still open, second visit from the cache, and back again
+PASS: saves from seven rescues and from the ending travel by file to the new version and back, and a reload during the first rescue keeps it

@@ -1,0 +1,3 @@
+$ node tests/old-bugs.mjs <V17.0>
+PASS: six old trouble spots, 81 runs on three difficulties, cleared, failed and tried again
+PASS: the same 3992 samples of position, hearts, time left and prompt in <V17.0>
