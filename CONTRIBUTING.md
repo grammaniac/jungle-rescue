@@ -56,12 +56,13 @@ node tests/offline.mjs
 ```
 
 - `dist/Jungle-V18.0.html`처럼 현재 버전이 포함된 파일이 생성됩니다. 열어서 네트워크가 끊겨도 표지, 오디오와 주요 구간이 작동하는지 점검하세요. 자동 테스트는 실제 기기에서의 조작감까지 보장하지 않습니다.
-- 화면이나 구간을 바꿨다면 [README의 브라우저 검사](README.md#실행과-테스트)도 실행하세요. GitHub Actions에는 브라우저가 없어 30단계 시작, 105구간 진입, 공연 기록 보호, 우리들의 사진, 두 표지의 비교, 화면 전환과 두 손가락 조작, 오프라인 파일은 로컬에서 확인합니다.
+- 화면이나 구간을 바꿨다면 [README의 브라우저 검사](README.md#실행과-테스트)도 실행하세요. GitHub Actions에는 브라우저가 없어 30단계 시작, 105구간 진입, 공연 기록 보호, 우리들의 사진, 두 표지의 비교, 화면 전환과 두 손가락 조작, 오프라인 파일, 직전 버전에서의 갱신은 로컬에서 확인합니다.
 - 동물이나 Tom, Julia의 모습을 바꿨다면 `node scripts/portraits.mjs`로 `friends.webp`를 다시 만듭니다. 사진과 합류 표시에 쓰는 얼굴 31개를 게임 모델에서 그대로 찍습니다. 여기에도 Playwright가 필요합니다.
 - 첫 화면에는 후보 표지가 한 벌 더 있습니다. 기본 표지는 그대로이고, 주소 끝에 `?cover=b`를 붙이면 두리, 콩이와 Tom이 있는 후보가 나옵니다. 후보로 만든 단일 파일은 `python3 scripts/offline.py --cover b`로 제작합니다. 그림은 `node scripts/cover.mjs`가 게임 모델에서 그대로 찍으며, 가로 화면용 `cover-b.webp`와 세로 화면용 `cover-b-tall.webp`가 나옵니다. 후보를 채택할 때는 `index.html`의 `--wide`와 `--tall`에 후보 값을 옮기고 미리 불러오는 그림의 이름도 바꿉니다. 채택하지 않으면 두 그림과 `data-cover=b` 규칙을 지웁니다.
 - 다음 버전에서는 `scripts/release.mjs`의 버전을 바꾸고 `node scripts/release.mjs`로 시작 화면과 모듈 주소를 함께 갱신합니다.
 - 릴리스를 준비할 때는 GitHub에 올린 커밋의 전체 SHA를 대상으로 `v18.0` 형식의 릴리스 초안을 먼저 만들고, 같은 커밋을 가리키는 태그를 푸시합니다. Actions가 테스트를 통과한 HTML을 같은 태그와 SHA의 초안에 첨부합니다. 태그만 만들면 소스와 테스트 결과만 남습니다. 파일을 확인한 뒤 릴리스를 직접 게시합니다.
 - Sites에는 같은 커밋의 루트 `index.html`, JavaScript 모듈, `arcade/beat/pose.js`, 빌드된 `arcade/beat.html`과 `arcade/zone.html`, `assets/`, 표지 3종, 후보 표지 `cover-b.webp`와 `cover-b-tall.webp`, 친구들의 얼굴 `friends.webp`, `title.ttf`, `CREDITS.md`, `OFL.txt`, `THREE-LICENSE.txt`를 반영합니다. 게시 전후에 원본과 배포 파일, 시작 화면 버전을 대조합니다.
+- 공개하기 전에 `node tests/update.mjs`로 직전 버전에서 올라오고 되돌아가는 과정을 확인합니다. 새 버전에 문제가 생기면 직전 태그의 파일을 같은 주소에 다시 올리세요. V18.0의 직전 버전은 `v17.0`(커밋 `b16c43c`)입니다. 저장 형식이 같아서 기록은 브라우저에 그대로 남습니다. 따로 보관하려면 **설정 → 기록 관리 → 기록 파일 내보내기**를 사용합니다.
 - 브라우저 저장 데이터와 비공개 설정, 개인 토큰은 공개 저장소에 포함하지 않습니다.
 
 ## 버전 이력
