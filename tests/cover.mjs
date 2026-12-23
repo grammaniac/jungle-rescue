@@ -11,7 +11,8 @@ import {launch,root,serve,tools,watch} from './support/browser.mjs'
 
 const folder=process.argv[2]
 if(folder)fs.mkdirSync(folder,{recursive:true})
-const screens={pc:[1280,720],phoneWide:[844,390],phone:[390,844],phoneShort:[390,664],small:[360,640],tablet:[820,1180]}
+const screens={pc:[1280,720],phoneWide:[844,390],phone:[390,844],phoneShort:[390,664],small:[360,640],tablet:[820,1180],
+  short:[375,553],shortWide:[667,331],old:[320,568],tabletWide:[1180,746]}
 // Printed by scripts/cover.mjs: the box around both eyes, in pixels of the picture.
 const eyes={
   wide:{size:[1672,941],duri:[1042,452,1168,504],kongi:[1224,315,1449,375]},

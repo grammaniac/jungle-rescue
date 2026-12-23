@@ -1,6 +1,7 @@
-// Look at the friends' photo in a real browser: five saves on five screens, the way to
+// Look at the friends' photo in a real browser: five saves on ten screens, the way to
 // the full 3D photo and back, the badge at a first rescue and the instant photo after
-// the first chapter. Build first with python3 scripts/offline.py. About half a minute.
+// the first chapter. Build first with python3 scripts/offline.py. About two minutes
+// without a graphics card.
 // Usage: node tests/photo.mjs [folder for pictures] [one screen: pc, phone, small …]
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
@@ -9,7 +10,9 @@ import {launch,probe,serve,tools,watch} from './support/browser.mjs'
 
 const [pictures,only='']=process.argv.slice(2)
 if(pictures)fs.mkdirSync(pictures,{recursive:true})
-const screens={pc:[1280,720],phone:[390,844],phoneWide:[844,390],small:[360,640],smallWide:[667,375],tablet:[820,1180]}
+// The last four are what a browser's own bars leave of a small phone, and an old one.
+const screens={pc:[1280,720],phone:[390,844],phoneWide:[844,390],small:[360,640],smallWide:[667,375],tablet:[820,1180],
+  short:[375,553],shortWide:[667,331],old:[320,568],oldWide:[568,320]}
 const everyone=[...Array(29).keys()],mixed=[0,3,4,9,14,19,26]
 const save=(found,complete=false)=>({format:'jungle-7',current:Math.max(-1,...found)<28?Math.max(-1,...found)+1:29,
   unlocked:5,complete,s:Array.from({length:30},(_,n)=>found.includes(n)||n===29&&complete?1+n%3:0),
@@ -125,10 +128,21 @@ window.watchRescue=seconds=>{
   optics.draw=()=>{}
   for(let i=0;i<seconds*60&&mode==='rescue';i++){advance(1/60);render(1/60)}
   optics.draw=draw;render(1/60)}
-// The middle of each head and the chin below it, as they lie on the screen.
-window.faces=()=>[hero.neck,captive.head].flatMap(o=>[0,.3].map(low=>{
-  const v=o.getWorldPosition(new T.Vector3());v.y-=low;v.project(cam);return [(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight]}))
-window.at=()=>({mode,L,practice,joined,rescued:stars.filter(Boolean).length})`
+// The middle of each head, the chin below it and the hand that Duri takes, as they lie
+// on the screen.
+window.faces=()=>[...[hero.neck,captive.head].flatMap(o=>[0,.3].map(low=>{
+  const v=o.getWorldPosition(new T.Vector3());v.y-=low;return v})),hero.bends[0].localToWorld(new T.Vector3(0,-.414,0))]
+  .map(v=>{v.project(cam);return [(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight]})
+window.at=()=>({mode,L,practice,joined,rescued:stars.filter(Boolean).length})
+window.joinAs=n=>showJoined(n)
+// What the badge covers, and whether all of it is on the screen.
+window.under=()=>{
+  const box=o=>{const r=o.getBoundingClientRect();return [r.left,r.top,r.right,r.bottom]},badge=box(document.querySelector('#joined'))
+  const apart=b=>badge[2]<=b[0]||badge[0]>=b[2]||badge[3]<=b[1]||badge[1]>=b[3]
+  return {inside:badge[0]>=0&&badge[1]>=0&&badge[2]<=innerWidth&&badge[3]<=innerHeight,
+    covered:[...document.querySelectorAll('#hud button,#touch button,#stickBase,#prompt,#toast,#level')]
+      .filter(o=>o.getClientRects().length&&!apart(box(o))).map(o=>o.id||o.textContent),
+    faces:faces().filter(([x,y])=>!(x<badge[0]||x>badge[2]||y<badge[1]||y>badge[3])).length}}`
 async function badge(browser,name){
   const {page,picture,done}=await visit(browser,name,null,rescue)
   // The close camera of the rescue scene is on for a new player, so measure with it:
@@ -138,19 +152,17 @@ async function badge(browser,name){
   assert.equal((await page.textContent('#joined')).replace(/\s+/g,' '),'두리 합류 · 1/29')
   for(const seconds of [.9,1]){
     await page.evaluate(seconds=>watchRescue(seconds),seconds);await page.waitForTimeout(500)
-    const seen=await page.evaluate(()=>{
-      const box=o=>{const r=o.getBoundingClientRect();return [r.left,r.top,r.right,r.bottom]}
-      const badge=box(document.querySelector('#joined'))
-      const apart=b=>badge[2]<=b[0]||badge[0]>=b[2]||badge[3]<=b[1]||badge[1]>=b[3]
-      return {mode:at().mode,stage:at().L,shown:document.querySelector('#joined').matches('.on'),inside:badge[0]>=0&&badge[1]>=0&&badge[2]<=innerWidth&&badge[3]<=innerHeight,
-        covered:[...document.querySelectorAll('#hud button,#touch button,#stickBase,#prompt,#toast,#level')]
-          .filter(o=>o.getClientRects().length&&!apart(box(o))).map(o=>o.id||o.textContent),
-        faces:faces().filter(([x,y])=>!(x<badge[0]||x>badge[2]||y<badge[1]||y>badge[3])).length,
-        pointer:getComputedStyle(document.querySelector('#joined')).pointerEvents}
-    })
+    const seen=await page.evaluate(()=>({mode:at().mode,stage:at().L,shown:document.querySelector('#joined').matches('.on'),...under(),
+      pointer:getComputedStyle(document.querySelector('#joined')).pointerEvents}))
     await picture(seconds===1?'joined-later':'joined')
     assert.deepEqual(seen,{mode:'rescue',stage:0,shown:true,inside:true,covered:[],faces:0,pointer:'none'},name)
   }
+  // Longer names need more room.
+  const tight=await page.evaluate(()=>[...Array(29).keys()].flatMap(n=>{
+    joinAs(n);const u=under();return u.inside&&!u.covered.length&&!u.faces?[]:[[document.querySelector('#joined').textContent,u]]
+  }))
+  assert.deepEqual(tight,[],name+': a name does not fit')
+  await page.evaluate(()=>joinAs(0))
   // The next stage starts by itself and takes the badge away.
   await page.evaluate(()=>{still=false;watchRescue(9)})
   await page.waitForFunction(()=>at().L===1&&at().mode!=='rescue',null,{timeout:20000})
@@ -162,7 +174,9 @@ async function badge(browser,name){
 }
 async function chapter(browser,name){
   const {page,picture,done}=await visit(browser,name,{...save([0,1,2,3]),unlocked:0},rescue)
-  const place=()=>page.evaluate(()=>[...document.querySelectorAll('#panel>*')].map(o=>{const r=o.getBoundingClientRect();return [o.textContent,r.left,r.top,r.width,r.height]}))
+  // Places in the page, without the two pixels that a button rises under the pointer.
+  const place=()=>page.evaluate(()=>{const p=document.querySelector('#panel'),r=p.getBoundingClientRect()
+    return [...p.children].map(o=>[o.textContent,r.left+o.offsetLeft,r.top+o.offsetTop,o.offsetWidth,o.offsetHeight])})
   const open=async()=>{
     await page.evaluate(()=>{finishAt(4);watchRescue(9)})
     await page.waitForSelector('#panel:has-text("챕터 01 완료")',{timeout:20000})
@@ -216,4 +230,4 @@ try{
 console.log(about)
 console.log('PASS: five saves show exactly the friends in the save, and looking writes nothing · '+names.join(', '))
 if(size)console.log('PASS: the full photo opens after the ending, saves a PNG ('+size+') and leads back to the same photo')
-if(phones.length)console.log('PASS: the badge appears once at a first rescue, clear of faces and controls. The instant photo appears once after the first chapter and moves no button · '+phones.join(', '))
+if(phones.length)console.log('PASS: the badge appears once at a first rescue, clear of faces, hands and controls. The instant photo appears once after the first chapter and moves no button · '+phones.join(', '))

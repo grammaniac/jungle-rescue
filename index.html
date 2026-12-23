@@ -20,7 +20,7 @@
 :root{--cover:url(cover.webp?v=18.0);
  --wide:linear-gradient(90deg,#00150fa6,transparent 58%),linear-gradient(0deg,#00130f80,transparent 24%),var(--cover) center/cover;
  --tall:linear-gradient(90deg,#00150fa6,transparent),var(--cover) 85% center/auto max(100%,941px)}
-:root[data-cover=b]{--wide:linear-gradient(0deg,#00130f80,transparent 24%),url(cover-b.webp?v=18.0) center/cover;
+:root[data-cover=b]{--wide:linear-gradient(90deg,#00150f8c,transparent 48%),linear-gradient(0deg,#00130f80,transparent 24%),url(cover-b.webp?v=18.0) center/cover;
  --tall:linear-gradient(0deg,#00130fb3,transparent 15%),url(cover-b-tall.webp?v=18.0) center 80%/cover}
 body{margin:0;background:#041714;color:var(--milk);font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow:hidden;word-break:keep-all}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;display:inline-flex;align-items:center;justify-content:center;gap:.7em;font-weight:750;transition:.17s}
@@ -293,10 +293,11 @@ body.calm #prompt.now{animation:none}
 #joined.on{opacity:1;visibility:visible;transition:opacity .25s .25s}
 .calm #joined.on{transition:none}
 @media(prefers-reduced-motion:reduce){#joined.on{transition:none}}
-@media(max-width:700px) and (max-height:700px){
+@media(max-width:700px) and (max-height:700px),(max-height:520px){
  #joined{gap:7px;padding:2px 12px 2px 3px;font-size:13px}
  #joined .disc{width:30px;height:30px}
 }
+@media(max-width:340px){#joined{gap:5px;padding-right:9px;font-size:12px}}
 .album .gemGuide{grid-column:1/-1;text-align:center;color:#99ffdf;border-color:#7beaaa77;background:#0e67584a;font-weight:bold}
 @media(max-width:650px),(max-height:520px){
  #heart{top:calc(4vh + 47px);padding:4px 8px;gap:5px;font-size:12px;min-height:42px}

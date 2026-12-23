@@ -684,14 +684,20 @@ function familyPanel(back){
 }
 // Beside the rescue message, and only for a friend who was not in the photo before.
 let joined=-1
+// The two who meet stand in the middle, so the badge keeps to the side of the message.
+// Without room there it goes above the buttons on a phone held sideways, beside the
+// stick's switch on a short upright one and above the message on a tall one.
 function placeJoined(){
  const box=$('joined'),r=$('prompt').getBoundingClientRect?.()
  if(joined<0||!r)return
- // Stay clear of the jump button, too.
- const verbs=$('verbs').getBoundingClientRect(),wall=verbs.width?verbs.left:innerWidth
- const w=box.offsetWidth,h=box.offsetHeight,beside=r.right+w+24<wall
- box.style.left=(beside?r.right+12:max(8,(innerWidth-w)/2))+'px'
- box.style.top=(beside?(r.top+r.bottom-h)/2:r.top-h-6)+'px'
+ const verbs=$('verbs').getBoundingClientRect(),low=$('moveToggle').getBoundingClientRect(),w=box.offsetWidth,h=box.offsetHeight
+ let left=r.right+12,top=(r.top+r.bottom-h)/2
+ if(left+w+12>=(verbs.width?verbs.left:innerWidth)){
+   if(verbs.width&&innerWidth>innerHeight){left=verbs.right-w;top=verbs.top-h-8}
+   else if(low.top>r.bottom&&low.right+w+12<=innerWidth&&r.top-h-6<innerHeight*.58){left=low.right+8;top=(low.top+low.bottom-h)/2}
+   else{left=max(8,(innerWidth-w)/2);top=r.top-h-6}
+ }
+ box.style.left=left+'px';box.style.top=top+'px'
 }
 function showJoined(n){
  joined=n
@@ -700,7 +706,7 @@ function showJoined(n){
  placeJoined()
 }
 // An instant photo lies in the free space beside the dialog, above it on a tall
-// screen, or in its empty corner. The dialog and its buttons keep their places.
+// screen, or pinned over its corner. The dialog and its buttons keep their places.
 function placeSnapshot(){
  const box=$('snapshot'),r=$('panel').getBoundingClientRect?.()
  if(box.hidden||!r)return
@@ -708,8 +714,8 @@ function placeSnapshot(){
  const w=beside?min(side-24,214):above?min(r.top-48,214):58
  box.style.width=w+'px';box.classList.toggle('small',w<86)
  const h=box.offsetHeight
- box.style.left=(beside?r.right+(side-w)/2:above?(innerWidth-w)/2:r.right-w-12)+'px'
- box.style.top=(beside?(innerHeight-h)/2:above?(r.top-h)/2:r.top+12)+'px'
+ box.style.left=(beside?r.right+(side-w)/2:above?(innerWidth-w)/2:min(r.right-w+8,innerWidth-w-6))+'px'
+ box.style.top=(beside?(innerHeight-h)/2:above?(r.top-h)/2:max(6,r.top-14))+'px'
 }
 function showSnapshot(open){
  const box=$('snapshot')
