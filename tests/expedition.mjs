@@ -1,4 +1,5 @@
 // Exercise the actual play, fail and retry handlers with Three.js and a stub GPU.
+import {wildfireInput} from './support/wildfire.mjs'
 import {surveyInput} from './support/surveys.mjs'
 import {partnerInput} from './support/partners.mjs'
 import {pursuitInput} from './support/pursuits.mjs'
@@ -9,7 +10,7 @@ const element=()=>({style:{},getContext:noop,append:noop,classList:{add:noop,tog
   setAttribute(k,v){this[k]=v},focus(){document.activeElement=this}})
 const document={getElementById:id=>nodes[id]??=element(),createElement:element,
   addEventListener:noop,querySelectorAll:()=>[]}
-const context={partnerInput,surveyInput,pursuitInput,assert,document,console,window:{},localStorage:{},matchMedia:()=>({matches:false}),
+const context={wildfireInput,partnerInput,surveyInput,pursuitInput,assert,document,console,window:{},localStorage:{},matchMedia:()=>({matches:false}),
   navigator:{},requestAnimationFrame:noop,addEventListener:noop}
 runGame(context,verify)
 function verify(){
@@ -17,7 +18,7 @@ function verify(){
  cam=new T.PerspectiveCamera(55,16/9,.08,115)
  quality='low'
  store.junglePlaytestEnabled='yes'
- const stats={obstacles:0,ascent:0,pursuit:0,survey:0,partner:0}
+ const stats={drums:0,wildfire:0,obstacles:0,ascent:0,pursuit:0,survey:0,partner:0}
  function controls(){
    keys.clear();edge.clear()
    const {leg,p,action}=trek
@@ -34,7 +35,7 @@ function verify(){
      if(g.call)edge.add('KeyJ')
    }else{
      keys.delete('ShiftLeft')
-     const u=leg.kind==='survey'?surveyInput(action.guide,p):leg.kind==='pursuit'?pursuitInput(action.state,p,leg):partnerInput(action.guide,p)
+     const u=leg.kind==='drums'?action.guide:leg.kind==='wildfire'?wildfireInput(action.state,p):leg.kind==='survey'?surveyInput(action.guide,p):leg.kind==='pursuit'?pursuitInput(action.state,p,leg):partnerInput(action.guide,p)
      go(u.dx,u.dz)
      if(u.sprint)keys.add('ShiftLeft')
      if(u.jump)edge.add('Space')

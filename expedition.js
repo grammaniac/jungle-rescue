@@ -1,3 +1,5 @@
+import {refuge,sweep,sweepJump} from './wildfire.js?v=17.0'
+
 // Ordered routes. An integer is the original obstacle at that gate.
 // Objects are independent playable sections, sharing one rescue and one score.
 const a=(name,variant=0)=>({name,kind:'ascent',variant,length:46})
@@ -21,7 +23,7 @@ export const routes=[
  [b('광산의 경보기',9,4),a('무너진 채석장',1),0,p('낙석 지대',1)],
  [f('거꾸로 흐르는 노래',2,4),a('안개 속 손잡이',2),b('오래된 수로',6,7),0],
  [f('진정초 바구니',0,4),b('올가미의 흔적',9,0),0],
- [a('벌목장의 비계',3),f('부서진 북채',2,4),0,p('숲 그늘까지 호위',2)],
+ [a('벌목장의 비계',3),{name:'숲의 북',kind:'drums',length:18},0,p('숲 그늘까지 호위',2)],
  [b('붉은 깃을 따라',9,6),p('마취총을 실은 수레'),0],
  [a('벌집 곁의 가지'),b('달콤한 향기',0,9),0,p('쓰러지는 나무',1)],
  [f('밀렵단의 열쇠',1,5),p('우두머리의 뒷길'),a('마지막 목책',3),0],
@@ -31,7 +33,7 @@ export const routes=[
  [f('두 번째 암호표',1,5),b('수문의 톱니',19,6,4),a('옛 관제탑',1),0],
  [b('흐름을 읽는 눈',9,7,6),0,p('터진 둑',1),p('마른 언덕을 향해',2)],
  [f('어미의 기억',2,5),a('거목의 심장'),b('짓밟힌 길',4,9,19),0],
- [p('화약을 실은 수레'),f('불씨를 끌 푸른 잎',0,5),0,p('산불의 경계',1)],
+ [p('화약을 실은 수레'),f('불씨를 끌 푸른 잎',0,5),0,{name:'산불의 경계',kind:'wildfire',length:32}],
  [b('모루의 꼬리 신호',26,0,4),a('시계탑 외벽',1),0,p('부서지는 회랑',1)],
  [f('출항 명부',1,5),a('감시탑의 사각',3),b('조용한 침입',9,26,19),p('선착장의 마지막 차'),0],
  [b('두리와 콩이의 길',0,4),0,b('물의 약속',6,7),1,a('탑이 흔들린다',3),2,b('돌아온 친구들',9,26,19),3]
@@ -235,6 +237,12 @@ export function expedition(K){
        q.beam=mesh(world,beamGeo,beamMat,0,0,s+3)
        q.lens=mesh(world,gem,red,side*3.76,4.48,s+4.9,.63,.57,.49)
        q.watch.visible=q.beam.visible=false
+     }else if(id===26&&level===29){
+       q.net=sweep(K,s+.92,0,true)
+       q.net.root.visible=false
+       q.launch=refuge(K,x,s+.92,1.39)
+       q.goal=refuge(K,-side*1.81,s+8.67,1.39)
+       q.launch.root.visible=q.goal.root.visible=false
      }else if(id===26){
        q.traps=Array.from({length:4},(_,j)=>{
          const safe=side*(j===1||j===2?-1:1)*1.81
@@ -270,11 +278,18 @@ export function expedition(K){
    q.animal=friend;q.called=true
    q.ring.material=blue;q.o.visible=false
    callTime=time;K.callFriend(id)
-   msg(skills[id][0]+'　·　'+skills[id][1],2.1)
+   if(q.net){
+     q.net.root.visible=q.launch.root.visible=q.goal.root.visible=true
+     msg('모루　·　붉은 그물을 넘어 초록 발자국으로!',1.4)
+   }else msg(skills[id][0]+'　·　'+skills[id][1],2.1)
  }
  function retry(q,reason){
    hurt(reason,()=>{
      p.x=0;p.s=q.s+1;p.y=0;vy=0;p.air=false
+     if(q.net){
+       p.x=q.launch.x;p.s=q.launch.s
+       q.net.reset()
+     }
      if(q.floats){q.rider=q.steer=0;p.s=q.s}
    })
  }
@@ -475,14 +490,28 @@ export function expedition(K){
    msg('모루가 두 번째 발판을 찾았습니다',1.32)
    return false
  }
- function disarm(q,u){
+ function disarm(q,u,dt,advance){
    const {s,side,animal}=q
-   animal.position.set(1.9*side*cos(PI*u*2),0,-s-u*9)
    if(trio){
      const wolf=sites[0].animal
      wolf.position.set(side*3.22,0,-s-u*8)
      wolf.pose(time,1)
    }
+   if(q.net){
+     const {goal,launch,net}=q
+     animal.position.set(launch.x+(goal.x-launch.x)*u,1.26*sin(PI*u),-launch.s-8.57*u)
+     animal.rotation.y=PI*(1-smooth((u-.8)/.2))
+     p.hint='모루의 초록 발자국　'+point(goal)
+     if(net.update(dt,advance)){
+       retry(q,'그물에 걸렸어요. 금빛 신호에 맞춰 점프하세요.')
+       return false
+     }
+     if(p.air||dist(goal)>goal.r)return false
+     p.jumpCue=''
+     net.root.visible=false
+     return true
+   }
+   animal.position.set(1.9*side*cos(PI*u*2),0,-s-u*9)
    for(const [j,row] of q.traps.entries()){
      for(const ring of row.markers)ring.visible=u>=j/4
      if(abs(p.s-row.z)<.41&&abs(p.x-row.safe)>1.58&&p.y<.35){
@@ -493,7 +522,7 @@ export function expedition(K){
    p.hint='모루가 표시한 청록색 길　·　붉은 덫은 점프'
    return p.s>=s+9
  }
- function updateFriend(q,dt,input){
+ function updateFriend(q,dt,input,advance){
    const age=time-callTime,u=smooth(age/1.56)
    let finish=false
    if(q.bridge){
@@ -505,7 +534,7 @@ export function expedition(K){
    else if(q.floats)finish=ferry(q,dt,input)
    else if(q.switches)finish=scout(q,u,input)
    else if(q.pads)finish=push(q,u,dt,input)
-   else if(q.traps)finish=disarm(q,u)
+   else if(q.traps||q.net)finish=disarm(q,u,dt,advance)
    q.animal.pose(time,Number(!finish))
    if(finish)reach(q)
  }
@@ -516,9 +545,10 @@ export function expedition(K){
    const speed=onStones?3.74:input.sprint?7.25:4.6
    p.x=min(width-.3,max(.3-width,p.x+input.dx*dt*speed))
    const previous=sites[n-1]
-   p.s=min(length+.47,max(shore,p.s+input.dz*dt*speed*(onStones?.49:1)))
+   const advance=q.called&&q.net?q.net.forward(input,speed):input.dz*speed*(onStones?.49:1)
+   p.s=min(length+.47,max(shore,p.s+advance*dt))
    if(input.jump&&!p.air&&!onStones&&!(q.called&&q.vine)){
-     vy=5.4;p.air=true;noise(1200,.09,.18)
+     vy=q.net&&q.called?sweepJump:5.4;p.air=true;noise(1200,.09,.18)
    }
    if(p.air){vy-=15*dt;p.y=max(0,p.y+vy*dt);if(!p.y)p.air=false}
    p.moving=hypot(p.x-oldX,p.s-oldS)>.0001
@@ -541,10 +571,10 @@ export function expedition(K){
        if(here&&input.call)call(q)
      }
      if(q.called){
-       const limit=q.revealed||q.traps?9.2:q.switches?4.15:q.ruin&&q.opened?4.86:q.pads?2.36:1.54
+       const limit=q.net?8.67:q.revealed||q.traps?9.2:q.switches?4.15:q.ruin&&q.opened?4.86:q.pads?2.36:1.54
        p.s=min(p.s,q.s+limit)
        p.hint=name+'와 길 여는 중'
-       updateFriend(q,dt,input)
+       updateFriend(q,dt,input,advance)
      }
    }
    if(friend&&!q.called)friend.pose(time,0)

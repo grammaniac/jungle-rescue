@@ -1,4 +1,4 @@
-// Exercise all sixteen surveys in the shipping scene, including silent clues.
+// Exercise all fifteen surveys in the shipping scene, including silent clues.
 import {surveyInput} from './support/surveys.mjs'
 import {runGame} from './support/game-vm.mjs'
 import assert from 'node:assert/strict'
@@ -80,6 +80,6 @@ runGame({surveyInput,assert,document,console,window:{},localStorage:{},matchMedi
     assert(trek.ready,'Did not reach the exit of '+leg.name)
     assert.equal(action.guide.n,leg.count)
   }
-  assert.equal(total,16);assert.equal(melodies,6)
-  console.log('PASS: sixteen surveys, memory replay, reverse melody, moving clues, stealth and hints')
+  assert.equal(total,15);assert.equal(melodies,5)
+  console.log('PASS: fifteen surveys, memory replay, reverse melody, moving clues, stealth and hints')
 })

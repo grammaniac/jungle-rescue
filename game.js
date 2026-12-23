@@ -1,31 +1,36 @@
-import {guardAudio,patrolCycle} from './patrol.js?v=16.3'
-import {encounterStep,carePose} from './encounter.js?v=16.3'
-import {analogStick,walkStep,hopPosition,crosswind,cliffLaunch} from './movement.js?v=16.3'
-import {retryPlan,stageRewards} from './progress.js?v=16.3'
-import {playPulse,impactSound,animalCall} from './sound.js?v=16.3'
-import {viewportFov,obstacleView} from './camera.js?v=16.3'
-import {routes,skills,expedition} from './expedition.js?v=16.3'
-import {createChorus,knocks,knock} from './chorus.js?v=16.3'
-import {survey} from './survey.js?v=16.3'
-import {ascent} from './ascent.js?v=16.3'
-import {pursuit} from './pursuit.js?v=16.3'
-import {epilogue} from './epilogue.js?v=16.3'
-import {fieldJournal} from './journal.js?v=16.3'
-import {makeHead} from './portrait.js?v=16.3'
-import {createExplorer,posePortrait} from './explorer.js?v=16.3'
-import * as Heart from './heart.js?v=16.3'
-import {createOpening} from './opening.js?v=16.3'
-import {orangutan,contactCloud} from './canopy.js?v=16.3'
-import {swimPath,mouth,buoy} from './wild.js?v=16.3'
-import {actions,names,validKey,readProfile,journal,controllerState} from './camp.js?v=16.3'
-import {makeVine} from './vine.js?v=16.3'
-import {sampleMotion} from './motion.js?v=16.3'
-import * as T from './three.js?v=16.3'
-import {createForest} from './forest.js?v=16.3'
-import {story,fieldNotes} from './story.js?v=16.3'
+import {guardAudio,patrolCycle} from './patrol.js?v=17.0'
+import {encounterStep,carePose} from './encounter.js?v=17.0'
+import {analogStick,walkStep,hopPosition,crosswind,cliffLaunch} from './movement.js?v=17.0'
+import {retryPlan,stageRewards} from './progress.js?v=17.0'
+import {playPulse,impactSound,animalCall} from './sound.js?v=17.0'
+import {viewportFov,obstacleView} from './camera.js?v=17.0'
+import {routes,skills,expedition} from './expedition.js?v=17.0'
+import {createChorus,knocks,knock} from './chorus.js?v=17.0'
+import {wildfire} from './wildfire.js?v=17.0'
+import {drums} from './drums.js?v=17.0'
+import {danceTom} from './arcade/beat/pose.js?v=17.0'
+import {openArcade,arcadeRecords,festivalName} from './playground.js?v=17.0'
+import {survey} from './survey.js?v=17.0'
+import {ascent} from './ascent.js?v=17.0'
+import {pursuit} from './pursuit.js?v=17.0'
+import {epilogue} from './epilogue.js?v=17.0'
+import {fieldJournal} from './journal.js?v=17.0'
+import {makeHead} from './portrait.js?v=17.0'
+import {createExplorer,posePortrait} from './explorer.js?v=17.0'
+import * as Heart from './heart.js?v=17.0'
+import {createOpening} from './opening.js?v=17.0'
+import {orangutan,contactCloud} from './canopy.js?v=17.0'
+import {swimPath,mouth,buoy} from './wild.js?v=17.0'
+import {actions,names,validKey,readProfile,journal,controllerState} from './camp.js?v=17.0'
+import {makeVine} from './vine.js?v=17.0'
+import {sampleMotion} from './motion.js?v=17.0'
+import * as T from './three.js?v=17.0'
+import {createForest} from './forest.js?v=17.0'
+import {story,fieldNotes} from './story.js?v=17.0'
 const $=id=>document.getElementById(id), {sin,cos,PI,sqrt,abs,min,max,random}=Math
 const clamp=(x,l,h)=>max(l,min(x,h)),num=n=>String(n).padStart(2,'0')
 const icons={
+ beat:'<path d="M9 17V6l12-3v13M9 10l12-3"/><ellipse cx="6" cy="18" rx="3" ry="2.4"/><ellipse cx="18" cy="16" rx="3" ry="2.4"/>',
  play:'<path fill="currentColor" d="M6 4Q6 2 8 3L21 11Q22 12 21 13L8 21Q6 22 6 20Z"/>',
  map:'<path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17M15 5v17"/>',
  sound:'<path d="M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8m3-11q7 7 0 14"/>',
@@ -57,6 +62,7 @@ function button(id,i,t,fn){let b=$(id);b.innerHTML=icon(i)+t;b.onclick=fn;b.disa
 button('chapters','map','챕터 선택 · 연습',chapterList)
 button('tips','keys','조작법',instructions)
 button('album','star','동물 도감',album)
+button('playground','beat','정글 놀이터',playground)
 button('opts','gear','설정',settings)
 const rate=n=>'★'.repeat(n)+'☆'.repeat(3-n)
 button('full','full','',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{notice('이 브라우저는 전체 화면을 지원하지 않습니다.')}})
@@ -631,6 +637,32 @@ function modal(label,title,info,actions,close){
  return first
 }
 function dismiss(){resumeButton=null;awayPause=false;pending=-1;$('modal').hidden=true}
+function playground(){
+ const scores=arcadeRecords(),fmt=v=>v?v.toLocaleString('ko-KR')+'점':'—'
+ const unlockedShows=[5,10,15,20,25,30].filter(n=>complete||stars[n-1]>0||n<=unlocked*5)
+ const badge=(glyph,title,line,best)=>'<i>'+glyph+'</i><span><b>'+title+'</b><small>'+line+'</small><em>'+best+'</em></span>'
+ const tiles='<svg viewBox="0 0 48 40" aria-hidden="true"><path fill="#ff7457" d="M10 3h12v12H10zm16 0h12v12H26zM2 19h12v12H2zm16 0h12v12H18z"/><path fill="#81ffd4" d="M34 19h12v12H34z"/></svg>'
+ const choices=[
+   [badge(icon('beat'),'정글 비트','친구들과 춤추기 · 단체 사진','최고 '+fmt(scores.beat)),()=>launchArcade('beat'),'arcadeCard dance'],
+   [badge(tiles,'타일 러시','붉은 바닥을 뛰어넘어 초록 칸으로','보통 '+fmt(scores.normal)+'　극악 '+fmt(scores.rush)),()=>launchArcade('zone'),'arcadeCard rush'],
+   ...unlockedShows.map(n=>['<b>'+num(n/5)+'</b> '+festivalName(n)+'<small>'+(n===30?'엔딩 크레딧':'다시 공연')+'</small>',()=>launchArcade('beat',n),'chapter encore'])
+ ]
+ modal('JUNGLE PLAYGROUND','정글 놀이터','<p>본편에서 구한 친구들이 무대에 합류해요.<br>'+(unlockedShows.length?'챕터 공연 '+unlockedShows.length+' / 6　·　언제든 다시 볼 수 있어요.':'5단계를 마치면 첫 챕터 공연이 열려요.')+'</p>',choices,dismiss)
+}
+function launchArcade(game,festival=0){
+ if(mode==='arcade')return
+ const previous=mode
+ mode='arcade'
+ clearPlayInput()
+ ac?.suspend?.()?.catch(()=>{})
+ openArcade(game,{stars:stars.slice(),complete,festival,replay:previous==='menu',muted:muted||!volume},()=>{
+   mode=previous
+   clearPlayInput()
+   if(!document.hidden)ac?.resume?.()?.catch(()=>{})
+   if(previous==='menu')playground()
+   $('panel').querySelector('button:not(#close)')?.focus({preventScroll:true})
+ })
+}
 function chapterList(){
  if(practice)menu()
  modal('CHAPTERS','챕터 선택','<p>'+modeLabel()+'　·　'+modeGuide()+'<br>챕터를 선택하면 첫 단계부터 다시 시작합니다.</p>',[['구간 연습　·　전 30단계와 최종 관문',()=>practiceList(),'chapter'],['여정 지도　·　친구의 능력',()=>routeMap(Math.floor(current/5),chapterList),'chapter'],['플레이 테스트 기록',()=>openJournal(chapterList),'chapter'],...chapters.map((t,i)=>['<b>'+num(i+1)+'</b> '+t+'<small>'+(i<=unlocked?num(i*5+1)+' – '+num(i*5+5)+'　★ '+stars.slice(i*5,i*5+5).reduce((a,b)=>a+b,0)+'/15':'잠김')+'</small>',i<=unlocked?()=>prepareStage(()=>replayChapter(i*5,true)):null,'chapter'])],dismiss)}
@@ -1094,7 +1126,7 @@ function farewell(){
 function endingCard(){
  $('hud').hidden=$('pause').hidden=true
  mode='won'
- modal('THE END',bondEnding(),'<p>'+(reunion()?'특별 엔딩 · 숲의 인연<br>“우리 신호를 기억한 친구들이 이렇게 많았구나.”<br>':'')+(medal?'◆ 숲의 개척자 · 보석 없이 완료<br>':'')+(earned?'◆ 혼자 힘으로 · 명예 배지 획득<br>':'')+'야생동물 29마리와 Julia를 모두 구했습니다.　★ '+stars.reduce((a,b)=>a+b,0)+' / 90<br>두 사람은 수송선을 멈추고 숲으로 돌아갑니다.</p>',[['챕터 다시 보기',()=>{menu();chapterList()}],['동물 도감',()=>{menu();album()}],['메인 화면',menu]])
+ modal('THE END',bondEnding(),'<p>'+(reunion()?'특별 엔딩 · 숲의 인연<br>“우리 신호를 기억한 친구들이 이렇게 많았구나.”<br>':'')+(medal?'◆ 숲의 개척자 · 보석 없이 완료<br>':'')+(earned?'◆ 혼자 힘으로 · 명예 배지 획득<br>':'')+'야생동물 29마리와 Julia를 모두 구했습니다.　★ '+stars.reduce((a,b)=>a+b,0)+' / 90<br>두 사람은 수송선을 멈추고 숲으로 돌아갑니다.</p>',[['Julia와 숲의 대축제 · 엔딩 크레딧',()=>launchArcade('beat',30)],['챕터 다시 보기',()=>{menu();chapterList()}],['동물 도감',()=>{menu();album()}],['메인 화면',menu]])
 }
 
 function instructions(){
@@ -1102,7 +1134,7 @@ function instructions(){
  modal('CONTROLS','조작법',(touch?[['조이스틱','이동 · 방향키로 전환 가능'],['질주','달리기 · 절벽에서는 한 번 눌러 유지'],['점프','점프 · 회피 · 악어 도약'],['잡기','구조 · 덩굴 · 7단계 숨쉬기'],['진정 반격','동물 진정 · 밀렵꾼 반격'],['Ⅱ','일시 정지 · 화면 오른쪽 위']]:[['W A S D','이동 · 방향키도 사용 가능'],['Shift','누르고 달리기'],['Space','점프 · 회피 · 악어 도약'],['E','1단계 점프 · 구조 · 덩굴 · 숨쉬기'],['J','동물 진정 · 밀렵꾼 반격'],['Esc','일시 정지']]).map(([a,b])=>'<div class="row"><span>'+a.split(' ').map(k=>'<kbd>'+say(k)+'</kbd>').join('')+'</span>'+b+'</div>').join('')+(touch?'<p>조이스틱을 밀어 이동하고 위쪽 전환 버튼으로 방향키를 선택할 수 있습니다. 앞으로 이동하며 질주를 한 번 누르고 점프로 밀어도 됩니다.</p>':'')+'<p>탐색 구간에서 표식 곁으로 이동한 뒤 '+(touch&&!padActive?'[사용]':say('E'))+'로 조사하세요. 친구의 표식에서는 '+(touch&&!padActive?'[호출]':say('J'))+'로 호출하세요.</p><p>패드　왼쪽 스틱 이동 · RT 질주 · A 점프<br>X 잡기 · B 진정 / 반격 · Y 초기화 · Start 일시 정지<br>수영 중에는 숨쉬기 버튼을 누른 채 원을 지나세요.<br>회피 후 16·18단계에서는 진정, 20단계에서는 반격하세요.<br>정글의 심장　'+say('Q')+' · 화면 보석 버튼 · 패드 LB<br>'+modeLabel()+'　·　'+modeGuide()+'</p>',[['확인',back]],back)}
 function clearPlayInput(){
  keys.clear();edge.clear();jumpBuffer=0
- if(trek?.leg.kind==='pursuit'){trek.p.queued=trek.p.jumpLead=0;showJumpCue('')}
+ if(hasJumpCue()){trek.p.queued=trek.p.jumpLead=0;showJumpCue('')}
  fingersDown.clear();releaseStick();setTouchRun(false)
  if(type==='swim')field.buffer=0
  if(bout)bout.buffer=0
@@ -1378,7 +1410,7 @@ function weather(time){
 let pulseAt=0,pulseIndex=0
 function soundtrack(){
  if(!ac||mode!=='play'||muted||!music){pulseAt=0;return}
- const danger=trek?.leg.kind==='pursuit'||state==='hang'||state==='swing'||(type==='run'&&timer>0)||type==='fight'||type==='croc'
+ const danger=hasJumpCue()||state==='hang'||state==='swing'||(type==='run'&&timer>0)||type==='fight'||type==='croc'
  const root=[146.83,110,130.81,98,123.47,146.83][Math.floor(L/5)]
  const tick=danger?.218:.286
  if(pulseAt<ac.currentTime)pulseAt=ac.currentTime+.028
@@ -1594,7 +1626,7 @@ function landscape(){
  world.add(new T.HemisphereLight(night?0x99cfff:0xfff5d5,0xb1a588,night?1.55:1.9))
  sun=new T.DirectionalLight(night?0x8ebaff:0xffe199,night?2:2.35);pos(sun,-12,21,4);world.add(sun)
  land=group(world)
- forest=createForest(T,world,L,end,lowDetail(),garbage,trek?.leg.kind==='survey'?'delta':trek?.leg.team?'partner':type,quality,pipeline)
+ forest=createForest(T,world,L,end,lowDetail(),garbage,['survey','drums'].includes(trek?.leg.kind)?'delta':trek?.leg.team||trek?.leg.kind==='wildfire'?'partner':type,quality,pipeline)
  water=forest.water
  let geo=new T.BufferGeometry(),points=[]
  for(let i=0;i<340;i++)points.push(rand()*22-11,rand()*10,-rand()*(end+17))
@@ -2387,6 +2419,7 @@ function touchLayout(kind=type){
  const label=course==='log'&&travel?'점프 중':space
  pads.E=verb||'잡기';pads.Space=space
  function button(id,show,text){
+   if(trekMode&&(trek?.leg.kind==='drums'||trek?.leg.kind==='wildfire'&&id==='touchAct'))show=false
    const b=$(id)
    if(b.hidden!==!show){
      b.hidden=!show
@@ -2468,6 +2501,7 @@ function press(k){
  return trans[k]||k
 }
 addEventListener('keydown',e=>{
+ if(mode==='arcade')return
  // Leave browser shortcuts (reload, dev tools, tab switching) alone.
  if(document.hidden||e.ctrlKey||e.metaKey||e.altKey)return
  if(pending>=0){bindKey(e);return}
@@ -2563,7 +2597,7 @@ document.addEventListener('visibilitychange',()=>{
    ac?.suspend?.()?.catch(()=>{})
  }else{
    restoreFocus()
-   ac?.resume?.()?.catch(()=>{})
+   if(mode!=='arcade')ac?.resume?.()?.catch(()=>{})
  }
 })
 function lowDetail(){return quality==='low'||(quality==='auto'&&(software||matchMedia('(pointer:coarse)').matches))}
@@ -3178,7 +3212,7 @@ function stageEnd(){
  mode='won'
  if(L===29){farewell();return}
  if(L%5===4){
- modal('CHAPTER COMPLETE','챕터 '+num((L+1)/5)+' 완료','<p>'+['코끼리 우리 아래에서 강 하류로 이어지는 수송 지도를 찾았습니다.','늑대가 무리로 돌아가자 숨겨진 동굴이 드러납니다.','폭포 너머로 Julia를 태운 승강기가 사라집니다.','밀렵꾼 우두머리가 달아나자 새끼 오랑우탄이 무리의 품으로 돌아갑니다.','수송 명부 끝에 Julia의 이름과 감시탑의 번호가 적혀 있습니다.'][(L-4)/5]+'<br>이번 챕터　★ '+stars.slice(L-4,L+1).reduce((a,b)=>a+b,0)+' / 15'+(medal?'<br>◆ 숲의 개척자 · 보석 없이 완료':'')+(earned?'<br>◆ 혼자 힘으로 · 명예 배지 획득':'')+'</p>',[['다음 챕터 시작',()=>prepareStage(()=>campaign(L+1))],['메인 화면',menu]])}
+ modal('CHAPTER COMPLETE','챕터 '+num((L+1)/5)+' 완료','<p>'+['코끼리 우리 아래에서 강 하류로 이어지는 수송 지도를 찾았습니다.','늑대가 무리로 돌아가자 숨겨진 동굴이 드러납니다.','폭포 너머로 Julia를 태운 승강기가 사라집니다.','밀렵꾼 우두머리가 달아나자 새끼 오랑우탄이 무리의 품으로 돌아갑니다.','수송 명부 끝에 Julia의 이름과 감시탑의 번호가 적혀 있습니다.'][(L-4)/5]+'<br>이번 챕터　★ '+stars.slice(L-4,L+1).reduce((a,b)=>a+b,0)+' / 15'+(medal?'<br>◆ 숲의 개척자 · 보석 없이 완료':'')+(earned?'<br>◆ 혼자 힘으로 · 명예 배지 획득':'')+'</p>',[['다음 챕터 시작',()=>prepareStage(()=>campaign(L+1))],['함께 춤추기 · '+festivalName(L+1),()=>launchArcade('beat',L+1)],['메인 화면',menu]])}
  else prepareStage(()=>campaign(L+1))
 }
 function leap(X,Z,duration,height,done,Y=0){hop={X,Z,duration,height,done,Y,x,s,y};change('hop');noise(750,.18,.31);note(160,320,.065,.15)}
@@ -4332,6 +4366,7 @@ function adjustBudget(dt){
  samples=elapsed=0
 }
 function loop(now){
+ if(mode==='arcade'){last=now;requestAnimationFrame(loop);return}
  pollPad()
  adjustBudget((now-last)/1000)
  let dt=min(.08,(now-last)/1000);last=now
@@ -4476,8 +4511,8 @@ function enterTrek(leg){
    recordEvent('call','',id)
    tr.signal={start:t,beat:0,id}
  }
- const make=leg.kind==='survey'?survey:leg.kind==='ascent'?ascent:leg.kind==='pursuit'?pursuit:reunion?epilogue:expedition
- const kit={T,world,hero,group,mesh,box,oval,stick,batch,garbage,glimmer,gem,cone,tube,note,noise,msg,groundShadow,beast,human,voice,croc,
+ const make=leg.kind==='drums'?drums:leg.kind==='wildfire'?wildfire:leg.kind==='survey'?survey:leg.kind==='ascent'?ascent:leg.kind==='pursuit'?pursuit:reunion?epilogue:expedition
+ const kit={T,danceTom,world,hero,group,mesh,box,oval,stick,batch,garbage,glimmer,gem,cone,tube,note,noise,msg,groundShadow,beast,human,voice,croc,
    get lightning(){return lightning},callFriend,makeVine:z=>makeVine(T,world,forest,garbage,z,0),
    level:L+1,difficulty,seed:73+L*113+journey.i*17,variant:leg.variant??0,calm,length:end,done,hurt,p,section:leg,terrain:forest.trail}
  tr.action=make(kit)
@@ -4518,7 +4553,8 @@ function stepTrek(dt){
    tr.ready=true
  }
  const dx=moveStick('x'),dz=moveStick('z'),d=max(1,Math.hypot(dx,dz))
- if(!tr.ready)tr.action.step(dt,{dx:dx/d,dz:dz/d,sprint:key('ShiftLeft'),jump:jump(),act:act(),hold:key('KeyE'),call:hit('KeyJ')})
+ const tap=tr.leg.kind==='drums'?['KeyA','KeyW','KeyD','KeyS'].findIndex(hit):-1
+ if(!tr.ready)tr.action.step(dt,{tap,dx:dx/d,dz:dz/d,sprint:key('ShiftLeft'),jump:jump(),act:act(),hold:key('KeyE'),call:hit('KeyJ')})
  if(tr.signal){
    const age=t-tr.signal.start,el=$('callPulse')
    if(age>1.36){el.hidden=true;tr.signal=null}
@@ -4541,6 +4577,10 @@ function stepTrek(dt){
  hero.moving=p.moving
  if(p.moving)anim+=dt*(key('ShiftLeft')?13:9)
 }
+function hasJumpCue(){
+ const kind=trek?.leg.kind
+ return kind==='pursuit'||kind==='wildfire'||kind==='partner'&&L===28
+}
 function showJumpCue(cue){
  const now=cue==='now'
  $('prompt').setAttribute('data-jump',cue)
@@ -4553,16 +4593,16 @@ function renderTrek(dt){
  pos(hero,p.x,p.y,p.s)
  animateExplorer(dt,t);hero.rotation.y=p.yaw
  tr.action.pose?.(hero,dt)
- hero.finish(t,p.air?.7:.12,tr.leg.kind==='epilogue'?.64:.05,hero.speed,hero.speed*.8)
+ hero.finish(t,p.air?.7:.12,['epilogue','drums'].includes(tr.leg.kind)?.64:.05,hero.speed,hero.speed*.8)
  shadow.visible=p.shadow!==false&&!p.air&&p.y<.55;pos(shadow,p.x,.092,p.s)
  tr.action.view(cam,dt)
  weather(t);forest.clock.value=t;mist.position.y=sin(t)*.34
  forest.optics.draw(renderer,cam,water,0,clamp(p.progress,0,1))
- const state=tr.leg.kind==='epilogue'?'':'♥ '.repeat(tr.hearts)+'　'
+ const state=['epilogue','drums'].includes(tr.leg.kind)?'':'♥ '.repeat(tr.hearts)+'　'
  const label=state+(p.status||Math.round(p.progress*100)+'%')
  if($('trailStatus').textContent!==label)$('trailStatus').textContent=label
  if(mode==='rescue')return
- if(tr.leg.kind==='pursuit'){
+ if(hasJumpCue()){
    const cue=tr.help||tr.rest?'':p.jumpCue||''
    if(tr.cue!==cue)showJumpCue(cue)
  }
@@ -4593,6 +4633,7 @@ function routeMap(ch=chapter(),back=mode==='pause'?pause:chapterList,selected,fo
  const call=touch&&!padActive?'호출':say('J')
  const paw='<path d="M5 17c0-2 2-3 3-5 2-3 6-3 8 0 1 2 3 3 3 5s-1 4-4 3l-3-1-3 1c-3 1-4-1-4-3Z"/><ellipse cx="4" cy="10" rx="1.5" ry="2"/><ellipse cx="9" cy="5" rx="1.5" ry="2.4"/><ellipse cx="15" cy="5" rx="1.5" ry="2.4"/><ellipse cx="20" cy="10" rx="1.5" ry="2"/>'
  const symbols={
+   drums:icons.beat,wildfire:'<path d="M11 2C15 8 10 10 16 12L18 7Q26 22 12 22Q0 22 6 9L8 13Q12 9 11 2Z"/>',
    partner:paw,ascent:'<path d="M2 20 12 3l10 17ZM8 10l3 2 3-2 3 2"/>',
    survey:'<circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6M8 10h4m-2-2v4"/>',
    pursuit:'<path d="m5 5 7 7-7 7m8-14 7 7-7 7"/>',
@@ -4628,7 +4669,7 @@ function routeMap(ch=chapter(),back=mode==='pause'?pause:chapterList,selected,fo
  const timeline=route.map((leg,i)=>{
    const gate=typeof leg==='number',kind=gate?'gate':leg.kind
    const prefix=gate?(n===29?(leg+1)+'관문':'관문'):kind==='ascent'?'등반':kind==='survey'?'조사':
-     kind==='pursuit'?['추격','탈출','호위'][leg.variant]:'동행'
+     kind==='drums'?'리듬':kind==='wildfire'?'산불 탈출':kind==='pursuit'?['추격','탈출','호위'][leg.variant]:'동행'
    const label=legName(leg)
    const done=i<at||(!here||at<0)&&stars[n]>0
    const tag=i===at?'<em>'+(paused?'현재':'시작')+'</em>':''
