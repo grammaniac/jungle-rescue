@@ -7,7 +7,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import {routes} from '../expedition.js'
-import {launch,probe,root,serve,tools,watch} from './support/browser.mjs'
+import {allow,launch,probe,root,serve,tools,watch} from './support/browser.mjs'
 
 const [quality='low',pictures]=process.argv.slice(2)
 assert(['low','high','auto'].includes(quality),'Unknown quality '+quality)
@@ -21,7 +21,7 @@ for(const folder of [pictures,path.join(root,'dist/areas-failed')])if(folder)fs.
 
 const inspect=`
 window.inspectArea=async()=>{
-  const limit=performance.now()+20000
+  const limit=performance.now()+${allow()}
   step(1/60);edge.clear();render(1/60)
   // The material atlas is switched on by the first frame after it has loaded.
   while(!forest.optics.uniforms.detailed.value){

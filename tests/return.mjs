@@ -4,7 +4,7 @@
 // Headless Chromium never hides a page, so that one signal is sent by hand.
 // Usage: node tests/return.mjs. About a minute and a half.
 import assert from 'node:assert/strict'
-import {launch,probe,serve,tools,watch} from './support/browser.mjs'
+import {allow,launch,probe,serve,tools,watch} from './support/browser.mjs'
 
 const screens={pc:[1280,720],phone:[390,844],tablet:[820,1180]}
 const save={format:'jungle-7',current:1,unlocked:0,complete:false,s:Array(30).fill(0),f:Array(30).fill(0),
@@ -63,7 +63,7 @@ async function open(browser,name){
       assert.equal(after.mode,'play');assert(speed>Math.max(1,least),name+': speed '+speed+' with '+after.held)
       return after
     },
-    until:(what,...args)=>page.waitForFunction(what,args,{timeout:9000}).catch(async e=>{
+    until:(what,...args)=>page.waitForFunction(what,args).catch(async e=>{
       throw Error(name+': waited for '+what+' at '+JSON.stringify(await p.look()))
     }),
     async leave(){
@@ -148,7 +148,7 @@ async function keyboard(browser){
   // Off the side of the log with Space down, and on with the button of the dialog.
   await walk('KeyW',()=>look().at>4.4)
   await press('KeyD');await press('Space');await hold('Space');await p.until(()=>look().mode!=='play');await lift('KeyD')
-  await p.page.waitForSelector('#panel button:has-text("다시 도전")',{timeout:20000})
+  await p.page.waitForSelector('#panel button:has-text("다시 도전")')
   await hold('Space');await button('다시 도전');await resumed()
   await silent('Space','1-2 after a fall');await lift('Space')
   // 3-3: E moves the weight under Tom, R takes all weights off.
@@ -192,7 +192,7 @@ async function keyboard(browser){
   for(let i=0;i<3;i++)await board.down('Enter')
   await board.up('Enter')
   // A start from the main screen takes a moment to show.
-  const left=await p.page.waitForFunction(()=>screenNow()!=='menu',null,{timeout:4000}).then(()=>p.page.evaluate(()=>screenNow()),()=>'')
+  const left=await p.page.waitForFunction(()=>screenNow()!=='menu',null,{timeout:allow(4000)}).then(()=>p.page.evaluate(()=>screenNow()),()=>'')
   assert.equal(left,'','A long Enter went on from the main screen')
   await p.done()
 }

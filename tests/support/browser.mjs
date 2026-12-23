@@ -31,7 +31,25 @@ export async function serve(folder=root,keep=()=>'no-store'){
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
   return Object.assign(site,{url:'http://127.0.0.1:'+server.address().port+'/',close:()=>server.close()})
 }
-export const launch=options=>chromium.launch(options)
+// How long a check waits for the page before it gives up. The limits fit a machine that
+// draws every frame in software. On a slower one, or with other work running beside the
+// checks, JUNGLE_PATIENCE=3 makes every limit three times as long. A wait ends as soon as
+// what it waits for is there, so this skips nothing and changes no judgment. A number
+// below one gives up sooner, which shows a failure faster while a check is being written.
+const asked=process.env.JUNGLE_PATIENCE
+export const patience=asked?Number(asked):1
+if(!(patience>0&&patience<=60))throw Error('JUNGLE_PATIENCE is a number above 0 and up to 60, not '+JSON.stringify(asked))
+export const allow=(ms=90000)=>Math.round(ms*patience)
+// Every page of a browser from here waits allow() where a check names no limit of its own.
+// A check names one only for what must not happen, and writes it as allow(ms).
+export async function launch(options){
+  const browser=await chromium.launch(options)
+  for(const kind of ['newContext','newPage']){
+    const open=browser[kind].bind(browser)
+    browser[kind]=async(...given)=>{const made=await open(...given);made.setDefaultTimeout(allow());return made}
+  }
+  return browser
+}
 // Name the tools and the exact source with every result.
 export function tools(browser,folder=root){
   let commit='unknown'
@@ -41,7 +59,8 @@ export function tools(browser,folder=root){
   }catch{}
   let playwright=''
   try{playwright=' · Playwright '+require('playwright/package.json').version}catch{}
-  return 'Node '+process.version+playwright+' · Chromium '+browser.version()+' · '+process.platform+' · commit '+commit
+  return 'Node '+process.version+playwright+' · Chromium '+browser.version()+' · '+process.platform+' · commit '+commit+
+    (patience===1?'':' · patience ×'+patience)
 }
 // Collect everything a player would see as a broken page.
 export function watch(page){

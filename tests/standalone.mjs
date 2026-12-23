@@ -41,13 +41,13 @@ async function check(file){
     await page.addInitScript(listen)
     const open=async()=>{await page.goto(pathToFileURL(path.resolve(file)).href);await page.waitForSelector('#play:not([disabled])')}
     const button=text=>page.click('#panel button:has-text("'+text+'")')
-    const hears=async seconds=>page.waitForFunction(seconds=>heard(seconds),seconds,{timeout:20000})
+    const hears=async seconds=>page.waitForFunction(seconds=>heard(seconds),seconds)
     // Decode the picture that the style really uses.
     const picture=box=>page.evaluate(async box=>{
       const url=getComputedStyle(document.querySelector(box)).backgroundImage.match(/url\("?(data:[^")]+)/)?.[1]
       const image=new Image();image.src=url;await image.decode();return [image.naturalWidth,image.naturalHeight]
     },box)
-    const download=async click=>(await Promise.all([page.waitForEvent('download',{timeout:60000}),click()]))[0]
+    const download=async click=>(await Promise.all([page.waitForEvent('download'),click()]))[0]
 
     await open()
     assert.equal((await page.textContent('#release')).trim(),'V '+version)
@@ -69,8 +69,8 @@ async function check(file){
 
     await page.setViewportSize({width:480,height:300})
     const stage=page.frameLocator('#arcade iframe')
-    await button('전원 기념사진');await stage.locator('#allPhoto').click({timeout:30000})
-    await stage.locator('#save').waitFor({timeout:30000})
+    await button('전원 기념사진');await stage.locator('#allPhoto').click()
+    await stage.locator('#save').waitFor()
     const group=await download(()=>stage.locator('#save').click())
     assert.equal(group.suggestedFilename(),'Jungle-Beat-Reunion.png')
     const [kind,width]=png(await group.path());assert.equal(kind,'PNG');assert(width>=1000)
@@ -82,8 +82,8 @@ async function check(file){
 
     for(const [game,start] of [['정글 비트','#go'],['타일 러시','#start']]){
       await page.click('#playground');await button(game)
-      await stage.locator(start).click({timeout:30000})
-      await stage.locator('#pause').waitFor({timeout:30000})
+      await stage.locator(start).click()
+      await stage.locator('#pause').waitFor()
       await page.keyboard.press('Escape');await stage.locator(game==='정글 비트'?'#abandon':'#exit').click()
       await stage.locator(game==='정글 비트'?'#badge':'#leave').click()
       await page.waitForSelector('#arcade',{state:'detached'});await page.click('#close')

@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
-import {launch,probe,serve,tools,watch} from './support/browser.mjs'
+import {allow,launch,probe,serve,tools,watch} from './support/browser.mjs'
 
 const [pictures,only='']=process.argv.slice(2)
 if(pictures)fs.mkdirSync(pictures,{recursive:true})
@@ -139,9 +139,9 @@ async function fullPhoto(browser){
   await page.click('#album');await page.click('#ourPhoto')
   await page.click('#panel button:has-text("전원 기념사진")')
   const stage=page.frameLocator('#arcade iframe')
-  assert.equal(await stage.locator('#allPhoto').textContent({timeout:30000}),'전원 기념사진')
-  await stage.locator('#allPhoto').click({timeout:30000})
-  await stage.locator('#photoBox').waitFor({timeout:30000})
+  assert.equal(await stage.locator('#allPhoto').textContent(),'전원 기념사진')
+  await stage.locator('#allPhoto').click()
+  await stage.locator('#photoBox').waitFor()
   const file=await stage.locator('#save').evaluate(async a=>{
     const bytes=new Uint8Array(await(await fetch(a.href)).arrayBuffer())
     return {name:a.download,png:[...bytes.slice(1,4)].map(c=>String.fromCharCode(c)).join(''),size:bytes.length}
@@ -155,7 +155,7 @@ async function fullPhoto(browser){
   assert.equal(await page.locator('#arcade').count(),0)
   // A second visit leaves with the key instead.
   await page.click('#panel button:has-text("전원 기념사진")')
-  await stage.locator('#allPhoto').waitFor({timeout:30000})
+  await stage.locator('#allPhoto').waitFor()
   await page.keyboard.press('Escape')
   await page.waitForSelector('.family')
   await page.click('#panel button:has-text("돌아가기")');await page.waitForSelector('#ourPhoto')
@@ -204,7 +204,7 @@ async function badge(browser,name){
   await page.waitForSelector('#joined.on')
   assert.equal((await page.textContent('#joined')).replace(/\s+/g,' '),'두리 합류 · 1/29')
   for(const seconds of [.9,1]){
-    await page.evaluate(seconds=>watchRescue(seconds),seconds);await page.waitForTimeout(500)
+    await page.evaluate(seconds=>watchRescue(seconds),seconds);await page.waitForTimeout(allow(500))
     const seen=await page.evaluate(()=>({mode:at().mode,stage:at().L,shown:document.querySelector('#joined').matches('.on'),...under(),
       pointer:getComputedStyle(document.querySelector('#joined')).pointerEvents}))
     await picture(seconds===1?'joined-later':'joined')
@@ -218,10 +218,10 @@ async function badge(browser,name){
   await page.evaluate(()=>joinAs(0))
   // The next stage starts by itself and takes the badge away.
   await page.evaluate(()=>{still=false;watchRescue(9)})
-  await page.waitForFunction(()=>at().L===1&&at().mode!=='rescue',null,{timeout:20000})
+  await page.waitForFunction(()=>at().L===1&&at().mode!=='rescue')
   assert(!await page.isVisible('#joined.on'))
   // Rescuing the same friend again adds nobody.
-  await page.evaluate(()=>finishAt(0));await page.waitForTimeout(150)
+  await page.evaluate(()=>finishAt(0));await page.waitForTimeout(allow(150))
   assert.equal(await page.locator('#joined.on').count(),0);assert.equal((await page.evaluate(()=>at())).rescued,1)
   await done()
 }
@@ -232,8 +232,8 @@ async function chapter(browser,name){
     return [...p.children].map(o=>[o.textContent,r.left+o.offsetLeft,r.top+o.offsetTop,o.offsetWidth,o.offsetHeight])})
   const open=async()=>{
     await page.evaluate(()=>{finishAt(4);watchRescue(9)})
-    await page.waitForSelector('#panel:has-text("챕터 01 완료")',{timeout:20000})
-    await page.waitForTimeout(100)
+    await page.waitForSelector('#panel:has-text("챕터 01 완료")')
+    await page.waitForTimeout(allow(100))
   }
   await open()
   const first=await place(),[shot]=await inside(page,'#snapshot')
@@ -261,7 +261,7 @@ async function chapter(browser,name){
   const buttons=list=>list.slice(-3)
   assert.deepEqual(buttons(await place()),buttons(first))
   await page.click('#panel button:has-text("다음 챕터 시작")')
-  await page.waitForFunction(()=>at().L===5,null,{timeout:20000})
+  await page.waitForFunction(()=>at().L===5)
   await done()
 }
 

@@ -62,8 +62,8 @@ async function visit(browser,name){
     await tap('A')
   }
   async function ready(){
-    await page.waitForFunction(()=>document.querySelector('#arcade iframe'),null,{timeout:30000})
-    await stage().waitForFunction(()=>document.querySelector('#loading')?.hidden,null,{timeout:60000})
+    await page.waitForFunction(()=>document.querySelector('#arcade iframe'))
+    await stage().waitForFunction(()=>document.querySelector('#loading')?.hidden)
     await frames(4)
   }
   // Move the choice inside the stage. The order in which it met the buttons is returned.
@@ -135,7 +135,7 @@ async function studio(browser){
 
   // A takes the picture. Only what lies on top can be chosen then, and B closes it.
   await p.reach('photo');await p.tap('A')
-  await p.stage().waitForFunction(()=>!photoBox.hidden,null,{timeout:20000});await p.frames(6)
+  await p.stage().waitForFunction(()=>!photoBox.hidden);await p.frames(6)
   await p.round('closePhoto save',true)
   await p.shot('studio-2-picture')
   await p.tap('B');assert.equal((await p.inner()).layers,'studio')
@@ -176,7 +176,7 @@ async function dance(browser){
     await wait(start+(at+4)/1.8*1000-performance.now())
     await p.set(arrows[moves[i]],true);await wait(70);await p.set(arrows[moves[i]],false)
   }
-  await p.stage().waitForFunction(()=>!result.hidden,null,{timeout:30000})
+  await p.stage().waitForFunction(()=>!result.hidden)
   const stats=(await p.stage().evaluate(()=>stats.textContent)).trim(),hits=+stats.match(/성공 (\d+)/)[1]
   assert(hits>=12,'The direction pad hit '+hits+' of 24 steps')
   const scores=await p.page.evaluate(()=>scores)
@@ -214,7 +214,7 @@ async function tiles(browser){
 
   // In the run the directions steer and A jumps. They move no choice there.
   await p.tap('A');assert.equal((await p.inner()).run.phase,'game')
-  await p.stage().waitForFunction(()=>runner().s>=0,null,{timeout:20000})
+  await p.stage().waitForFunction(()=>runner().s>=0)
   const from=(await p.inner()).run
   await p.set('Right',true);await p.frames(12);const moved=(await p.inner()).run
   await p.set('Right',false);await p.frames(3);const rest=(await p.inner()).run;await p.frames(8)

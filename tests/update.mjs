@@ -64,7 +64,7 @@ async function dance(page){
   await page.click('#playground')
   const best=(await page.textContent('#panel')).match(/최고 ([\d,]+)점/)?.[1]
   await button(page,'정글 비트')
-  await page.frameLocator('#arcade iframe').locator('#show').waitFor({timeout:30000})
+  await page.frameLocator('#arcade iframe').locator('#show').waitFor()
   await page.keyboard.press('Escape');await page.waitForSelector('#arcade',{state:'detached'})
   await page.click('#close')
   return best
@@ -91,7 +91,7 @@ async function visitor(browser,file){
   const friends=before.s.slice(0,29).filter(Boolean).length
   assert.deepEqual(await photo(page),{count:friends+' / 29',here:friends+1})
   assert.equal(await dance(page),'1,800')
-  await page.click('#play');await page.waitForSelector('#pause',{state:'visible',timeout:30000})
+  await page.click('#play');await page.waitForSelector('#pause',{state:'visible'})
   await page.waitForFunction(()=>document.querySelector('#level').textContent.trim())
   // A page that stayed open since yesterday finds only new files on the server.
   assert.equal(await version(late),versionOf(old))

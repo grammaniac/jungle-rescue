@@ -30,8 +30,8 @@ async function visit(name,save,card,demonstration){
     await page.click('#panel button:has-text("'+card+'")')
     const before=await campaign()
     const show=page.frameLocator('#arcade iframe')
-    if(demonstration)await show.locator(demonstration).click({timeout:20000})
-    await show.locator('#outcome:has-text("SHOW TIME")').waitFor({timeout:60000})
+    if(demonstration)await show.locator(demonstration).click()
+    await show.locator('#outcome:has-text("SHOW TIME")').waitFor()
     assert.deepEqual(await saved(),[0,0],name+' wrote a score')
     console.log('watched '+name+': 0 records')
 
@@ -42,14 +42,14 @@ async function visit(name,save,card,demonstration){
       await wait(start+(at+4)/1.8*1000-performance.now())
       await page.keyboard.press(arrows[moves[i]])
     }
-    await show.locator('#outcome:not(:has-text("SHOW TIME"))').waitFor({timeout:20000})
+    await show.locator('#outcome:not(:has-text("SHOW TIME"))').waitFor()
     const result=await show.locator('#stats').textContent(),points=+result.match(/[\d,]+/)[0].replace(/,/g,'')
     assert(points>0,'The real round did not score')
     assert.deepEqual(await saved(),[1,points],name+': a new best must be saved exactly once')
     assert.equal(await campaign(),before,name+' changed the campaign save')
     console.log('played after '+name+': '+result.trim()+' · saved once')
     await show.locator('#badge').click()
-    await page.locator('#panel:has-text("최고 '+points.toLocaleString('ko-KR')+'점")').waitFor({timeout:20000})
+    await page.locator('#panel:has-text("최고 '+points.toLocaleString('ko-KR')+'점")').waitFor()
     assert.deepEqual(errors,[])
   }finally{await browser.close()}
 }
