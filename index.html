@@ -16,6 +16,12 @@
 @font-face{font-family:title;src:url(title.ttf)}
 *{box-sizing:border-box;touch-action:manipulation;user-select:none}
 :root{--gold:#ffcf5b;--milk:#fff3d3;--line:#e8d49a64}
+/* The cover on wide and on tall screens. b is the second candidate, with its shade in the picture: open the page with ?cover=b. */
+:root{--cover:url(cover.webp?v=17.0);
+ --wide:linear-gradient(90deg,#00150fa6,transparent 58%),linear-gradient(0deg,#00130f80,transparent 24%),var(--cover) center/cover;
+ --tall:linear-gradient(90deg,#00150fa6,transparent),var(--cover) 85% center/auto max(100%,941px)}
+:root[data-cover=b]{--wide:linear-gradient(0deg,#00130f80,transparent 24%),url(cover-b.webp?v=17.0) center/cover;
+ --tall:linear-gradient(0deg,#00130fb3,transparent 15%),url(cover-b-tall.webp?v=17.0) center 80%/cover}
 body{margin:0;background:#041714;color:var(--milk);font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow:hidden;word-break:keep-all}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;display:inline-flex;align-items:center;justify-content:center;gap:.7em;font-weight:750;transition:.17s}
 button:disabled{opacity:.45;cursor:default}
@@ -25,7 +31,7 @@ button:focus-visible{outline:2px solid white;outline-offset:4px}
 svg{width:1.27em;height:1.27em;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.8}
 [hidden]{display:none!important}
 .full,#view,#motes{position:fixed;inset:0;width:100%;height:100%}
-#menu{background:linear-gradient(90deg,#00150fa6,transparent 58%),linear-gradient(0deg,#00130f80,transparent 24%),url(cover.webp?v=17.0) center center/cover}
+#menu{background:var(--wide)}
 #motes,#hud{pointer-events:none}
 #tools{position:fixed;right:3.1vw;top:4vh;display:flex;gap:12px;z-index:4}
 .round{font-size:18px;background:#021e1cb8;border-radius:50%;border:1px solid #ffedbf8f;width:46px;height:46px;box-shadow:0 3px 15px #0002;backdrop-filter:blur(6px)}
@@ -82,7 +88,7 @@ kbd{display:inline-block;background:#fff2cf19;border:1px solid #fff2cf66;padding
 #prompt[data-jump="now"]{background:#ffda68;color:#17221d;text-shadow:none;border-color:#fff2bd;box-shadow:0 0 0 2px #ffc34a50,0 4px 22px #492b1499;font-weight:900}
 #meter.howl{background:#7d2317ed;color:#fff6e2;box-shadow:0 0 0 2px #ffca80,0 3px 14px #210b09a6;font-weight:800}
 #meter{position:absolute;bottom:17%;left:50%;transform:translateX(-50%);width:max-content;max-width:94%;background:#021810c9;padding:5px 16px;border-radius:7px;text-align:center;color:var(--gold);font-weight:900}
-@media(max-aspect-ratio:1/1){#home{font-size:min(2.1vw,1.33vh);top:57%;left:8%}#menu{background-position:85% center;background-image:linear-gradient(90deg,#00150fa6,transparent),url(cover.webp?v=17.0)}#tools{top:16px;gap:6px}.round{width:37px;height:37px;font-size:14px}#level{top:16px}#level small{font-size:12px}#level b{font-size:11px}#prompt{max-width:92%;width:max-content;min-width:0}#level strong{font-size:17px}}
+@media(max-aspect-ratio:1/1){#home{font-size:min(2.1vw,1.33vh);top:57%;left:8%}#menu{background:var(--tall)}#tools{top:16px;gap:6px}.round{width:37px;height:37px;font-size:14px}#level{top:16px}#level small{font-size:12px}#level b{font-size:11px}#prompt{max-width:92%;width:max-content;min-width:0}#level strong{font-size:17px}}
 @media(max-height:520px){.round{width:34px;height:34px;font-size:14px}#level strong{font-size:17px}#level small{font-size:12px}#bars{margin:5px 0}#prompt{bottom:4%;max-width:45vw;padding:8px}#meter{bottom:31%;font-size:14px}#tips,#opts{bottom:2%}}
 #view:focus{outline:none}
 #jumpNow{position:absolute;right:4vw;bottom:6%;pointer-events:auto;touch-action:none;min-height:50px;min-width:112px;background:linear-gradient(160deg,#ffe690,#ffbf3e);color:#182819;box-shadow:0 3px 0 #98651c,0 6px 15px #0005;border-radius:10px;border:1px solid #ffc862;font-weight:900;font-size:17px;gap:8px}
@@ -440,7 +446,8 @@ body.calm #prompt.now{animation:none}
 .arcadeCard em{color:#ffe087;font-weight:bold}.arcadeCard.rush em{color:#81ffd4}
 .arcadeCard+.encore{margin-top:20px}
 @media(max-width:390px){.arcadeCard{padding:12px 8px;gap:9px}.arcadeCard i{width:42px;height:42px}.arcadeCard small,.arcadeCard em{font-size:12px}}
-</style></head>
+</style>
+<script>if(/[?&]cover=b\b/.test(location.search))document.documentElement.dataset.cover='b'</script></head>
 <body>
 <canvas id="view" tabindex="0" aria-label="게임 화면"></canvas>
 <div id="menu" class="full">

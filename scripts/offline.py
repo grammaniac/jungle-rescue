@@ -1,4 +1,9 @@
-"""Package the browser game into a portable HTML file with no external dependencies."""
+"""Package the browser game into a portable HTML file with no external dependencies.
+
+python3 scripts/offline.py              the present cover
+python3 scripts/offline.py --cover b    the second candidate, in a file of its own
+"""
+import argparse
 import base64
 import json
 import re
@@ -7,6 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 IMPORT = re.compile(r"from '\./([\w./-]+\.js)\?v=([\d.]+)'")
+COVERS = {"a": ("cover.webp",), "b": ("cover-b.webp", "cover-b-tall.webp")}
 
 
 def read(path):
@@ -67,13 +73,27 @@ window.reportBest=(score,key='beat')=>parent.postMessage({channel:'jungle17',kin
     return result
 
 
+def one_cover(html, cover):
+    """The page can show either cover. A single file carries only the chosen one."""
+    html, preload = re.subn(r'<link rel="preload"[^>]*>\n', "", html)
+    html, choice = re.subn(r"<script>if\([^\n]*dataset\.cover='b'</script>", "", html)
+    if (preload, choice) != (1, 1):
+        raise ValueError("The page chooses its cover in another way now")
+    if cover == "b":
+        html = html.replace("<html ", '<html data-cover="b" ', 1)
+    for key, names in COVERS.items():
+        for name in names:
+            if key != cover:
+                html = re.sub(r"url\(" + re.escape(name) + r"[^)]*\)", "none", html)
+    return html
 
-def build():
-    html = read("index.html")
+
+def build(cover="a"):
+    html = one_cover(read("index.html"), cover)
     version = re.search(r'<span id="release">V ([\d.]+)</span>', html)[1]
     html = re.sub('<meta property="og:image"[^>]*>', '', html)
-    for name, mime in (("title.ttf", "font/ttf"), ("cover.webp", "image/webp"),
-                       ("friends.webp", "image/webp")):
+    for name, mime in (("title.ttf", "font/ttf"), ("friends.webp", "image/webp"),
+                       *((name, "image/webp") for name in COVERS[cover])):
         embedded = asset(name, mime)
         html, count = re.subn(r"\b" + re.escape(name) + r"(\?v=[\d.]+)?", lambda _: embedded, html)
         if not count:
@@ -113,11 +133,13 @@ def build():
     html = html.replace(entry, ">" + game)
     credits = "".join(map(read, ("CREDITS.md", "OFL.txt", "THREE-LICENSE.txt")))
     html += "\n<!--\n" + credits + "\n-->"
-    output = ROOT / "dist" / f"Jungle-V{version}.html"
+    output = ROOT / "dist" / f"Jungle-V{version}{'' if cover == 'a' else '-cover-' + cover}.html"
     output.parent.mkdir(exist_ok=True)
     output.write_bytes(html.encode("utf-8"))
     return output
 
 
 if __name__ == "__main__":
-    print(build())
+    options = argparse.ArgumentParser()
+    options.add_argument("--cover", choices=sorted(COVERS), default="a")
+    print(build(options.parse_args().cover))

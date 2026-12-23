@@ -252,10 +252,11 @@ Windows 10/11 x64 시험판은 압축을 푼 뒤 `Jungle.exe`를 실행합니다
 - 배포 버전은 `scripts/release.mjs`에서 바꾸고 `node scripts/release.mjs`를 실행합니다. 메뉴와 모든 모듈 주소의 일치 여부는 `node scripts/release.mjs --check`로 확인합니다.
 - `node tests/atlas.mjs`는 품질별 텍스처 요청과 4K 로드 실패 시 대체 경로를 검사합니다.
 - 브라우저 검사는 별도로 `npm install --no-save --package-lock=false playwright`, `npx playwright install chromium`으로 준비합니다. 저장소 루트에서 `python3 scripts/offline.py`로 놀이터와 오프라인 파일을 만든 뒤 `python3 -m http.server 8080 --bind 127.0.0.1`을 실행한 뒤 다른 터미널에서 `node tests/smoke.mjs`를 실행하세요. 세 품질에서 각각 30단계를 시작하고 오류, 빈 화면, 재질 요청을 검사합니다. 소프트웨어 렌더러에서는 자동 설정이 절전 경로를 사용합니다.
-- 아래 네 검사도 같은 Playwright를 사용합니다. 임시 서버와 새 브라우저 프로필을 스스로 열기 때문에 평소 쓰던 저장 기록은 바뀌지 않습니다.
+- 아래 다섯 검사도 같은 Playwright를 사용합니다. 임시 서버와 새 브라우저 프로필을 스스로 열기 때문에 평소 쓰던 저장 기록은 바뀌지 않습니다.
   - `node tests/areas.mjs`는 연습 메뉴에서 105개 구간을 하나씩 엽니다. 화면에 표시된 단계와 구간이 경로 목록과 같은지, 오류나 빈 화면이 없는지 확인합니다. 실패한 화면은 `dist/areas-failed/`에 남습니다. 구간을 끝까지 통과하는 검사는 `tests/expedition.mjs`와 장애물별 테스트가 맡습니다.
   - `node tests/shows.mjs`는 정글 비트의 일반 시범과 피날레를 끝까지 본 뒤 실제 키 입력으로 한 판을 완주합니다. 시범은 최고점을 바꾸지 않고, 직접 세운 최고점은 한 번만 저장되어야 합니다.
   - `node tests/photo.mjs`는 다섯 가지 저장 상태를 여섯 가지 화면 크기에서 열어 사진의 친구, 숫자, 빈자리와 버튼 위치를 확인합니다. 엔딩 뒤 전원 기념사진을 찍고 돌아오는 길, 첫 구조의 합류 표시가 얼굴과 조작 버튼을 가리지 않는지, 첫 챕터 완료 화면의 버튼이 움직이지 않는지도 함께 봅니다.
+  - `node tests/cover.mjs`는 첫 화면의 두 표지를 비교합니다. 여섯 가지 화면 크기에서 제목과 버튼 위치가 같은지, 두리와 콩이의 눈이 버튼에 가려지지 않는지, 글자가 배경에서 충분히 드러나는지 확인합니다. 먼저 `python3 scripts/offline.py`와 `python3 scripts/offline.py --cover b`로 표지별 단일 파일을 만드세요.
   - `node tests/film.mjs`는 1-1부터 2-2까지 같은 키 입력을 두 버전에 넣어 진행을 비교하고 소리가 있는 영상으로 남깁니다. 영상 제작에는 ffmpeg가 필요하며 사용법은 파일 첫머리에 있습니다.
 - 저장소 루트에서 `python3 scripts/offline.py`로 놀이터와 오프라인 파일을 만든 뒤 `python3 -m http.server 8000 --bind 127.0.0.1`을 실행하고 http://localhost:8000 에 접속합니다. WebGL 2 지원이 필요합니다. 파일로 직접 여는 경우에는 별도로 배포하는 단일 파일 Jungle-V16.3.html을 사용합니다.
 - Node.js 22.7 이상에서 `node tests/game.mjs`를 실행합니다. 게임 로직과 Three.js 좌표를 사용해 입력, 점프, 30단계, 엔딩, 사망 후 재시작과 기록 저장, 영상 건너뛰기, 날씨, 음향 값과 3D 도감을 검사합니다. 브라우저와 GPU를 대체한 테스트이므로 화면과 소리는 별도로 점검해야 합니다.
