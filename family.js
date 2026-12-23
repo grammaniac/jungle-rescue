@@ -46,5 +46,5 @@ export function familyCrowd(stars,complete,name){
 export function familyPhoto(stars,complete,name){
  const count=friendCount(stars),all=count===29
  const text=complete?all?'모두 모였어요!':'Julia도 돌아왔어요':all?'Julia의 자리만 남았어요':count>1?'점점 북적이는 우리':count?'우리의 첫 사진':'첫 친구를 기다리는 자리'
- return '<figure class="family">'+familyCrowd(stars,complete,name)+'<figcaption>'+text+'<b>'+count+' / 29'+(complete?' + Julia':'')+'</b></figcaption></figure>'
+ return '<figure class="family">'+familyCrowd(stars,complete,name)+'<figcaption><span>'+text+'</span><b>'+count+' / 29'+(complete?' + Julia':'')+'</b></figcaption></figure>'
 }

@@ -258,26 +258,33 @@ body.calm #prompt.now{animation:none}
 .crowd{display:block;position:relative;overflow:hidden;aspect-ratio:100/43.7;border-radius:2px;background:linear-gradient(#fff3 0,transparent 40%),var(--friends) 50% 100%/100% auto no-repeat}
 .crowd .face{position:absolute;left:var(--x);top:var(--y);width:var(--w);z-index:var(--z)}
 .crowd .empty{background:hsl(156 42% calc(15% + var(--d)*5%));-webkit-mask:var(--friends) calc(var(--c)*100%/7) calc(var(--r)*17600%/1088)/800% calc(126400%/176) no-repeat;mask:var(--friends) calc(var(--c)*100%/7) calc(var(--r)*17600%/1088)/800% calc(126400%/176) no-repeat}
-.family figcaption{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 6px 10px;font-size:15px;font-weight:700;text-align:left}
-.family figcaption b{font:700 19px Georgia,serif;color:#a3480f;white-space:nowrap}
+/* The count stays in the photo's frame: below the words where both do not fit in a row, and smaller in a narrow photo. */
+.family{container-type:inline-size}
+.family figcaption{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;padding:9px 6px 10px;font-size:15px;font-weight:700;text-align:left}
+.family figcaption span{flex:1 1 0;min-width:min-content}
+.family figcaption b{font:700 19px Georgia,serif;font-size:min(19px,10.5cqw);color:#a3480f;white-space:nowrap;margin-left:auto}
 .family~p{text-wrap:balance}
 .panel:has(.family){width:min(94vw,1180px)}
+/* In a window too short for the photo it keeps a size to see the friends by, and the dialog scrolls. */
 @media(max-aspect-ratio:1/1){
  .crowd{aspect-ratio:100/104;background-size:100% 100%,auto calc(126400%/560)}
- .family{max-width:calc((90dvh - 385px)*.961 + 16px)}
+ .family{max-width:max(150px,calc((90dvh - 385px)*.961 + 16px))}
  .crowd .face{left:var(--u);top:var(--v);width:var(--t);z-index:var(--k)}
  .crowd .empty{background-color:hsl(156 42% calc(15% + var(--e)*4%))}
 }
-@media(max-aspect-ratio:1/1) and (max-height:740px){
+@media(max-aspect-ratio:1/1) and (max-height:740px),(min-aspect-ratio:1/1) and (max-width:559.98px){
  .panel:has(.family){padding:16px}
  .panel:has(.family)>.rule{display:none}
  .panel:has(.family) h2{font-size:21px;margin:2px 0 8px}
  .panel:has(.family) p{font-size:13px;line-height:1.5;margin:6px 0 2px}
  .panel:has(.family) .action{font-size:15px;min-height:46px;margin-top:8px}
- .family{max-width:calc((90dvh - 285px)*.961 + 16px)}
  .family figcaption{padding:6px 5px 7px;font-size:14px}
 }
-@media(min-aspect-ratio:1/1){
+@media(max-aspect-ratio:1/1) and (max-height:740px){
+ .family{max-width:max(150px,calc((90dvh - 285px)*.961 + 16px))}
+}
+/* Beside the words where a wide window has room for both, above them where it has not. */
+@media(min-aspect-ratio:1/1) and (min-width:560px){
  .panel:has(.family){display:grid;width:max-content;max-width:min(96vw,1240px);grid-template-columns:minmax(0,min(calc((90dvh - 100px)*2.29),calc(96vw - 250px),970px)) clamp(150px,20vw,210px);grid-template-rows:auto 1fr auto auto;column-gap:20px;padding:20px}
  .panel:has(.family)>*{grid-column:2}
  .panel:has(.family)>.rule{display:none}

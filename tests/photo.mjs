@@ -1,8 +1,8 @@
-// Look at the friends' photo in a real browser: five saves on ten screens, the way to
-// the full 3D photo and back, the badge at a first rescue and the instant photo after
-// the first chapter. Build first with python3 scripts/offline.py. About two minutes
-// without a graphics card.
-// Usage: node tests/photo.mjs [folder for pictures] [one screen: pc, phone, small …]
+// Look at the friends' photo in a real browser: five saves on ten screens and in ten
+// small windows, the way to the full 3D photo and back, the badge at a first rescue and
+// the instant photo after the first chapter. Build first with python3 scripts/offline.py.
+// About three minutes without a graphics card.
+// Usage: node tests/photo.mjs [folder for pictures] [one screen: pc, phone, small … or one small window: half, low …]
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -13,6 +13,9 @@ if(pictures)fs.mkdirSync(pictures,{recursive:true})
 // The last four are what a browser's own bars leave of a small phone, and an old one.
 const screens={pc:[1280,720],phone:[390,844],phoneWide:[844,390],small:[360,640],smallWide:[667,375],tablet:[820,1180],
   short:[375,553],shortWide:[667,331],old:[320,568],oldWide:[568,320]}
+// A split screen, a folded phone and a browser window pulled small. Here the dialog may scroll.
+const windows={half:[390,360],low:[320,500],square:[360,360],halfWide:[480,360],stacked:[559,400],beside:[560,400],
+  lowest:[320,400],split:[412,380],slim:[300,500],tiny:[240,320]}
 const everyone=[...Array(29).keys()],mixed=[0,3,4,9,14,19,26]
 const save=(found,complete=false)=>({format:'jungle-7',current:Math.max(-1,...found)<28?Math.max(-1,...found)+1:29,
   unlocked:5,complete,s:Array.from({length:30},(_,n)=>found.includes(n)||n===29&&complete?1+n%3:0),
@@ -21,7 +24,7 @@ const saves={nobody:null,duri:{...save([0]),unlocked:0},seven:save(mixed),everyo
 
 const web=await serve()
 async function visit(browser,name,data,code){
-  const [width,height]=screens[name],touch=name!=='pc'
+  const [width,height]=screens[name]??windows[name],touch=name!=='pc'
   const context=await browser.newContext({viewport:{width,height},hasTouch:touch,isMobile:touch})
   const page=await context.newPage(),errors=watch(page)
   await page.addInitScript(data=>{if(window===top&&data)localStorage.jungleV7??=data},data&&JSON.stringify(data))
@@ -39,6 +42,24 @@ const inside=(page,ids)=>page.evaluate(ids=>[...document.querySelectorAll(ids)].
     seen:r.left>=0&&r.top>=0&&r.right<=innerWidth&&r.bottom<=innerHeight&&(top===b||b.contains(top))}
 }),ids)
 
+// The caption belongs in the photo's frame: the count whole and on top, the words beside or above it.
+const caption=page=>page.evaluate(()=>{
+  const q=s=>document.querySelector(s),box=o=>{const range=document.createRange();range.selectNodeContents(o);return range.getBoundingClientRect()}
+  const count=q('.family figcaption b');count.scrollIntoView({block:'nearest'})
+  const frame=q('.family').getBoundingClientRect(),g=box(count),w=box(q('.family figcaption span')),y=(g.top+g.bottom)/2
+  const row=w.bottom>g.top+2&&w.top<g.bottom-2
+  return {
+    count:Math.max(frame.left-g.left,g.right-frame.right,-g.top,g.bottom-innerHeight),
+    words:Math.max(frame.left-w.left,w.right-frame.right,row?w.right-g.left:0),
+    covered:[1,g.width*.25,g.width*.5,g.width*.75,g.width-1].filter(x=>{const top=document.elementFromPoint(g.left+x,y);return top!==count&&!count.contains(top)}).length
+  }
+})
+async function whole(page,where){
+  const text=await caption(page)
+  assert(text.count<=.5,where+': the count leaves the photo by '+text.count)
+  assert(text.words<=.5,where+': the words leave the photo or run into the count by '+text.words)
+  assert.equal(text.covered,0,where+': the count lies under something')
+}
 async function photo(browser,name,state){
   const data=saves[state],found=data?data.s.slice(0,29).flatMap((v,n)=>v?[n]:[]):[],{page,picture,done}=await visit(browser,name,data)
   const stored=()=>page.evaluate(()=>localStorage.jungleV7)
@@ -70,12 +91,44 @@ async function photo(browser,name,state){
   assert.equal(buttons.length,3)
   assert(buttons.every(b=>b.seen&&(b.id==='close'||b.height>=44&&b.width>=44)),name+' '+state+': '+JSON.stringify(buttons))
   assert.equal(seen.scroll<=1,true,name+' '+state+': the photo needs scrolling')
+  await whole(page,name+' '+state)
   const all=buttons.find(b=>b.text.startsWith('전원 기념사진'))
   assert.equal(all.disabled,!complete,'The full photo opens with Julia')
   await picture('photo-'+state)
   await page.click('#panel button:has-text("돌아가기")')
   await page.waitForSelector('#ourPhoto')
   assert.equal(await stored(),before,'Looking at the photo wrote a save')
+  await done()
+}
+// A small window: nothing cut or covered, and every button within reach of a scroll.
+async function small(browser,name,state){
+  const {page,picture,done}=await visit(browser,name,saves[state]),where=name+' '+state
+  await page.click('#album');await page.click('#ourPhoto')
+  await page.waitForSelector('.family figcaption b')
+  await whole(page,where)
+  const seen=await page.evaluate(()=>{
+    const crowd=document.querySelector('.family .crowd'),frame=crowd.getBoundingClientRect(),panel=document.querySelector('#panel').getBoundingClientRect()
+    return {
+      cut:[...crowd.children].filter(o=>{const r=o.getBoundingClientRect(),x=r.left+r.width/2;return x-r.width*.18<frame.left-.5||x+r.width*.18>frame.right+.5}).length,
+      width:frame.width,outside:Math.max(-panel.left,-panel.top,panel.right-innerWidth,panel.bottom-innerHeight),
+      // Bring each button to the screen as a finger would.
+      buttons:[...document.querySelectorAll('#panel button')].map(b=>{
+        b.scrollIntoView({block:'nearest'})
+        const r=b.getBoundingClientRect(),top=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)
+        return {text:b.textContent.trim()||b.id,width:Math.round(r.width),height:Math.round(r.height),
+          seen:r.left>=0&&r.top>=0&&r.right<=innerWidth&&r.bottom<=innerHeight&&(top===b||b.contains(top))}
+      })
+    }
+  })
+  assert.equal(seen.cut,0,where+': faces outside the picture')
+  assert(seen.width>=118,where+': the photo is too small to see the friends, '+seen.width)
+  assert(seen.outside<=.5,where+': the dialog leaves the screen')
+  assert.equal(seen.buttons.length,3)
+  assert(seen.buttons.every(b=>b.seen&&(b.text==='close'||b.height>=44&&b.width>=44)),where+': '+JSON.stringify(seen.buttons))
+  await page.evaluate(()=>document.querySelector('.family').scrollIntoView({block:'nearest'}))
+  await picture('photo-'+state)
+  await page.click('#panel button:has-text("돌아가기")')
+  await page.waitForSelector('#ourPhoto')
   await done()
 }
 let size
@@ -213,12 +266,14 @@ async function chapter(browser,name){
 }
 
 // One browser draws with one processor, so three of them share the visits.
-const names=Object.keys(screens).filter(name=>!only||name===only)
-assert(names.length,'Unknown screen '+only)
+const names=Object.keys(screens).filter(name=>!only||name===only),smalls=Object.keys(windows).filter(name=>!only||name===only)
+assert(names.length+smalls.length,'Unknown screen '+only)
 // The way through a rescue is the same on a tablet as on a computer.
 const phones=names.filter(name=>name!=='tablet')
+// The longest count, the longest words and the two together.
 const jobs=[...only?[]:[fullPhoto],...phones.flatMap(name=>[badge,chapter].map(f=>browser=>f(browser,name))),
-  ...names.flatMap(name=>Object.keys(saves).map(state=>browser=>photo(browser,name,state)))]
+  ...names.flatMap(name=>Object.keys(saves).map(state=>browser=>photo(browser,name,state))),
+  ...smalls.flatMap(name=>['ending','nobody','everyone'].map(state=>browser=>small(browser,name,state)))]
 let about
 try{
   await Promise.all([0,1,2].map(async()=>{
@@ -228,6 +283,7 @@ try{
   }))
 }finally{web.close()}
 console.log(about)
-console.log('PASS: five saves show exactly the friends in the save, and looking writes nothing · '+names.join(', '))
+if(names.length)console.log('PASS: five saves show exactly the friends in the save, and looking writes nothing · '+names.join(', '))
+if(smalls.length)console.log('PASS: in a small window the count stays whole in the photo and every button is within reach · '+smalls.map(name=>windows[name].join('×')).join(', '))
 if(size)console.log('PASS: the full photo opens after the ending, saves a PNG ('+size+') and leads back to the same photo')
 if(phones.length)console.log('PASS: the badge appears once at a first rescue, clear of faces, hands and controls. The instant photo appears once after the first chapter and moves no button · '+phones.join(', '))
