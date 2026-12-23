@@ -37,6 +37,10 @@ jobs:
       - run: node tests/patrol.mjs
       - run: node tests/survey.mjs
       - run: node tests/expedition.mjs
+      - run: node tests/drums.mjs
+      - run: node tests/wildfire.mjs
+      - run: node arcade/beat/check.mjs
+      - run: node --test arcade/zone/*.test.cjs
       - run: python3 scripts/offline.py
       - run: node tests/offline.mjs
       - name: Save the tested HTML for a version tag
