@@ -1,0 +1,14 @@
+Every browser check with JUNGLE_PATIENCE=0.001: the usual limit of 90 s becomes 90 ms, so each must stop at its first wait.
+Shown: exit code, time, the first error the check printed, and whether the word Timeout is anywhere in its output.
+
+tests/smoke.mjs · exit 1 · 925 ms · says Timeout 90ms · page.goto: Timeout 90ms exceeded.
+tests/areas.mjs · exit 1 · 1525 ms · does NOT say Timeout · TargetClosedError2: "route.fetch: Target page, context or browser has been closed
+tests/shows.mjs · exit 1 · 904 ms · says Timeout 90ms · page.goto: Timeout 90ms exceeded.
+tests/photo.mjs · exit 1 · 1155 ms · says Timeout 90ms · page.goto: Timeout 90ms exceeded.
+tests/cover.mjs · exit 1 · 764 ms · says Timeout 90ms · page.goto: Timeout 90ms exceeded.
+tests/return.mjs · exit 1 · 1591 ms · does NOT say Timeout · route.fetch: Protocol error (Storage.getCookies): Failed to find browser context for id 64694704D435549977ED3149EA75AD39
+tests/pad.mjs · exit 1 · 1052 ms · says Timeout 90ms · page.goto: Timeout 90ms exceeded.
+tests/update.mjs · exit 1 · 1503 ms · does NOT say Timeout · TargetClosedError2: "route.fetch: Target page, context or browser has been closed
+tests/standalone.mjs · exit 1 · 696 ms · says Timeout 90ms · page.goto: Timeout 90ms exceeded.
+
+Node v22.24.0 · Playwright 1.63.0 · Chromium 159.0.8154.112 · linux · commit b8e0a70ed0

@@ -1,0 +1,36 @@
+exit 0 · 0s · 0 pass lines · node scripts/release.mjs --check
+exit 0 · 1s · 2 pass lines · node tests/wild.mjs
+exit 0 · 84s · 20 pass lines · node tests/game.mjs
+exit 0 · 4s · 5 pass lines · node tests/touch.mjs
+exit 0 · 9s · 5 pass lines · node tests/rewards.mjs
+exit 0 · 1s · 4 pass lines · node tests/gallery.mjs
+exit 0 · 20s · 4 pass lines · node tests/heart.mjs
+exit 0 · 0s · 1 pass lines · node tests/atlas.mjs
+exit 0 · 0s · 1 pass lines · node tests/camp.mjs
+exit 0 · 0s · 2 pass lines · node tests/opening.mjs
+exit 0 · 15s · 6 pass lines · node tests/modes.mjs
+exit 0 · 7s · 5 pass lines · node tests/joystick.mjs
+exit 0 · 3s · 2 pass lines · node tests/peace.mjs
+exit 0 · 1s · 3 pass lines · node tests/journal.mjs
+exit 0 · 4s · 0 pass lines · node tests/ascent.mjs
+exit 0 · 2s · 0 pass lines · node tests/pursuit.mjs
+exit 0 · 15s · 6 pass lines · node tests/section-retry.mjs
+exit 0 · 1s · 1 pass lines · node tests/epilogue.mjs
+exit 0 · 0s · 1 pass lines · node tests/route-map.mjs
+exit 0 · 0s · 1 pass lines · node tests/systems.mjs
+exit 0 · 3s · 4 pass lines · node tests/partners.mjs
+exit 0 · 2s · 1 pass lines · node tests/chorus.mjs
+exit 0 · 1s · 1 pass lines · node tests/patrol.mjs
+exit 0 · 4s · 1 pass lines · node tests/survey.mjs
+exit 0 · 23s · 6 pass lines · node tests/duri.mjs
+exit 0 · 19s · 6 pass lines · node tests/held-keys.mjs
+exit 0 · 3s · 4 pass lines · node tests/family.mjs
+exit 0 · 33s · 1 pass lines · node tests/expedition.mjs
+exit 0 · 1s · 0 pass lines · node tests/drums.mjs
+exit 0 · 5s · 3 pass lines · node tests/wildfire.mjs
+exit 0 · 14s · 1 pass lines · node tests/old-bugs.mjs
+exit 0 · 1s · 0 pass lines · node arcade/beat/check.mjs
+exit 0 · 0s · 10 pass lines · node --test arcade/zone/*.test.cjs
+exit 0 · 1s · 0 pass lines · python3 scripts/offline.py
+exit 0 · 2s · 4 pass lines · node tests/offline.mjs
+done · 35 of 35 commands exit 0

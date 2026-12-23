@@ -1,0 +1,17 @@
+ready                                    {"mode":"play","x":0,"at":0,"flying":false,"call":0,"jump":0,"hint":"W　앞으로 이동　·　Space　점프","held":"","focus":true,"hidden":false}
+key down for 1.5 s                       {"mode":"play","x":0,"at":0,"flying":false,"call":0,"jump":1,"hint":"W　앞으로 이동　·　Space　점프","held":"Space","focus":true,"hidden":false}
+other window for 3000 ms                 {"mode":"pause","x":0,"at":0,"flying":false,"call":0,"jump":1,"hint":"W　앞으로 이동　·　Space　점프","held":"","focus":false,"hidden":false}
+window back, key still down              {"mode":"pause","x":0,"at":0,"flying":false,"call":0,"jump":1,"hint":"W　앞으로 이동　·　Space　점프","held":"","focus":true,"hidden":false}
+Enter pressed, key still down            {"mode":"play","x":0,"at":0,"flying":false,"call":0,"jump":1,"hint":"W　앞으로 이동　·　Space　점프","held":"","focus":true,"hidden":false}
+released and pressed again               {"mode":"play","x":0,"at":0,"flying":false,"call":0,"jump":2,"hint":"W　앞으로 이동　·　Space　점프","held":"","focus":true,"hidden":false}
+   3490 ms  down Space
+      … 22 repeats
+   5018 ms  blur 
+   8134 ms  focus 
+      … 20 repeats
+   8945 ms  down Enter
+   8951 ms  up Enter
+  10469 ms  up Space
+  10789 ms  down Space
+  10928 ms  up Space
+Chromium 159.0.8154.112 headed on X11, key space, case log, back by enter, away 3000 ms

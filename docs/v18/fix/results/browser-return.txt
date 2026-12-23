@@ -1,0 +1,5 @@
+Node v22.24.0 · Playwright 1.63.0 · Chromium 159.0.8154.112 · linux · commit b8e0a70ed0
+PASS: keys released elsewhere or still held on return start nothing, a new key walks, sprints or jumps at once, one press is one call
+PASS: Space, E, R and J held through another window, a pause, a fall and the next section start nothing by their repeats
+PASS: a held Space does not answer the pause dialog and a long Enter stays on the main screen
+PASS: two fingers on phone and tablet through a turned screen, another tab, the pause button and a system gesture

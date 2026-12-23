@@ -1,0 +1,106 @@
+Planted defects. Does each new check fail when its fix is missing or only half there?
+
+While fixing, each change below was made alone in the working tree, the checks that belong
+to it were run, and the file was put back and compared byte for byte. The lines are what the
+checks printed. This was done for each item just before its commit; the checks at the fixed
+head b8e0a70 are the same or stricter.
+
+V18-01 · game.js, what a repeated key may do · tests/held-keys.mjs, its five parts one by one
+  1 as in the first candidate: only J beside a friend and the gem key are stopped · exit 1
+      FAIL 1: Space held through another window, back with Enter at the log: the repeats started something
+      FAIL 2: A key held at the gate jumps on the log
+      FAIL 3: Digging goes on with a key held through a break
+      FAIL 4: KeyW held through another window, back with Enter
+      PASS  : remapped keys and Escape
+  2 jump and call are stopped, grab and reset are not · exit 1
+      FAIL 1: KeyE held through another window, back with Enter at the log: the repeats started something
+      FAIL 2: A key held at the gate jumps on the log
+      FAIL 3: Digging goes on with a key held through a break
+      FAIL 4: KeyW held through another window, back with Enter
+      PASS  : remapped keys and Escape
+  3 a repeat brings every key back as held, without a press · exit 1
+      FAIL 1: Space held through another window, back with Enter at the log: the game takes the key for held
+      FAIL 2: (a key held at a gate) Expected values to be strictly equal
+      FAIL 3: Digging goes on with a key held through a break
+      PASS  : a direction or the sprint still held comes back with its repeat, without a press
+      PASS  : remapped keys and Escape
+  4 a repeat brings nothing back, not even a direction · exit 1
+      PASS  : 120 cases of Space, E, J, R and Q held through a return, a pause, a fall and a new start
+      PASS  : a key held at a gate, at a cage or in the menu starts nothing in the section that follows
+      PASS  : digging stops at a break and starts again with a new press, stage 4
+      FAIL 4: KeyW held through another window, back with Enter: Tom stands still at 0.418
+      PASS  : remapped keys and Escape
+  5 a held Escape toggles the pause · exit 1
+      PASS  : the first four parts
+      FAIL 5: (remapped keys and Escape) Expected values to be strictly equal
+
+V18-01 · the same rule · tests/return.mjs, real key events in the browser
+  1 as in the first candidate                                    · exit 1 · pc: something moved by itself
+  2 jump is stopped, the others are not                          · exit 1 · pc: something moved by itself
+  3 jump and grab are stopped, reset and call are not            · exit 1 · pc: something moved by itself
+  4 only the call outside a section with a partner is left       · exit 1 · pc: something moved by itself
+
+V18-07 · game.js, the four changes for dialogs, each taken out alone
+  a the repeats of Enter and Space reach the buttons again
+      tests/held-keys.mjs exit 1 · A repeat of Space reaches the button of the dialog
+      tests/return.mjs    exit 1 · pc: something moved by itself
+  b a repeat of Enter starts the game from the main screen
+      tests/held-keys.mjs exit 1
+      tests/return.mjs    exit 1 · A long Enter went on from the main screen  'loading' !== ''
+        (the first version of this check passed here; it was made to leave to the main screen
+         by keys alone, with the repeats sent after the focus has left the closed dialog)
+  c a repeat is taken for a new key in the key settings
+      tests/held-keys.mjs exit 1
+  d a held Escape closes the gallery after its clean view
+      tests/held-keys.mjs exit 1
+
+V18-02 · game.js, playground.js, arcade/zone/control.js · tests/playground.mjs and tests/pad.mjs
+  a the loop stops reading the pad under a stage (as in the candidate)
+      playground.mjs exit 1
+      pad.mjs        exit 1 · studio: the pad is not read while the studio is open
+  b a button held down is sent with every frame
+      playground.mjs exit 1
+  c the pad wakes the sound of the main game under a stage
+      playground.mjs exit 1
+  d a page that is still being read is not expected
+      playground.mjs exit 1 · the list of faults reported while the page is being read is not empty
+        (the first version of this check passed here, because the fault was caught and only
+         reported; the check now counts reported faults from the start)
+      pad.mjs        exit 1 · 타일 러시
+  e a fault in the stage reaches the loop
+      playground.mjs exit 1 · TypeError: Cannot read properties of undefined (reading 'KeyboardEvent')
+      pad.mjs        exit 0
+  f what lies under another layer can be chosen
+      playground.mjs exit 1 · 'leave' !== 'go'
+      pad.mjs        exit 1 · studio: the pad can choose "closePhoto", not "closePhoto save"
+  g a key that the stage uses also moves the choice
+      playground.mjs exit 1
+      pad.mjs        exit 1 · A direction chose a button during the run  'leave' !== ''
+  h Escape does not leave the first screen of the tile game
+      playground.mjs exit 0
+      pad.mjs        exit 1
+
+V18-03 · expedition.js, the view of 2-1 · tests/duri.mjs
+  a Duri is not kept in the picture · exit 1
+      Duri leaves the picture on a tablet on its side screen at -3.88,4.33: -0.022
+  b Tom is not kept in the picture · exit 1
+      Tom leaves the picture on a phone screen at -3.88,0.47: -0.103
+  c the view never steps back where the two do not fit · exit 1
+      Duri leaves the picture on a fold screen at -3.88,4.33: -0.013
+
+V18-04 · index.html, the styles of the photo dialog · tests/photo.mjs, small windows
+  1 the count may not wrap or shrink
+      low ending: the count leaves the photo by 22.3
+      tiny ending: the count leaves the photo by 46.9
+  2 two columns in every wide window again
+      half ending: the photo is too small to see the friends, 108.4
+  3 no least size for the photo
+      lowest nobody: the photo is too small to see the friends, 72.1
+
+V18-05 · duri.js, the old start value (left=99) · tests/duri.mjs · exit 1
+      Before the hand shows the leaves only sway: 7.222757806062108e+185
+
+V18-06 · index.html, the fixed preload of cover A back beside the script
+      python3 scripts/offline.py            exit 1 · The page chooses its cover in another way now
+      python3 scripts/offline.py --cover b  exit 1 · The page chooses its cover in another way now
+      tests/cover.mjs                       exit 1 · pc b

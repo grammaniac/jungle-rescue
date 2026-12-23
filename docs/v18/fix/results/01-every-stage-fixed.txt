@@ -1,0 +1,6 @@
+┌─────────┐
+│ (index) │
+├─────────┤
+└─────────┘
+Node v22.24.0 · Playwright 1.63.0 · Chromium 159.0.8154.112 · linux · commit b8e0a70ed0
+0 of 120 (stage, key) pairs start something from repeats alone; 0 of them end in a failure: 

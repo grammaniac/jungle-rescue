@@ -1,0 +1,4 @@
+at the gate             {"mode":"play","type":"trek","area":1,"at":21,"flying":false,"jump":0,"hint":"E　다음 구간으로","held":"","focus":true}
+E held for 300 ms       {"mode":"play","type":"log","area":2,"at":0,"flying":false,"jump":0,"hint":"W　앞으로 이동　·　Space　점프","held":"","focus":true}
+5568 down KeyE | 5934 up KeyE
+Chromium 159.0.8154.112 headed on X11, repeat delay of this display 660 ms

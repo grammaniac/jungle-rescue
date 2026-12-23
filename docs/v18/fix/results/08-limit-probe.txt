@@ -1,0 +1,22 @@
+$ JUNGLE_PATIENCE=0.02 node 08-limit-probe.mjs GAME_FOLDER
+patience 0.02 · usual limit 1800 ms
+browser.newPage      waitForFunction 1803 ms · page.waitForFunction: Timeout 1800ms exceeded.
+browser.newPage      locator.waitFor 1801 ms · locator.waitFor: Timeout 1800ms exceeded.
+context.newPage      waitForSelector 1800 ms · page.waitForSelector: Timeout 1800ms exceeded.
+context.newPage      frame locator   1800 ms · locator.click: Timeout 1800ms exceeded.
+context.newPage      frame function  1803 ms · frame.waitForFunction: Timeout 1800ms exceeded.
+second page          download event  1802 ms · page.waitForEvent: Timeout 1800ms exceeded while waiting for event "download"
+
+$ JUNGLE_PATIENCE=0 node 08-limit-probe.mjs GAME_FOLDER
+Error: JUNGLE_PATIENCE is a number above 0 and up to 60, not "0" · exit 1
+$ JUNGLE_PATIENCE=-1 node 08-limit-probe.mjs GAME_FOLDER
+Error: JUNGLE_PATIENCE is a number above 0 and up to 60, not "-1" · exit 1
+$ JUNGLE_PATIENCE=abc node 08-limit-probe.mjs GAME_FOLDER
+Error: JUNGLE_PATIENCE is a number above 0 and up to 60, not "abc" · exit 1
+$ JUNGLE_PATIENCE=61 node 08-limit-probe.mjs GAME_FOLDER
+Error: JUNGLE_PATIENCE is a number above 0 and up to 60, not "61" · exit 1
+
+$ JUNGLE_PATIENCE= node -e (empty: the usual limit)
+patience 1 · allow() 90000 · allow(500) 500
+$ JUNGLE_PATIENCE=3 node -e
+patience 3 · allow() 270000 · allow(500) 1500

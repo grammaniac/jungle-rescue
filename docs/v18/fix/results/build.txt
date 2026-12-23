@@ -1,0 +1,16 @@
+$ node scripts/release.mjs --check   (prints nothing when every stamp agrees · exit 0)
+
+$ python3 scripts/offline.py
+dist/Jungle-V18.0.html
+$ python3 scripts/offline.py --cover b
+dist/Jungle-V18.0-cover-b.html
+
+sha256 and size after the first build
+0813e0ea4cb926f42781cba19b539fa32b33c0b2e9f949dbc170dac2178698a2  dist/Jungle-V18.0.html
+53ec62995fc0f08fc6fea58a65cd0a31d74cd60dd712490519919ec4dc8269f6  dist/Jungle-V18.0-cover-b.html
+15845904 dist/Jungle-V18.0.html
+15807503 dist/Jungle-V18.0-cover-b.html
+
+sha256 after building both again
+0813e0ea4cb926f42781cba19b539fa32b33c0b2e9f949dbc170dac2178698a2  dist/Jungle-V18.0.html
+53ec62995fc0f08fc6fea58a65cd0a31d74cd60dd712490519919ec4dc8269f6  dist/Jungle-V18.0-cover-b.html

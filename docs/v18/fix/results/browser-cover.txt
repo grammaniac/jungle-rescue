@@ -1,0 +1,13 @@
+Node v22.24.0 · Playwright 1.63.0 · Chromium 159.0.8154.112 · linux · commit b8e0a70ed0
+  pc         eyes in view: Duri 2 of 2, Kongi 2 of 2 · contrast a → b: .english 11.5 → 5.4, .logo 7.7 → 6.5, .logo span 6.6 → 4.5, #duo 16.5 → 14.5, #tips 16.8 → 16.4, #opts 16.9 → 16.2, #release 9.8 → 8.4
+  phoneWide  eyes in view: Duri 2 of 2, Kongi 2 of 2 · contrast a → b: .english 11.6 → 6.5, .logo 14.3 → 8.6, .logo span 10 → 6.2, #duo 16.8 → 14.8, #tips 16.9 → 16.2, #opts 16.7 → 15.6, #release 15.2 → 14.6
+  phone      eyes in view: Duri 2 of 2, Kongi 2 of 2 · contrast a → b: .english 1.7 → 6.9, .logo 2.7 → 8.2, .logo span 2.1 → 5.3, #duo 4.4 → 7.1, #tips 11.9 → 8, #opts 5.8 → 5.7, #release 5.1 → 12.3
+  phoneShort eyes in view: Duri 2 of 2, Kongi 2 of 2 · contrast a → b: .english 2 → 7.5, .logo 2.8 → 7.2, .logo span 2.1 → 4.7, #duo 4.3 → 7.4, #tips 4.5 → 5.6, #opts 3.2 → 6.2, #release 5 → 9.3
+  small      eyes in view: Duri 2 of 2, Kongi 2 of 2 · contrast a → b: .english 2.1 → 7.8, .logo 2.8 → 7.3, .logo span 2.1 → 4.8, #duo 4.4 → 7.2, #tips 4.2 → 5.6, #opts 2.8 → 5.1, #release 6 → 9.8
+  tablet     eyes in view: Duri 2 of 2, Kongi 2 of 2 · contrast a → b: .english 2.1 → 6.8, .logo 2.9 → 6.7, .logo span 2.1 → 4.2, #duo 4.2 → 9.1, #tips 10.2 → 6.7, #opts 7.2 → 5.6, #release 3.2 → 7.9
+  short      eyes in view: Duri 2 of 2, Kongi 2 of 2 · contrast a → b: .english 3.4 → 6.8, .logo 4.1 → 6.8, .logo span 2.8 → 4.3, #duo 3.9 → 9.5, #tips 4.1 → 4.9, #opts 2.6 → 5.4, #release 6.1 → 8.4
+  shortWide  eyes in view: Duri 2 of 2, Kongi 2 of 2 · contrast a → b: .english 10.8 → 6.1, .logo 11.8 → 7.6, .logo span 9.2 → 5.5, #duo 16.7 → 14.7, #tips 16.9 → 16.1, #opts 16.2 → 15, #release 15 → 14.6
+  old        eyes in view: Duri 2 of 2, Kongi 2 of 2 · contrast a → b: .english 2.1 → 7.7, .logo 2.9 → 7.3, .logo span 2 → 4.7, #duo 5 → 7.2, #tips 4.3 → 5.3, #opts 2.6 → 3.9, #release 4.2 → 9.6
+  tabletWide eyes in view: Duri 2 of 2, Kongi 2 of 2 · contrast a → b: .english 6.1 → 4.6, .logo 4.6 → 5.8, .logo span 4.2 → 4, #duo 15.6 → 13.7, #tips 16.9 → 16.3, #opts 16.8 → 16.2, #release 4.6 → 8.3
+PASS: both covers keep the title and every button in place on pc, phoneWide, phone, phoneShort, small, tablet, short, shortWide, old, tabletWide
+PASS: each single file shows its own cover without a network, the same as on the page

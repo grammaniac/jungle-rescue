@@ -1,0 +1,5 @@
+Node v22.24.0 · Playwright 1.63.0 · Chromium 159.0.8154.112 · linux · commit b8e0a70ed0
+PASS: the photo studio by pad alone: seven controls, both friends, a picture, and B back to the photo, the album and the main screen one press at a time
+PASS: 정글 비트 by pad alone: in, pause and back, a round on the direction pad (3,325점　성공 24/24　최대 콤보 24), and out
+PASS: 타일 러시 by pad alone: in three times with a restless thumb, a level chosen, steering, a jump, pause and back, and out
+PASS: A, B and Start lead back from a stage that could not be loaded

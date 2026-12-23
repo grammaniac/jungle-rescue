@@ -1,0 +1,23 @@
+Could the timeouts of the first evaluation be made here? No.
+
+The 105-section check, low quality, with the OLD limits (30 s for each section, commit
+ca15d0e, before V18-08), under four kinds of load on this machine with 4 processors.
+The time of a section is from opening the game to the section drawn and checked.
+
+                                                 sections   slowest   mean     result
+alone, for comparison (b8e0a70, new limits)        105       3.8 s    2.2 s    exit 0 · 61 s
+40 busy loops beside it (08-slow.sh)               105       7.0 s    3.4 s    exit 0 · 105 s
+the page's script 8 times slower (08-throttle.mjs) 105       9.1 s    5.3 s    exit 0 · 150 s
+4 copies at once, 16 browsers (08-crowd.sh)  1     105      15.5 s    9.5 s    exit 0 · 258 s
+                                             2     105      14.6 s    9.6 s    exit 0 · 259 s
+                                             3     105      14.5 s    9.6 s    exit 0 · 259 s
+                                             4     105      14.5 s    9.4 s    exit 0 · 258 s
+one processor shared with 80 busy loops             41       8.3 s    5.3 s    stopped by hand
+
+The last run was stopped by hand after 41 sections, because the sections took no longer
+than before: the browser's drawing process kept its share of the processor.
+
+No section came near the old limit of 30 s, so "fails before the fix, passes after it" could
+not be shown on this machine. What was shown instead: 08-limit-probe.txt (the one limit
+reaches every kind of wait), 08-no-patience.txt (no browser check escapes it) and the normal
+runs in summary.txt.
