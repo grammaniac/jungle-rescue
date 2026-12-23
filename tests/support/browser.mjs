@@ -1,0 +1,59 @@
+// Shared by the optional browser checks. Each run serves this checkout on a free
+// local port and starts from an empty profile, so no player's save is touched.
+import http from 'node:http'
+import fs from 'node:fs'
+import path from 'node:path'
+import {execFileSync} from 'node:child_process'
+import {createRequire} from 'node:module'
+import {fileURLToPath} from 'node:url'
+
+export const root=fileURLToPath(new URL('../../',import.meta.url))
+// Accept a local install or one on NODE_PATH. The game itself needs no packages.
+const require=createRequire(import.meta.url)
+const {chromium}=await import('playwright').catch(()=>require('playwright'))
+const types={'.html':'text/html; charset=utf-8','.js':'text/javascript','.webp':'image/webp','.jpg':'image/jpeg',
+  '.mp3':'audio/mpeg','.ttf':'font/ttf'}
+
+export async function serve(folder=root){
+  const base=path.resolve(folder)
+  const server=http.createServer((req,res)=>{
+    const name=decodeURIComponent(new URL(req.url,'http://localhost').pathname)
+    const file=path.join(base,name.endsWith('/')?name+'index.html':name)
+    if(!file.startsWith(base+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile()){
+      res.writeHead(404);res.end();return
+    }
+    res.writeHead(200,{'content-type':types[path.extname(file)]||'application/octet-stream','cache-control':'no-store'})
+    fs.createReadStream(file).pipe(res)
+  })
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
+  return {url:'http://127.0.0.1:'+server.address().port+'/',close:()=>server.close()}
+}
+export const launch=options=>chromium.launch(options)
+// Name the tools and the exact source with every result.
+export function tools(browser,folder=root){
+  let commit='unknown'
+  try{
+    const git=(...args)=>execFileSync('git',['-C',folder,...args],{encoding:'utf8',stdio:['ignore','pipe','ignore']}).trim()
+    commit=git('rev-parse','--short=10','HEAD')+(git('status','--porcelain','--untracked-files=no')?' + local edits':'')
+  }catch{}
+  let playwright=''
+  try{playwright=' · Playwright '+require('playwright/package.json').version}catch{}
+  return 'Node '+process.version+playwright+' · Chromium '+browser.version()+' · '+process.platform+' · commit '+commit
+}
+// Collect everything a player would see as a broken page.
+export function watch(page){
+  const errors=[]
+  page.on('pageerror',e=>errors.push(e.message))
+  page.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
+  page.on('requestfailed',r=>errors.push('Failed '+r.url()))
+  page.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url())})
+  return errors
+}
+// Add a probe to this browser's copy of the game only. The published files
+// never contain a way to jump to a level or read the inner state.
+export async function probe(page,code){
+  await page.route(/\/game\.js(\?.*)?$/,async route=>{
+    const response=await route.fetch()
+    await route.fulfill({response,body:await response.text()+'\n'+code})
+  })
+}

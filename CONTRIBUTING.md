@@ -56,6 +56,7 @@ node tests/offline.mjs
 ```
 
 - `dist/Jungle-V16.0.html`처럼 현재 버전이 포함된 파일이 생성됩니다. 열어서 네트워크가 끊겨도 표지, 오디오와 주요 구간이 작동하는지 점검하세요. 자동 테스트는 실제 기기에서의 조작감까지 보장하지 않습니다.
+- 화면이나 구간을 바꿨다면 [README의 브라우저 검사](README.md#실행과-테스트)도 실행하세요. GitHub Actions에는 브라우저가 없어 30단계 시작, 105구간 진입, 공연 기록 보호는 로컬에서 확인합니다.
 - 다음 버전에서는 `scripts/release.mjs`의 버전을 바꾸고 `node scripts/release.mjs`로 시작 화면과 모듈 주소를 함께 갱신합니다.
 - 릴리스를 준비할 때는 GitHub에 올린 커밋의 전체 SHA를 대상으로 `v16.0` 형식의 릴리스 초안을 먼저 만들고, 같은 커밋을 가리키는 태그를 푸시합니다. Actions가 테스트를 통과한 HTML을 같은 태그와 SHA의 초안에 첨부합니다. 태그만 만들면 소스와 테스트 결과만 남습니다. 파일을 확인한 뒤 릴리스를 직접 게시합니다.
 - Sites에는 같은 커밋의 루트 `index.html`, JavaScript 모듈, `arcade/beat/pose.js`, 빌드된 `arcade/beat.html`과 `arcade/zone.html`, `assets/`, 표지 3종, `title.ttf`, `CREDITS.md`, `OFL.txt`, `THREE-LICENSE.txt`를 반영합니다. 게시 전후에 원본과 배포 파일, 시작 화면 버전을 대조합니다.

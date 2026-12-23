@@ -55,6 +55,18 @@ for(const festival of [0,5,10,15,20,25,30]){
    button(pick);assert.equal(dom.save.href,'img');button('closePhoto')
  }
  button('done')
+ // Press the ordinary demonstration in every mode, then the full cast after the
+ // ending. Watching never submits a score, with either cast.
+ const saved=leaderboard.length
+ const watch=()=>{
+   for(let step=0;step<28;step++){now+=1000;raf(now)}
+   assert.equal(dom.result.hidden,false)
+   assert.equal(dom.outcome.textContent,'SHOW TIME')
+   assert.equal(leaderboard.length,saved)
+   button('back')
+ }
+ button('show');watch()
+ if(festival===30){button('best');button('reunion');watch();button('best');button('done')}
  button('go')
  if(festival===0){
    listeners.blur()
@@ -71,6 +83,7 @@ for(const festival of [0,5,10,15,20,25,30]){
   listeners.keydown({code:'Key'+'AWSD'['031230213012130212033210'[i]],preventDefault:noop})
  }
  now+=1600;raf(now);assert.equal(dom.result.hidden,false);assert.equal(leaderboard.at(-1),3325)
+ assert.equal(leaderboard.length,saved+1)
  button('again')
  now+=30000;raf(now)
  assert.equal(dom.result.hidden,false)
@@ -79,4 +92,4 @@ for(const festival of [0,5,10,15,20,25,30]){
  button('badge')
 }
 assert.equal(exits,7)
-console.log('All 7 modes passed. Perfect runs scored 3,325. Demos and missed runs left records untouched.')
+console.log('All 7 modes passed. Perfect runs scored 3,325 and were saved once. Seven demonstrations, two finales and missed runs left records untouched.')
