@@ -81,13 +81,15 @@ function game(stage){
    jam.stop()
    window.leaveGame()
  }
+ // Opened from the family photo, the studio leads straight back to it.
+ const leaveStudio=cfg.photo?exit:closeStudio
  const control=(id,fn)=>$(id).onclick=e=>{e.currentTarget.blur();fn()}
  function display(which){
    phase=which
    for(const id of ['home','live','result'])$(id).hidden=id!==phase
    for(const id of ['badge','help'])$(id).hidden=phase==='live'
    for(const id of ['topscore','pause'])$(id).hidden=phase!=='live'
-   $('exitText').textContent=festival&&!cfg.replay?'본편으로':'놀이터'
+   $('exitText').textContent=cfg.photo?'사진으로':festival&&!cfg.replay?'본편으로':'놀이터'
    $('record').textContent=best.toLocaleString('en-US')
    $('best').setAttribute('aria-label','친구 선택 및 사진 촬영. 최고 점수 '+best+'점')
    $('overlay').hidden=true
@@ -306,7 +308,7 @@ function game(stage){
  $('chooseHint').textContent=finished?'스물아홉 친구와 Julia를 모두 초대할 수 있어요.':'본편에서 구조하면 더 많은 친구를 초대할 수 있어요.'
  $('allPhoto').hidden=$('reunion').hidden=!finished
  control('badge',exit);control('skip',exit)
- control('best',openStudio);control('photoEnd',openStudio);control('done',closeStudio)
+ control('best',openStudio);control('photoEnd',openStudio);control('done',leaveStudio)
  control('closePhoto',closePicture)
  control('photo',()=>picture());control('wallpaper',()=>picture(true));control('allPhoto',()=>picture(false,true))
  control('reunion',()=>{closeStudio();cast(true);run(true)})
@@ -319,7 +321,7 @@ function game(stage){
    if(e.repeat||e.altKey||e.ctrlKey||e.metaKey)return
    const k=e.code
    if(!$('photoBox').hidden){if(k==='Escape')closePicture();return}
-   if(!$('studio').hidden){if(k==='Escape')closeStudio();return}
+   if(!$('studio').hidden){if(k==='Escape')leaveStudio();return}
    if(!$('overlay').hidden){
      if(k==='Escape'||k==='Space'&&document.activeElement?.tagName!=='BUTTON'){e.preventDefault();closePanel()}
      return
@@ -336,6 +338,11 @@ function game(stage){
  document.addEventListener('visibilitychange',()=>{if(document.hidden)leave()})
  sound();home()
  if(finale)run(true)
+ if(cfg.photo){
+   $('allPhoto').className='action';$('allPhoto').textContent='전원 기념사진'
+   $('done').className='pill';$('done').textContent='사진으로'
+   openStudio();$('allPhoto').focus({preventScroll:true})
+ }
  frame(prev)
  $('loading').hidden=true
 }

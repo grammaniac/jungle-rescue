@@ -10,7 +10,7 @@ with tempfile.TemporaryDirectory() as tmp:
     for path in (src/'desktop').glob('*.go'):shutil.copy(path,work)
     web=work/'web'
     shutil.copytree(src/'assets',web/'assets')
-    for name in ['index.html','cover.webp','title.ttf','THREE-LICENSE.txt','OFL.txt','CREDITS.md']:
+    for name in ['index.html','cover.webp','friends.webp','title.ttf','THREE-LICENSE.txt','OFL.txt','CREDITS.md']:
         shutil.copy(src/name,web)
     for path in src.glob('*.js'):shutil.copy(path,web)
     (web/'arcade'/'beat').mkdir(parents=True)

@@ -72,8 +72,12 @@ def build():
     html = read("index.html")
     version = re.search(r'<span id="release">V ([\d.]+)</span>', html)[1]
     html = re.sub('<meta property="og:image"[^>]*>', '', html)
-    html = html.replace("title.ttf", asset("title.ttf", "font/ttf"))
-    html = html.replace("cover.webp", asset("cover.webp", "image/webp"))
+    for name, mime in (("title.ttf", "font/ttf"), ("cover.webp", "image/webp"),
+                       ("friends.webp", "image/webp")):
+        embedded = asset(name, mime)
+        html, count = re.subn(r"\b" + re.escape(name) + r"(\?v=[\d.]+)?", lambda _: embedded, html)
+        if not count:
+            raise ValueError("The page no longer uses " + name)
     textures = {key: asset("assets/" + key, "image/webp")
                 for key in ("jungle-4k.webp", "jungle-lite.webp")}
 

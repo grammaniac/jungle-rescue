@@ -15,6 +15,7 @@ import {ascent} from './ascent.js?v=17.0'
 import {pursuit} from './pursuit.js?v=17.0'
 import {epilogue} from './epilogue.js?v=17.0'
 import {welcome} from './duri.js?v=17.0'
+import {familyCrowd,familyFaces,familyPhoto,friendCount,portrait} from './family.js?v=17.0'
 import {fieldJournal} from './journal.js?v=17.0'
 import {makeHead} from './portrait.js?v=17.0'
 import {createExplorer,posePortrait} from './explorer.js?v=17.0'
@@ -629,7 +630,7 @@ let resumeButton=null,awayPause=false
 function modal(label,title,info,actions,close){
  resumeButton=null;awayPause=false
  pending=-1
- $('modal').hidden=false;$('panel').scrollTop=0
+ $('modal').hidden=false;$('panel').scrollTop=0;$('snapshot').hidden=true
  $('panel').innerHTML='<div class="rule"><i></i>'+label+'<i></i></div><h2>'+title+'</h2>'+info
  function add(cls,text,fn){let b=document.createElement('button');b.className=cls;b.innerHTML=text;b.onclick=fn;$('panel').append(b);return b}
  if(close){let b=add('',icon('close'),close);b.id='close';b.title='닫기'}
@@ -650,28 +651,72 @@ function playground(){
  ]
  modal('JUNGLE PLAYGROUND','정글 놀이터','<p>본편에서 구한 친구들이 무대에 합류해요.<br>'+(unlockedShows.length?'챕터 공연 '+unlockedShows.length+' / 6　·　언제든 다시 볼 수 있어요.':'5단계를 마치면 첫 챕터 공연이 열려요.')+'</p>',choices,dismiss)
 }
-function launchArcade(game,festival=0){
+function launchArcade(game,festival=0,back){
  if(mode==='arcade')return
  const previous=mode
  mode='arcade'
  clearPlayInput()
  ac?.suspend?.()?.catch(()=>{})
- openArcade(game,{stars:stars.slice(),complete,festival,replay:previous==='menu',muted:muted||!volume},()=>{
+ openArcade(game,{stars:stars.slice(),complete,festival,replay:previous==='menu',muted:muted||!volume,photo:!!back},()=>{
    mode=previous
    clearPlayInput()
    if(!document.hidden)ac?.resume?.()?.catch(()=>{})
-   if(previous==='menu')playground()
+   if(back)back()
+   else if(previous==='menu')playground()
    $('panel').querySelector('button:not(#close)')?.focus({preventScroll:true})
  })
 }
 function chapterList(){
  if(practice)menu()
  modal('CHAPTERS','챕터 선택','<p>'+modeLabel()+'　·　'+modeGuide()+'<br>챕터를 선택하면 첫 단계부터 다시 시작합니다.</p>',[['구간 연습　·　전 30단계와 최종 관문',()=>practiceList(),'chapter'],['여정 지도　·　친구의 능력',()=>routeMap(Math.floor(current/5),chapterList),'chapter'],['플레이 테스트 기록',()=>openJournal(chapterList),'chapter'],...chapters.map((t,i)=>['<b>'+num(i+1)+'</b> '+t+'<small>'+(i<=unlocked?num(i*5+1)+' – '+num(i*5+5)+'　★ '+stars.slice(i*5,i*5+5).reduce((a,b)=>a+b,0)+'/15':'잠김')+'</small>',i<=unlocked?()=>prepareStage(()=>replayChapter(i*5,true)):null,'chapter'])],dismiss)}
+const friendName=n=>friends[n]?.[0]||levels[n][1]
+// Small portraits only. The 3D stage for the full photo loads when it is asked for.
+function familyPanel(back){
+ const all=()=>launchArcade('beat',0,()=>familyPanel(back)),found=friendCount(stars)
+ const note=complete?'전원 기념사진은 3D 무대에서 찍고 PNG로 저장할 수 있어요.':found===29?'마지막 우리에서 Julia를 구하면 전원 기념사진이 열려요.':'어두운 자리는 아직 만나지 못한 친구예요. 본편에서 구하면 사진에 들어와요.'
+ modal('FAMILY PHOTO','우리들의 사진',familyPhoto(stars,complete,friendName)+'<p>'+note+'</p>',
+   complete?[['전원 기념사진',all],['돌아가기',back]]:[['돌아가기',back],['전원 기념사진　·　잠김',null]],back)
+}
+// Beside the rescue message, and only for a friend who was not in the photo before.
+let joined=-1
+function placeJoined(){
+ const box=$('joined'),r=$('prompt').getBoundingClientRect?.()
+ if(joined<0||!r)return
+ // Stay clear of the jump button, too.
+ const verbs=$('verbs').getBoundingClientRect(),wall=verbs.width?verbs.left:innerWidth
+ const w=box.offsetWidth,h=box.offsetHeight,beside=r.right+w+24<wall
+ box.style.left=(beside?r.right+12:max(8,(innerWidth-w)/2))+'px'
+ box.style.top=(beside?(r.top+r.bottom-h)/2:r.top-h-6)+'px'
+}
+function showJoined(n){
+ joined=n
+ $('joined').innerHTML=n<0?'':'<span class="disc">'+portrait(n)+'</span><span>'+friendName(n)+' 합류　·　<span class="count">'+friendCount(stars)+'/29</span></span>'
+ $('joined').classList.toggle('on',n>=0)
+ placeJoined()
+}
+// An instant photo lies in the free space beside the dialog, above it on a tall
+// screen, or in its empty corner. The dialog and its buttons keep their places.
+function placeSnapshot(){
+ const box=$('snapshot'),r=$('panel').getBoundingClientRect?.()
+ if(box.hidden||!r)return
+ const side=innerWidth-r.right,beside=side>=84,above=!beside&&r.top>=106
+ const w=beside?min(side-24,214):above?min(r.top-48,214):58
+ box.style.width=w+'px';box.classList.toggle('small',w<86)
+ const h=box.offsetHeight
+ box.style.left=(beside?r.right+(side-w)/2:above?(innerWidth-w)/2:r.right-w-12)+'px'
+ box.style.top=(beside?(innerHeight-h)/2:above?(r.top-h)/2:r.top+12)+'px'
+}
+function showSnapshot(open){
+ const box=$('snapshot')
+ box.innerHTML=familyCrowd(stars,complete,friendName)+'<b>우리들의 사진</b>'
+ box.onclick=open;box.hidden=false;placeSnapshot()
+}
 function album(){
  let saved=stars.filter(Boolean).length,sum=stars.reduce((a,b)=>a+b,0)
- modal('RESCUED','동물 도감','<p>구출 '+saved+' / 30　·　★ '+sum+' / 90<br><small>구조한 동물을 눌러 사진과 키링을 만나 보세요.<br>★ 구조 성공　★ 실패 없이　★ 목표 시간 안에</small></p><div class="album"><button class="animal tomCard" id="tomCard"><b>Tom</b> 탐험가 사진관 <small>· 전신과 얼굴</small></button>'+(stars[7]?'<button class="animal tomCard" id="crocCard"><b>악어 뚝</b> 야생 관찰 <small>· 코끝에 나비</small></button>':'')+'<button class="animal gemGuide" id="gemGuide">정글의 심장　·　숨은 보석과 단서　›</button><button class="animal friendBook" id="friendBook">숲의 인연　·　보상과 배지 보기　›</button>'+levels.map(([,name],i)=>stars[i]?'<button class="animal" id="animal'+i+'"><b>'+num(i+1)+'</b> '+(friends[i]?.[0]||name)+'<small>'+rate(stars[i])+'<br>최단 '+best[i].toFixed(1)+'초</small></button>':'<div class="locked"><b>'+num(i+1)+'</b> ???<small>미구출</small></div>').join('')+'</div>',[['확인',dismiss]],dismiss)
+ modal('RESCUED','동물 도감','<p>구출 '+saved+' / 30　·　★ '+sum+' / 90<br><small>구조한 동물을 눌러 사진과 키링을 만나 보세요.<br>★ 구조 성공　★ 실패 없이　★ 목표 시간 안에</small></p><div class="album"><button class="animal tomCard ourPhoto" id="ourPhoto">'+familyFaces(stars)+'<span><b>우리들의 사진</b><small>'+friendCount(stars)+' / 29</small></span></button><button class="animal tomCard" id="tomCard"><b>Tom</b> 탐험가 사진관 <small>· 전신과 얼굴</small></button>'+(stars[7]?'<button class="animal tomCard" id="crocCard"><b>악어 뚝</b> 야생 관찰 <small>· 코끝에 나비</small></button>':'')+'<button class="animal gemGuide" id="gemGuide">정글의 심장　·　숨은 보석과 단서　›</button><button class="animal friendBook" id="friendBook">숲의 인연　·　보상과 배지 보기　›</button>'+levels.map(([,name],i)=>stars[i]?'<button class="animal" id="animal'+i+'"><b>'+num(i+1)+'</b> '+(friends[i]?.[0]||name)+'<small>'+rate(stars[i])+'<br>최단 '+best[i].toFixed(1)+'초</small></button>':'<div class="locked"><b>'+num(i+1)+'</b> ???<small>미구출</small></div>').join('')+'</div>',[['확인',dismiss]],dismiss)
  if(stars[7])$('crocCard').onclick=()=>gallery(-2)
  $('tomCard').onclick=()=>gallery(-1)
+ $('ourPhoto').onclick=()=>familyPanel(album)
  $('friendBook').onclick=bondPanel
  $('gemGuide').onclick=heartGuide
  for(let n=0;n<30;n++)if(stars[n]){
@@ -2279,7 +2324,7 @@ function rumblePad(){
  else if(touch)navigator.vibrate?.(25)
 }
 function padMenu(k){
- const root=!$('modal').hidden?$('panel'):$('menu')
+ const root=!$('modal').hidden?$('modal'):$('menu')
  if(k==='KeyJ'||k==='Start'){
    if(pending>=0){pending=-1;options();return}
    if(!$('modal').hidden)$('close')?.click()
@@ -2608,7 +2653,7 @@ function resize(){
  const [w,h]=quality==='high'?[2160,1440]:software?[780,500]:lowDetail()?[1280,800]:[1650,1050]
  renderer.setPixelRatio(min(devicePixelRatio,w/innerWidth,h/innerHeight)*(quality==='auto'?frameScale:1));renderer.setSize(innerWidth,innerHeight,false)
 }
-addEventListener('resize',()=>{releaseStick();resize()})
+addEventListener('resize',()=>{releaseStick();resize();placeJoined();placeSnapshot()})
 function msg(txt,time=1.9){$('toast').hidden=false;$('toast').textContent=txt;flash=time}
 const glowPad=(x,s,w=2)=>box(land,gold,x,.09,s,w,.06,.1)
 function plank(x,s,w,l,h=0){
@@ -2983,7 +3028,7 @@ function setupRenderer(){
 }
 function disposeScene(){
  stopPatrol()
- chorus=null;trek=null
+ chorus=null;trek=null;showJoined(-1)
  field={};bout=null;magic=cache=aid=meeting=null;friendGift=false;$('toast').classList.remove('gift')
  garbage.forEach(g=>g.dispose());garbage=[]
  forest=world=hero=shadow=exhibit=cage=captive=door=marker=water=mist=sun=land=fire=null
@@ -3157,7 +3202,7 @@ function win(){
    if(L===29&&phase===3&&cinema){beginChorus();return}
    mode='rescue';change('rescue');chord();voice(L);return
  }
- const firstGift=!stars[L]&&friends[L]
+ const firstGift=!stars[L]&&friends[L],firstTime=!stars[L]&&L<29
  if(!trek&&L===4&&!stars[4]){
    field.gift=giftLeaf(world,0,0,0,.77)
    field.gift.visible=false
@@ -3177,6 +3222,7 @@ function win(){
  save()
  const duration=(journey?.retried?'재도전 후 ':'')+(journey?.time??clock).toFixed(1)+'초'
  $('prompt').classList.remove('now');$('jumpNow').hidden=true;$('prompt').textContent=levels[L][1]+' 구출 성공!　'+rate(n)+'　'+duration
+ if(firstTime)showJoined(L)
  if(L===29&&journey&&cinema){beginChorus();return}
  mode='rescue';change('rescue');chord();if(L<29)voice(L)
 }
@@ -3215,8 +3261,14 @@ function stageEnd(){
  mode='won'
  if(L===29){farewell();return}
  if(L%5===4){
- modal('CHAPTER COMPLETE','챕터 '+num((L+1)/5)+' 완료','<p>'+['코끼리 우리 아래에서 강 하류로 이어지는 수송 지도를 찾았습니다.','늑대가 무리로 돌아가자 숨겨진 동굴이 드러납니다.','폭포 너머로 Julia를 태운 승강기가 사라집니다.','밀렵꾼 우두머리가 달아나자 새끼 오랑우탄이 무리의 품으로 돌아갑니다.','수송 명부 끝에 Julia의 이름과 감시탑의 번호가 적혀 있습니다.'][(L-4)/5]+'<br>이번 챕터　★ '+stars.slice(L-4,L+1).reduce((a,b)=>a+b,0)+' / 15'+(medal?'<br>◆ 숲의 개척자 · 보석 없이 완료':'')+(earned?'<br>◆ 혼자 힘으로 · 명예 배지 획득':'')+'</p>',[['다음 챕터 시작',()=>prepareStage(()=>campaign(L+1))],['함께 춤추기 · '+festivalName(L+1),()=>launchArcade('beat',L+1)],['메인 화면',menu]])}
- else prepareStage(()=>campaign(L+1))
+   // The first finished chapter also shows the way to the photo.
+   const photo=joined===4
+   showJoined(-1);chapterEnd(photo)
+ }else prepareStage(()=>campaign(L+1))
+}
+function chapterEnd(photo){
+ modal('CHAPTER COMPLETE','챕터 '+num((L+1)/5)+' 완료','<p>'+['코끼리 우리 아래에서 강 하류로 이어지는 수송 지도를 찾았습니다.','늑대가 무리로 돌아가자 숨겨진 동굴이 드러납니다.','폭포 너머로 Julia를 태운 승강기가 사라집니다.','밀렵꾼 우두머리가 달아나자 새끼 오랑우탄이 무리의 품으로 돌아갑니다.','수송 명부 끝에 Julia의 이름과 감시탑의 번호가 적혀 있습니다.'][(L-4)/5]+'<br>이번 챕터　★ '+stars.slice(L-4,L+1).reduce((a,b)=>a+b,0)+' / 15'+(medal?'<br>◆ 숲의 개척자 · 보석 없이 완료':'')+(earned?'<br>◆ 혼자 힘으로 · 명예 배지 획득':'')+'</p>',[['다음 챕터 시작',()=>prepareStage(()=>campaign(L+1))],['함께 춤추기 · '+festivalName(L+1),()=>launchArcade('beat',L+1)],['메인 화면',menu]])
+ if(photo)showSnapshot(()=>familyPanel(()=>chapterEnd(photo)))
 }
 function leap(X,Z,duration,height,done,Y=0){hop={X,Z,duration,height,done,Y,x,s,y};change('hop');noise(750,.18,.31);note(160,320,.065,.15)}
 function airborne(){

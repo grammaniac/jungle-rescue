@@ -92,4 +92,17 @@ for(const festival of [0,5,10,15,20,25,30]){
  button('badge')
 }
 assert.equal(exits,7)
-console.log('All 7 modes passed. Perfect runs scored 3,325 and were saved once. Seven demonstrations, two finales and missed runs left records untouched.')
+// Opened from the friends' photo, the studio waits for the picture and both ways out
+// lead back at once. Nothing is played or scored on the way.
+for(const leave of [()=>button('done'),()=>listeners.keydown({code:'Escape',preventDefault:noop})]){
+ dom=mk();exits=0
+ const saved=leaderboard.length
+ window.JUNGLE={best:0,festival:0,complete:true,photo:true,stars:Array(30).fill(1)}
+ scope.game(stage)
+ assert.equal(dom.studio.hidden,false);assert.equal(dom.photoBox.hidden,true)
+ assert.equal(dom.allPhoto.hidden,false);assert.equal(dom.allPhoto.textContent,'전원 기념사진');assert.equal(dom.done.textContent,'사진으로')
+ button('allPhoto');assert.equal(dom.save.download,'Jungle-Beat-Reunion.png');assert.equal(dom.photoBox.hidden,false)
+ listeners.keydown({code:'Escape',preventDefault:noop});assert.equal(dom.photoBox.hidden,true);assert.equal(exits,0)
+ leave();assert.equal(exits,1);assert.equal(leaderboard.length,saved)
+}
+console.log('All 7 modes passed. Perfect runs scored 3,325 and were saved once. Seven demonstrations, two finales and missed runs left records untouched. The friends’ photo opens the studio and gets the player back.')
