@@ -1,7 +1,7 @@
 // Run after changing this version. Keep static module URLs for older browsers.
 // Pictures of the page carry the version too, so a new one never meets an old copy.
 import {readFileSync,readdirSync,writeFileSync} from 'node:fs'
-const version='17.0',root=new URL('../',import.meta.url)
+const version='18.0',root=new URL('../',import.meta.url)
 // Every module beside index.html, so that a new one can never keep an old address.
 const modules=readdirSync(root).filter(name=>name.endsWith('.js')&&name!=='three.js')
 for(const file of ['index.html',...modules]){

@@ -1,5 +1,5 @@
-import {refuge,sweep,sweepJump} from './wildfire.js?v=17.0'
-import {ropeBridge} from './duri.js?v=17.0'
+import {refuge,sweep,sweepJump} from './wildfire.js?v=18.0'
+import {ropeBridge} from './duri.js?v=18.0'
 
 // Ordered routes. An integer is the original obstacle at that gate.
 // Objects are independent playable sections, sharing one rescue and one score.

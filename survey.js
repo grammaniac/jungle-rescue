@@ -1,4 +1,4 @@
-import {beckon} from './duri.js?v=17.0'
+import {beckon} from './duri.js?v=18.0'
 // Clues share the forest's stone path, but each chapter has its own rules.
 // Always provide a non-audio route, including in reduced-motion mode.
 const {sin,cos,PI,max,min,hypot,abs}=Math

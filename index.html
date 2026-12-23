@@ -11,17 +11,17 @@
 <meta property="og:image" content="https://jungle-heart-rescue.grammaniac875562.chatgpt.site/cover-share.jpg">
 <meta name="theme-color" content="#041714">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🌿</text></svg>">
-<link rel="preload" as="image" href="cover.webp?v=17.0">
+<link rel="preload" as="image" href="cover.webp?v=18.0">
 <style>
 @font-face{font-family:title;src:url(title.ttf)}
 *{box-sizing:border-box;touch-action:manipulation;user-select:none}
 :root{--gold:#ffcf5b;--milk:#fff3d3;--line:#e8d49a64}
 /* The cover on wide and on tall screens. b is the second candidate, with its shade in the picture: open the page with ?cover=b. */
-:root{--cover:url(cover.webp?v=17.0);
+:root{--cover:url(cover.webp?v=18.0);
  --wide:linear-gradient(90deg,#00150fa6,transparent 58%),linear-gradient(0deg,#00130f80,transparent 24%),var(--cover) center/cover;
  --tall:linear-gradient(90deg,#00150fa6,transparent),var(--cover) 85% center/auto max(100%,941px)}
-:root[data-cover=b]{--wide:linear-gradient(0deg,#00130f80,transparent 24%),url(cover-b.webp?v=17.0) center/cover;
- --tall:linear-gradient(0deg,#00130fb3,transparent 15%),url(cover-b-tall.webp?v=17.0) center 80%/cover}
+:root[data-cover=b]{--wide:linear-gradient(0deg,#00130f80,transparent 24%),url(cover-b.webp?v=18.0) center/cover;
+ --tall:linear-gradient(0deg,#00130fb3,transparent 15%),url(cover-b-tall.webp?v=18.0) center 80%/cover}
 body{margin:0;background:#041714;color:var(--milk);font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow:hidden;word-break:keep-all}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;display:inline-flex;align-items:center;justify-content:center;gap:.7em;font-weight:750;transition:.17s}
 button:disabled{opacity:.45;cursor:default}
@@ -245,7 +245,7 @@ body.calm #prompt.now{animation:none}
 #heart:disabled{opacity:.94}
 #heart.lit #heartKey{display:none}
 /* Small portraits: eight cells a row in friends.webp. Empty places use the same shapes. */
-:root{--friends:url(friends.webp?v=17.0)}
+:root{--friends:url(friends.webp?v=18.0)}
 .face{display:block;aspect-ratio:10/11;background:var(--friends) calc(var(--c)*100%/7) calc(var(--r)*17600%/1088)/800% calc(126400%/176) no-repeat}
 .family{margin:0 auto 6px;padding:8px 8px 0;background:linear-gradient(160deg,#fbf5e4,#e9dcc0);border-radius:4px;box-shadow:0 12px 30px #0007;color:#3d2b16}
 .crowd{display:block;position:relative;overflow:hidden;aspect-ratio:100/43.7;border-radius:2px;background:linear-gradient(#fff3 0,transparent 40%),var(--friends) 50% 100%/100% auto no-repeat}
@@ -452,7 +452,7 @@ body.calm #prompt.now{animation:none}
 <canvas id="view" tabindex="0" aria-label="게임 화면"></canvas>
 <div id="menu" class="full">
 <canvas id="motes"></canvas>
-<span id="release">V 17.0</span><div id="home">
+<span id="release">V 18.0</span><div id="home">
 <div class="brand">
 <div class="english"><i></i>HEART OF THE JUNGLE<i></i></div>
 <h1 class="logo">밀림의<span>심장</span></h1>
@@ -540,5 +540,5 @@ body.calm #prompt.now{animation:none}
 <div id="tools"><button class="round" id="sound"></button><button class="round" id="full"></button><button class="round" id="pause" hidden></button></div>
 <div id="loading" class="full" role="status" hidden>밀림을 준비하는 중…</div>
 <div id="modal" class="full" hidden><div class="panel" id="panel"></div><button id="snapshot" aria-label="우리들의 사진 보기" hidden></button></div>
-<script type=module src="game.js?v=17.0"></script>
+<script type=module src="game.js?v=18.0"></script>
 </body></html>
