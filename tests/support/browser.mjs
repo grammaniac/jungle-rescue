@@ -64,11 +64,17 @@ export function watch(page){
   page.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url())})
   return errors
 }
+// Change a file on its way to the page. A check that gives up closes its page while the
+// file is still on the way, and what then fails here would only stand in the report next
+// to the real reason. Anything that fails while the page is open is a failure as before.
+export const onTheWay=(page,change)=>async route=>{
+  try{await change(route)}catch(fault){if(!page.isClosed())throw fault}
+}
 // Add a probe to this browser's copy of the game only. The published files
 // never contain a way to jump to a level or read the inner state.
 export async function probe(page,code){
-  await page.route(/\/game\.js(\?.*)?$/,async route=>{
+  await page.route(/\/game\.js(\?.*)?$/,onTheWay(page,async route=>{
     const response=await route.fetch()
     await route.fulfill({response,body:await response.text()+'\n'+code})
-  })
+  }))
 }

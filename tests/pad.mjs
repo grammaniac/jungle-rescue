@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
-import {launch,serve,tools,watch} from './support/browser.mjs'
+import {launch,onTheWay,serve,tools,watch} from './support/browser.mjs'
 
 const pictures=process.argv[2]&&path.resolve(process.argv[2])
 if(pictures)fs.mkdirSync(pictures,{recursive:true})
@@ -39,11 +39,11 @@ async function visit(browser,name){
     for(const kind of ['keydown','keyup','pointerdown','touchstart'])addEventListener(kind,e=>{if(e.isTrusted)others.push(kind)},true)
   },JSON.stringify(finished))
   // This browser's copy of the tile game shows where the runner is.
-  await page.route(/\/arcade\/zone\.html(\?.*)?$/,async route=>{
+  await page.route(/\/arcade\/zone\.html(\?.*)?$/,onTheWay(page,async route=>{
     const response=await route.fetch(),body=await response.text(),mark='function controls(){'
     assert.equal(body.split(mark).length,2,'The tile game has no place for the probe')
     await route.fulfill({response,body:body.replace(mark,'window.runner=()=>({x:p.x,s:p.s,air:p.air,phase,paused});'+mark)})
-  })
+  }))
   await page.goto(web.url);await page.waitForSelector('#play:not([disabled])')
   const stage=()=>page.frames().find(f=>f!==page.mainFrame())
   const set=(button,on)=>page.evaluate(([i,on])=>button(i,on),[buttons[button],on])
