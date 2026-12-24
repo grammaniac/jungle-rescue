@@ -4496,8 +4496,11 @@ function loop(now){
 // Each expedition holds the current section, total play time and a separate
 // obstacle clock. V10 records and speed stars still compare like for like.
 let journey=null,trek=null,afterIntro=-1,notebook
+// A record names the game that made it: the version that the first screen shows and the
+// cover that this screen has. A cover that the record does not know stays unknown there.
 function journalUI(){
- return notebook??=fieldJournal({document,store,modal,dismiss,menu})
+ return notebook??=fieldJournal({document,store,modal,dismiss,menu,
+   version:/\d+(\.\d+)*/.exec($('release')?.textContent||'')?.[0],cover:document.documentElement?.dataset?.cover||'a'})
 }
 function openJournal(back){journalUI().open(back)}
 function recordEvent(event,reason='',animal){

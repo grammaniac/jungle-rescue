@@ -1,6 +1,7 @@
 // Open the downloaded single file in a real browser that cannot reach any network: the
 // cover, all three recordings, the friends' photo, both playground games, both kinds of
-// PNG, and the save after the file is opened again.
+// PNG, the save after the file is opened again, and the record of a try, which names the
+// version and the cover of the very file that was played.
 // Build first with python3 scripts/offline.py. Usage: node tests/standalone.mjs [file …].
 // Without a file it takes every build of this version in dist. About a minute.
 import assert from 'node:assert/strict'
@@ -53,9 +54,23 @@ async function check(file){
     assert.equal((await page.textContent('#release')).trim(),'V '+version)
     assert.deepEqual(await picture('#menu'),[1672,941])
     await page.click('#theme');await hears(90)
+    // The tester agrees to the record before the first try.
+    const leave=async()=>{while(await page.isVisible('#modal'))await page.click('#close')}
+    await page.click('#chapters');await button('플레이 테스트 기록');await button('동의하고 기록 시작');await leave()
     await page.click('#play');await page.click('#skip');await page.waitForSelector('#pause',{state:'visible'})
     await hears(60)
     await page.click('#pause');await button('메인 화면')
+    // The try is marked with this file's version and with the cover that this file shows.
+    const cover=path.basename(file).match(/-cover-(\w+)\.html$/)?.[1]||'a'
+    assert.equal(await page.evaluate(()=>document.documentElement.dataset.cover||'a'),cover)
+    await page.click('#chapters');await button('플레이 테스트 기록')
+    assert.match(await page.textContent('#panel'),new RegExp('V '+version.replaceAll('.','\\.')+' · 표지 '+cover.toUpperCase()+'　도전 1'))
+    const record=await download(()=>button('JSON 파일 저장'))
+    assert.equal(record.suggestedFilename(),'Jungle-V'+version+'-Playtest.json')
+    const told=JSON.parse(fs.readFileSync(await record.path(),'utf8'))
+    assert.deepEqual([told.exportedBy,told.attempts.map(a=>[a.version,a.cover,a.stage,a.result])],[{version},[[version,cover,1,'exit']]])
+    assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.junglePlaytestV1).map(a=>[a.version,a.cover])),[[version,cover]])
+    await leave()
     await page.click('#chapters');await button('구간 연습');await page.click('#range1');await button('09');await button('장애물부터')
     await hears(1)
     await page.waitForSelector('#pause',{state:'visible'});await page.click('#pause');await button('메인 화면')
@@ -95,5 +110,5 @@ async function check(file){
 }
 const about=await Promise.all(files.map(check))
 console.log(about[0])
-console.log('PASS: without a network: cover, opening, forest and wolf recordings, photo, two PNG files, both games in and out, save kept · '+
+console.log('PASS: without a network: cover, opening, forest and wolf recordings, a try recorded with its version and cover, photo, two PNG files, both games in and out, save kept · '+
   files.map(file=>path.basename(file)).join(', '))

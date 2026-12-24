@@ -3,6 +3,13 @@
 const consentKey='junglePlaytestEnabled', dataKey='junglePlaytestV1', limit=300
 const modes=['explore','adventure','survival']
 const inputs=['keyboard','touch','gamepad','pad','키보드','터치','패드']
+// Which game made a record: its version and the cover of its first screen. They say
+// nothing about the player. A record from before V18.0 names neither, and nobody can
+// tell afterwards, so there both stay unknown.
+const covers=['a','b']
+const release=value=>typeof value==='string'&&/^\d{1,3}(\.\d{1,3}){0,3}$/.test(value)?value:'unknown'
+const face=value=>covers.includes(value)?value:'unknown'
+const build=({version,cover})=>(version==='unknown'?'버전 미상':'V '+version)+' · '+(cover==='unknown'?'표지 미상':'표지 '+cover.toUpperCase())
 const validStage=n=>Number.isInteger(n)&&n>=1&&n<=30
 const safeText=value=>typeof value==='string'?value.trim().slice(0,120):''
 const html=value=>safeText(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
@@ -41,6 +48,7 @@ function section(item){
 function attempt(item){
  return {
    stage:item.stage,area:safeText(item.area),
+   version:release(item.version),cover:face(item.cover),
    difficulty:modes.includes(item.difficulty)?item.difficulty:'unknown',
    device:inputs.includes(item.device)?item.device:'unknown',
    result:['fail','exit','clear'].includes(item.result)?item.result:'interrupted',
@@ -115,7 +123,22 @@ function summarize(attempts){
  summary.stagesCleared=cleared.length
  summary.chapterOneStages=cleared.filter(row=>row.stage<=5).length
  summary.chapterOneComplete=summary.chapterOneStages===5
- return {format:'jungle-playtest-v1',limit,summary,lastIncomplete,stages,attempts}
+ return {summary,lastIncomplete,stages}
+}
+
+// The same sums for each game that made a record, so that two versions or the two covers
+// can be compared like for like. In the order of their first record.
+function compare(attempts){
+ const made=new Map()
+ for(const item of attempts){
+   const key=item.version+' '+item.cover
+   if(!made.has(key))made.set(key,[])
+   made.get(key).push(item)
+ }
+ return [...made.values()].map(list=>{
+   const {summary,stages}=summarize(list)
+   return {version:list[0].version,cover:list[0].cover,summary,stages}
+ })
 }
 
 function addAction(target,event,animal){
@@ -189,8 +212,10 @@ function stageCard(row){
    '<br>보석 '+gems+'　직접 호출 '+calls+'　자동 구조 '+friends+detail+sections+'</section>'
 }
 
-export function fieldJournal({document,store,modal,dismiss,menu}={}){
+export function fieldJournal({document,store,modal,dismiss,menu,version,cover}={}){
  let enabled=false,history=[],current=null,paused=false,temporary=!store,consentSaved=false
+ // This game: what each new record is marked with.
+ const game={version:release(version),cover:face(cover)}
  const read=k=>store?.getItem?store.getItem(k):store?.[k]
  try{
    consentSaved=enabled=read(consentKey)==='yes'
@@ -228,7 +253,7 @@ export function fieldJournal({document,store,modal,dismiss,menu}={}){
    }
    if(event==='start'){
      // An open attempt is saved as interrupted until we receive a terminal event.
-     current=attempt({stage:info.stage,area:info.area,difficulty:info.difficulty,device:info.device})
+     current=attempt({stage:info.stage,area:info.area,difficulty:info.difficulty,device:info.device,...game})
      paused=false
      history.push(current)
      if(history.length>limit)history.shift()
@@ -244,29 +269,32 @@ export function fieldJournal({document,store,modal,dismiss,menu}={}){
    if(!temporary&&!write(dataKey,JSON.stringify(history)))temporary=true
  }
  function report(){
-   return summarize(history.map(a=>{
+   const attempts=history.map(a=>{
      const copy=attempt(a)
      if(a===current)copy.result=copy.legs.at(-1).result='playing'
      return copy
-   }))
+   })
+   // exportedBy is the game that wrote this report. It need not be the one that made the records.
+   return {format:'jungle-playtest-v1',limit,exportedBy:{version:game.version},...summarize(attempts),builds:compare(attempts),attempts}
  }
  function download(){
    const file=new Blob([JSON.stringify(report(),null,2)],{type:'application/json'})
    const a=document.createElement('a'),url=URL.createObjectURL(file)
    try{
      a.href=url
-     a.download='Jungle-V16-Playtest.json'
+     a.download='Jungle-'+(game.version==='unknown'?'':'V'+game.version+'-')+'Playtest.json'
      a.click()
    }finally{setTimeout(()=>URL.revokeObjectURL(url),3000)}
  }
  function open(back=dismiss||menu,message=''){
    if(typeof modal!=='function')return
    const home=()=>open(back)
-   const {summary:s,lastIncomplete:last,stages}=report()
+   const {summary:s,lastIncomplete:last,stages,builds}=report()
    const stats='<div class="testScore"><div>첫 챕터<b>'+(s.chapterOneComplete?'완주':s.chapterOneStages+' / 5')+
      '</b></div><div>구조 단계<b>'+s.stagesCleared+' / 30</b></div><div>누적 시간<b>'+duration(s.seconds)+'</b></div></div>'+
      '도전 '+s.attempts+'　성공 '+s.clears+'　실패 '+s.failures+'　재도전 '+s.retries+'<br>이탈 '+s.exits+'　중단 '+s.interruptions+'　피해 '+s.hits+'　보석 '+s.gems+
      '<div class="testNote">'+companions(s)+'</div>'+
+     '<div class="testNote">'+builds.map(b=>'<div>'+build(b)+'　도전 '+b.summary.attempts+'　성공 '+b.summary.clears+'　실패 '+b.summary.failures+'　'+duration(b.summary.seconds)+'</div>').join('')+'</div>'+
      (last?'<div class="testReason">마지막 '+(last.result==='exit'?'이탈':'중단')+'　'+number(last.stage)+'단계 '+html(last.area)+' · '+duration(last.seconds)+'</div>':'')
    const details=()=>modal('PLAYTEST','단계별 기록',
      '<div class="testLog">이탈은 직접 그만둔 도전, 중단은 종료 결과가 없는 도전입니다. 피해는 하트가 줄어든 횟수입니다.'+
@@ -297,9 +325,11 @@ export function fieldJournal({document,store,modal,dismiss,menu}={}){
      '<div class="testLog">'+(message?'<div class="testReason">'+html(message)+'</div>':'')+
      (temporary?'<div class="testReason">저장소를 쓸 수 없어 탭을 닫거나 새로고침하면 새 기록이 사라집니다. 필요한 기록을 먼저 JSON으로 저장하세요.</div>':'')+
      (stages.length?stats:'')+
-     (!enabled?'동의하면 다음 본편 도전부터 난이도, 입력 방식, 단계와 구간별 시간·결과, 피해와 실패 원인, 일시 정지와 보석 사용 횟수, 동물별 직접 호출과 자동 구조를 기록합니다.':'')+
+     (!enabled?'동의하면 다음 본편 도전부터 게임 버전과 첫 화면 표지('+build(game)+'), 난이도, 입력 방식, 단계와 구간별 시간·결과, 피해와 실패 원인, 일시 정지와 보석 사용 횟수, 동물별 직접 호출과 자동 구조를 기록합니다.':'')+
      (enabled&&!stages.length&&!message?'본편을 플레이하면 여기에 결과가 표시됩니다.':'')+
-     '<div class="testNote">이 브라우저에만 최근 '+limit+'회를 보관합니다. 자동 전송은 없습니다. 연습은 제외합니다.</div></div>',actions,back)
+     '<div class="testNote">이 브라우저에만 최근 '+limit+'회를 보관합니다. 자동 전송은 없습니다. 연습은 제외합니다.'+
+     (enabled?'<br>새 도전에는 이 게임의 버전과 표지('+build(game)+')를 함께 적습니다.':'')+
+     (builds.some(b=>b.version==='unknown')?(enabled?' ':'<br>')+'V18.0 이전에 남긴 기록은 버전과 표지를 알 수 없어 미상으로 둡니다.':'')+'</div></div>',actions,back)
  }
  return {open,log,report}
 }

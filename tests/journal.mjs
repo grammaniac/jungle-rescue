@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
 import {fieldJournal} from '../journal.js'
 
-function tester(store={},document){
+function tester(store={},document,game={}){
  let screen
  const modal=(label,title,body,actions,back)=>{screen={label,title,body,actions,back}}
- const journal=fieldJournal({document,store,modal,dismiss(){}})
+ const journal=fieldJournal({document,store,modal,dismiss(){},...game})
  const click=label=>{
    const item=screen.actions.find(([text])=>text===label)
    assert.ok(item?.[1],label)
@@ -189,7 +189,8 @@ try{
  globalThis.setTimeout=(fn,delay)=>originalTimeout(fn,delay).unref()
  run.click('JSON 파일 저장')
 }finally{globalThis.setTimeout=originalTimeout}
-assert.equal(download.download,'Jungle-V16-Playtest.json')
+// This tester stands for a game that does not say which version it is.
+assert.equal(download.download,'Jungle-Playtest.json')
 assert.deepEqual(JSON.parse(await resolveObjectURL(download.href).text()),after)
 console.log('PASS: per-leg time, pause, hazard counts, manual calls, automatic rescues, checkpoint retries and JSON')
 
@@ -221,3 +222,95 @@ delete quota.junglePlaytestEnabled
 local.log('tick',{...start,seconds:10})
 assert.equal(local.report().attempts.length,0)
 console.log('PASS: V15 log compatibility, full storage and consent revocation')
+
+// V18.0 marks each new record with the game that made it: its version and the cover of
+// its first screen. A record of an older game names neither, and it stays unknown after
+// more play, another visit and an export. Nothing else is added, and nothing is asked anew.
+const save=(tester,name)=>{
+ try{
+   globalThis.setTimeout=(fn,delay)=>originalTimeout(fn,delay).unref()
+   tester.open();tester.click('JSON 파일 저장')
+ }finally{globalThis.setTimeout=originalTimeout}
+ assert.equal(download.download,name)
+ return resolveObjectURL(download.href).text().then(JSON.parse)
+}
+const marks=list=>list.map(r=>r.version+' '+r.cover)
+const older=[legacy,{...stage,result:'fail',reason:'가시덩굴',seconds:12,legs:[{leg:1,area:'통나무',seconds:12,result:'fail'}]}]
+const shared={junglePlaytestV1:JSON.stringify(older),junglePlaytestEnabled:'yes'}
+const coverA=tester(shared,document,{version:'18.0',cover:'a'})
+assert.deepEqual(marks(coverA.report().attempts),['unknown unknown','unknown unknown'])
+coverA.log('start',{...stage,leg:1})
+coverA.log('clear',{...stage,leg:1,seconds:30})
+// The game marks a record itself. What an event says about that is not taken.
+coverA.log('start',{stage:3,area:'절벽',leg:1,version:'99.9',cover:'b',player:'private'})
+coverA.log('fail',{stage:3,leg:1,seconds:8,reason:'추락',version:'99.9',cover:'b'})
+assert.deepEqual(marks(JSON.parse(shared.junglePlaytestV1)),['unknown unknown','unknown unknown','18.0 a','18.0 a'])
+assert.deepEqual(await save(coverA,'Jungle-V18.0-Playtest.json'),coverA.report())
+// The same browser opens the other cover, and later a newer game.
+const coverB=tester(shared,document,{version:'18.0',cover:'b'})
+coverB.log('start',{...stage,leg:1})
+coverB.log('clear',{...stage,leg:1,seconds:20})
+const later=tester(shared,document,{version:'18.0.1',cover:'b'})
+later.log('start',{stage:3,area:'절벽',leg:1})
+later.log('exit',{stage:3,leg:1,seconds:5})
+const mixed=later.report(),stored=JSON.parse(shared.junglePlaytestV1)
+assert.deepEqual(marks(stored),['unknown unknown','unknown unknown','18.0 a','18.0 a','18.0 b','18.0.1 b'])
+assert.deepEqual(marks(mixed.attempts),marks(stored))
+assert.equal(mixed.format,'jungle-playtest-v1')
+assert.deepEqual(mixed.exportedBy,{version:'18.0.1'})
+// One row for each game, in the order of its first record, with the sums of its own records.
+assert.deepEqual(mixed.builds.map(b=>[b.version,b.cover,b.summary.attempts,b.summary.clears,b.summary.failures,b.summary.seconds]),
+ [['unknown','unknown',2,1,1,66],['18.0','a',2,1,1,38],['18.0','b',1,1,0,20],['18.0.1','b',1,0,0,5]])
+for(const key of ['attempts','clears','failures','exits','interruptions','seconds','hits','gems','calls','friends']){
+ assert.equal(mixed.builds.reduce((sum,b)=>sum+b.summary[key],0),mixed.summary[key],key)
+}
+for(const row of mixed.builds){
+ const own=mixed.attempts.filter(r=>r.version===row.version&&r.cover===row.cover)
+ const alone=tester({junglePlaytestV1:JSON.stringify(own)}).report()
+ assert.deepEqual([row.summary,row.stages],[alone.summary,alone.stages],row.version+' '+row.cover)
+}
+assert.deepEqual(await save(later,'Jungle-V18.0.1-Playtest.json'),mixed)
+// The screen shows the same rows, and says what a new record is marked with.
+later.open()
+assert.match(later.screen().body,/버전 미상 · 표지 미상　도전 2　성공 1　실패 1.*V 18\.0 · 표지 A　도전 2　성공 1　실패 1.*V 18\.0 · 표지 B　도전 1　성공 1　실패 0.*V 18\.0\.1 · 표지 B　도전 1/)
+assert.match(later.screen().body,/새 도전에는 이 게임의 버전과 표지\(V 18\.0\.1 · 표지 B\)를 함께 적습니다\. V18\.0 이전에 남긴 기록은[^<]*미상/)
+// A record holds these fields and no other: nothing that tells who played or when.
+const fields=['stage','area','version','cover','difficulty','device','result','reason','seconds','pauses','gems','hits','calls','callsByAnimal','friends','rescuesByAnimal','legs']
+for(const record of stored)assert.deepEqual(Object.keys(record),fields)
+assert.deepEqual(Object.keys(shared).sort(),['junglePlaytestEnabled','junglePlaytestV1'])
+assert.ok(!shared.junglePlaytestV1.includes('private')&&!shared.junglePlaytestV1.includes('99.9'))
+// An older game keeps the fields that it knows and drops the two new ones. The sums stay,
+// and such a record reads as unknown from then on, never as another game's.
+const dropped=tester({junglePlaytestV1:JSON.stringify(stored.map(({version,cover,...rest})=>rest))},document,{version:'18.0',cover:'a'}).report()
+assert.deepEqual([dropped.summary,dropped.stages],[mixed.summary,mixed.stages])
+assert.deepEqual(marks(dropped.attempts),Array(6).fill('unknown unknown'))
+// Only a version and a cover that the game can have are kept. Anything else is unknown.
+const odd=[{version:'<img src=x>',cover:'c'},{version:18,cover:'B'},{version:'18.0 ',cover:''},{version:'1.2.3.4.5',cover:null},{version:'V 18.0',cover:['a']},{}]
+assert.deepEqual(marks(tester({junglePlaytestV1:JSON.stringify(odd.map(mark=>({...legacy,...mark})))}).report().attempts),Array(odd.length).fill('unknown unknown'))
+const unnamed=tester({junglePlaytestEnabled:'yes'},document,{version:'V 18.0',cover:'z'})
+unnamed.log('start',stage)
+unnamed.log('exit',stage)
+assert.deepEqual(marks(unnamed.report().attempts),['unknown unknown'])
+assert.deepEqual(unnamed.report().exportedBy,{version:'unknown'})
+await save(unnamed,'Jungle-Playtest.json')
+// Consent is asked as before, with the same button and the same key, and names the two marks.
+const asked={},fresh=tester(asked,document,{version:'18.0',cover:'b'})
+assert.match(fresh.screen().body,/동의하면 다음 본편 도전부터 게임 버전과 첫 화면 표지\(V 18\.0 · 표지 B\), 난이도/)
+assert.ok(!/미상|새 도전에는/.test(fresh.screen().body))
+fresh.log('start',stage)
+assert.deepEqual(asked,{})
+fresh.click('동의하고 기록 시작')
+assert.deepEqual(asked,{junglePlaytestEnabled:'yes'})
+assert.match(fresh.screen().body,/새 도전에는 이 게임의 버전과 표지\(V 18\.0 · 표지 B\)를 함께 적습니다/)
+fresh.log('start',stage)
+fresh.log('clear',{...stage,seconds:4})
+assert.deepEqual(marks(JSON.parse(asked.junglePlaytestV1)),['18.0 b'])
+// A tester who agreed in an older game is not asked again, and reads on the screen what a new try is marked with.
+const agreed=tester({junglePlaytestV1:JSON.stringify(older),junglePlaytestEnabled:'yes'},document,{version:'18.0',cover:'a'})
+assert.equal(agreed.screen().label,'PLAYTEST　·　기록 켬')
+assert.match(agreed.screen().body,/새 도전에는 이 게임의 버전과 표지\(V 18\.0 · 표지 A\)를 함께 적습니다\. V18\.0 이전에 남긴 기록은/)
+// With the record switched off, the older tries are still explained and nothing new is announced.
+agreed.click('기록 끄기')
+assert.match(agreed.screen().body,/V18\.0 이전에 남긴 기록은/)
+assert.ok(!/새 도전에는/.test(agreed.screen().body))
+console.log('PASS: each new record names its game version and cover, older records stay unknown, one row for each game, the export names its game')

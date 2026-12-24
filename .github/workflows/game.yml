@@ -26,6 +26,7 @@ jobs:
       - run: node tests/joystick.mjs
       - run: node tests/peace.mjs
       - run: node tests/journal.mjs
+      - run: node tests/record-build.mjs
       - run: node tests/ascent.mjs
       - run: node tests/pursuit.mjs
       - run: node tests/section-retry.mjs
