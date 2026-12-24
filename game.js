@@ -2612,9 +2612,11 @@ addEventListener('keydown',e=>{
  if(mode==='play'&&(playKey||e.code==='Space'))e.preventDefault()
  // A held key sends repeats, and a repeat is no press. A break empties the held keys,
  // so the repeats that follow would jump, grab, call or reset by themselves. They only
- // bring a direction or the sprint back, as long as that key is still down.
+ // bring a direction or the sprint back, as long as that key is still down. Not while
+ // the game waits for the player after a new try: a key that was never let go is no
+ // sign of being ready, just as a thumb or a pad that stayed where it was is none.
  if(e.repeat&&(playKey||k==='Escape')){
-   if(mode==='play'&&moveKeys.has(k)&&!keys.has(k)){keys.add(k);if(k==='KeyS')setTouchRun(false)}
+   if(mode==='play'&&moveKeys.has(k)&&!keys.has(k)&&!field?.waitingForInput){keys.add(k);if(k==='KeyS')setTouchRun(false)}
    return
  }
  if(k==='Escape'){if(!$('modal').hidden){if($('close'))$('close').click()}else pause();return}

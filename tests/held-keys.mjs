@@ -193,6 +193,29 @@ runGame({surveyInput,assert,document,console,window:{},localStorage:{},matchMedi
  const paused=s;repeats('KeyW');assert.equal(mode,'pause');assert.equal(s,paused);lift('KeyW');resume()
  console.log('PASS: a direction or the sprint still held comes back with its repeat, without a press')
 
+ // After a fall the explorer's game waits at the safe point until the player is ready.
+ // A direction that was never let go does not end that wait: Tom would walk off the
+ // same edge by himself. A new press ends it, and then the held direction counts again.
+ difficulty='explore'
+ for(const code of ['KeyW','ArrowUp']){
+   launch(3,1);frames(2);press(code);press('ShiftLeft')
+   for(let i=0;i<1200&&mode==='play';i++)frame()
+   assert.equal(mode,'death',code+': Tom did not fall from the cliff of 4-2');step(2);choose(/^다시 도전/)
+   assert(mode==='play'&&field.waitingForInput,code+': the explorer is not waited for after the fall')
+   const from=s
+   repeats(code,12);repeats('ShiftLeft',4)
+   assert(field.waitingForInput&&s===from&&!key('KeyW')&&!key('ShiftLeft'),code+': a key held through the fall ended the wait, Tom is at '+s)
+   // Something else pressed anew is the sign. The direction that is still down counts again.
+   press('KeyD');frame();assert(!field.waitingForInput,code+': a new press must end the wait');lift('KeyD')
+   repeats(code);assert(key('KeyW')&&s>from,code+': the held direction does not come back after the wait')
+   lift(code);lift('ShiftLeft')
+   // Let go and pressed again, the same key ends the wait as well.
+   fail('추락');step(2);choose(/^다시 도전/);assert(field.waitingForInput)
+   press(code);frame();assert(!field.waitingForInput&&key('KeyW'),code+': pressed anew it must end the wait');lift(code)
+ }
+ difficulty='adventure'
+ console.log('PASS: a direction held through a fall does not end the wait at the safe point, a new press does')
+
  // A player's own key follows the same rule, and Escape does not flicker.
  bindings[actions.indexOf('KeyJ')]='KeyK'
  const called=begun.call;open(places.bridge);places.bridge.stand()
