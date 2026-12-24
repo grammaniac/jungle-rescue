@@ -3,12 +3,16 @@
 // stand-in that the page reads through navigator.getGamepads, as it reads a real one.
 // Build first with python3 scripts/offline.py. Run with node tests/pad.mjs, about two
 // minutes. A folder as the first argument receives pictures of the screens.
+// node tests/pad.mjs '' clock plays one round by the clock of Node instead, with short
+// presses, and only tells what became of each press: a measurement of the machine, which
+// passes whatever it finds.
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
-import {launch,onTheWay,serve,tools,watch} from './support/browser.mjs'
+import {allow,launch,onTheWay,serve,tools,watch} from './support/browser.mjs'
 
-const pictures=process.argv[2]&&path.resolve(process.argv[2])
+const pictures=process.argv[2]&&path.resolve(process.argv[2]),measuring=process.argv[3]==='clock'
+assert(!process.argv[3]||measuring,'The second argument can only be clock')
 if(pictures)fs.mkdirSync(pictures,{recursive:true})
 const finished={format:'jungle-7',current:29,unlocked:5,complete:true,s:Array.from({length:30},(_,n)=>1+n%3),f:Array(30).fill(0),
   t:Array(30).fill(20),opts:{cinema:false,quality:'low'}}
@@ -27,7 +31,9 @@ async function visit(browser,name){
       buttons:Array.from({length:17},()=>({pressed:false,touched:false,value:0})),timestamp:0}
     window.polls=0
     let plugged=true
-    navigator.getGamepads=()=>{polls++;pad.timestamp=performance.now();return [plugged?pad:null,null,null,null]}
+    // A check can move a button at the very moment in which the page reads the pad.
+    window.atReading=null
+    navigator.getGamepads=()=>{polls++;pad.timestamp=performance.now();atReading?.();return [plugged?pad:null,null,null,null]}
     window.button=(i,on)=>{pad.buttons[i].pressed=on;pad.buttons[i].value=+on}
     // Pulled out and put back. Its buttons stay as they were.
     window.plug=on=>{plugged=on}
@@ -43,6 +49,12 @@ async function visit(browser,name){
     const response=await route.fetch(),body=await response.text(),mark='function controls(){'
     assert.equal(body.split(mark).length,2,'The tile game has no place for the probe')
     await route.fulfill({response,body:body.replace(mark,'window.runner=()=>({x:p.x,s:p.s,air:p.air,phase,paused});'+mark)})
+  }))
+  // And its copy of the rhythm stage tells the beat it is at, on the clock that it judges by.
+  await page.route(/\/arcade\/beat\.html(\?.*)?$/,onTheWay(page,async route=>{
+    const response=await route.fetch(),body=await response.text(),mark='function strike(n){'
+    assert.equal(body.split(mark).length,2,'The rhythm stage has no place for the probe')
+    await route.fulfill({response,body:body.replace(mark,'window.pulse=()=>({beat:jam.now(),phase,hits,cursor});'+mark)})
   }))
   await page.goto(web.url);await page.waitForSelector('#play:not([disabled])')
   const stage=()=>page.frames().find(f=>f!==page.mainFrame())
@@ -112,7 +124,7 @@ async function visit(browser,name){
     assert.deepEqual(await page.evaluate(()=>others),[],name+': something else than the pad was used')
     await context.close()
   }
-  return {page,stage,set,frames,tap,both,plug,main,inner,pick,ready,reach,round,alive,fidget,shot,done}
+  return {page,context,stage,set,frames,tap,both,plug,main,inner,pick,ready,reach,round,alive,fidget,shot,done}
 }
 
 // The path of the first evaluation: 동물 도감 → 우리들의 사진 → 전원 기념사진 and back.
@@ -191,15 +203,50 @@ async function dance(browser){
   assert((await p.main()).stage,'The stage was left when the pad went away')
   assert.equal((await p.inner()).layers,'home','Something came over the first screen when the pad went away')
 
-  // A whole round on the direction pad, on the clock that the start button shares.
-  await p.set('A',true);const start=performance.now();await wait(80);await p.set('A',false)
-  for(const [i,at] of beats.entries()){
-    await wait(start+(at+4)/1.8*1000-performance.now())
-    await p.set(arrows[moves[i]],true);await wait(70);await p.set(arrows[moves[i]],false)
-  }
+  // A whole round on the direction pad. A thumb in time with the music: each direction
+  // goes down in the reading of the pad that comes nearest to its beat, on the clock by
+  // which the stage itself judges, and it stays down for two readings. So the round does
+  // not depend on how fast this machine draws, or on a second clock outside the page.
+  // The round follows the clock of the stage, so a clock that stands still would be
+  // waited for without end. It gets the limit that every other wait here has.
+  let limit
+  const late=new Promise((_,fail)=>{limit=setTimeout(async()=>fail(new assert.AssertionError({message:'The round on the direction pad did not come to its end in '+
+    allow()/1000+' s. The stage is at '+JSON.stringify(await p.stage().evaluate(()=>pulse()).catch(String))})),allow())})
+  const round=await Promise.race([late,p.page.evaluate(([beats,moves,arrows,A])=>new Promise(done=>{
+    const stage=document.querySelector('#arcade iframe').contentWindow,log=[],gaps=[]
+    let i=0,held=-1,start=2,pace=0,last,seen,first,before
+    button(A,true)
+    atReading=()=>{
+      // A starts the round. The first reading sees it down, the second sees it let go.
+      if(start){if(!--start)button(A,false);return}
+      const {beat,phase,hits}=stage.pulse(),now=performance.now()
+      if(phase!=='live')return
+      first??=[beat,now]
+      if(seen){gaps.push(now-seen);pace=pace?pace*.8+(beat-last)*.2:beat-last}
+      seen=now;last=beat
+      if(held>=0&&++held>1){
+        button(arrows[moves[i]],false)
+        log[i].hit=hits>before;held=-1;i++
+        if(i===beats.length){atReading=null;done({log,gaps,clock:[first,[beat,now]]});return}
+        // The same direction again has to be seen let go first.
+        if(moves[i]===moves[i-1])return
+      }
+      if(held<0&&beat>=beats[i]-pace/2){
+        button(arrows[moves[i]],true)
+        before=hits;held=0;log.push({at:beats[i],read:beat})
+      }
+    }
+  }),[beats,moves,arrows.map(name=>buttons[name]),buttons.A])]).finally(()=>clearTimeout(limit))
   await p.stage().waitForFunction(()=>!result.hidden)
   const stats=(await p.stage().evaluate(()=>stats.textContent)).trim(),hits=+stats.match(/성공 (\d+)/)[1]
-  assert(hits>=12,'The direction pad hit '+hits+' of 24 steps')
+  const told=tell(round)
+  assert(hits>=12,'The direction pad hit '+hits+' of 24 steps\n'+told.table)
+  assert.equal(hits,round.log.filter(press=>press.hit).length,'The stage counts '+hits+' steps, the presses that it took make another number\n'+told.table)
+  // However slow this machine is, a direction that the game read in time has to count:
+  // within 0.35 beats of its own, where the stage takes one up to 0.43 beats away. Half
+  // of the steps are enough for the line above, and half of them are up and down.
+  const lost=round.log.filter(press=>Math.abs(press.read-press.at)<.35&&!press.hit)
+  assert(!lost.length,'The game read '+lost.length+' directions in time for their beats and the stage did not take them\n'+told.table)
   const scores=await p.page.evaluate(()=>scores)
   assert.equal(scores.length,1,'The round by pad was saved '+scores.length+' times')
   await p.shot('beat-2-result')
@@ -207,6 +254,74 @@ async function dance(browser){
   await p.tap('B');assert.deepEqual(await p.main().then(m=>[m.stage,m.title]),[false,'정글 놀이터'])
   await p.done()
   console.log('PASS: 정글 비트 by pad alone: in, pause and back, a round on the direction pad ('+stats+'), and out')
+  console.log('      '+told.line)
+}
+
+// What became of the presses of a round: how far from its beat each one was read, and
+// how the two clocks and the readings of the pad went meanwhile.
+function tell({log,gaps,clock:[[beat0,time0],[beat1,time1]]}){
+  const ms=beats=>Math.round(beats/1.8*1000),signed=n=>(n<0?'':'+')+n,sorted=[...gaps].sort((a,b)=>a-b)
+  const late=press=>ms(press.read-press.at),read=log.filter(press=>'read' in press)
+  const worst=read.reduce((a,b)=>Math.abs(late(b))>Math.abs(late(a))?b:a,read[0])
+  const table=log.map(press=>'  beat '+String(press.at).padStart(2)+('down' in press?' · pressed '+signed(ms(press.down-press.at))+' ms from it':'')+
+    ' · '+('read' in press?'read '+signed(late(press))+' ms from it'+('after' in press?', '+Math.round(press.after)+' ms after it went down':''):'never read')+
+    ' · '+(press.hit?'taken':'not taken')).join('\n')
+  const line=log.length+' directions, '+(worst?'the farthest read '+Math.abs(late(worst))+' ms from its beat':'none of them read')+', '+log.filter(press=>press.hit).length+' taken · the pad was read every '+
+    Math.round(sorted[sorted.length>>1])+' ms, at the longest after '+Math.round(sorted.at(-1))+' ms · the stage counted '+(beat1-beat0).toFixed(1)+' beats in '+
+    ((time1-time0)/1000).toFixed(2)+' s of the page, '+((beat1-beat0)/(time1-time0)*1000).toFixed(3)+' a second for its 1.800'
+  return {table,line}
+}
+
+// The round as a measurement: pressed by the clock of Node, 70 ms each, as a player with
+// a stopwatch and no ears would. What it tells is about the machine: whether a short
+// press falls between two readings of the pad, and whether the clock of the stage's sound
+// keeps step with the clock outside. It judges nothing.
+async function measure(browser){
+  const p=await visit(browser,'정글 비트, measured')
+  await p.pick('정글 놀이터',/^정글 놀이터/);await p.pick('정글 비트',/^정글 비트/);await p.ready()
+  await p.page.evaluate(A=>{
+    const stage=document.querySelector('#arcade iframe').contentWindow,set=button
+    window.downs=[];window.heard=[];window.spans=[];window.first={}
+    // When a button went down, when the stage heard of it, and what it made of it. Beats
+    // are told by the clock of the stage, the time between the two by the clock of the page.
+    button=(i,on)=>{
+      if(on&&i===A)first.down=performance.now()
+      else if(on&&stage.pulse().phase==='live')downs.push({beat:stage.pulse().beat,time:performance.now()})
+      set(i,on)
+    }
+    stage.addEventListener('keydown',e=>{
+      if(!/^Key[WASD]$/.test(e.code)){first.read??=performance.now();return}
+      const key={read:stage.pulse().beat,time:performance.now(),before:stage.pulse().hits};heard.push(key)
+      setTimeout(()=>{key.hit=stage.pulse().hits>key.before})
+    },true)
+    let seen
+    atReading=()=>{const {beat,phase}=stage.pulse(),now=performance.now();if(phase==='live'){if(seen)spans.push([now-seen,beat,now]);seen=now}}
+  },buttons.A)
+  // The A that starts the round stays down until the stage has it. Where the pad is read
+  // seldom, the 80 ms it used to get are not always enough, and then there would be no
+  // round to measure. The beats are counted from the press, as they were.
+  await p.set('A',true);const start=performance.now()
+  await p.stage().waitForFunction(()=>pulse().phase==='live');await p.set('A',false)
+  for(const [i,at] of beats.entries()){
+    await wait(start+(at+4)/1.8*1000-performance.now())
+    await p.set(arrows[moves[i]],true);await wait(70);await p.set(arrows[moves[i]],false)
+  }
+  await p.stage().waitForFunction(()=>!result.hidden)
+  const stats=(await p.stage().evaluate(()=>stats.textContent)).trim()
+  const {downs,heard,spans,first}=await p.page.evaluate(()=>({downs,heard,spans,first}))
+  assert(downs.length===beats.length&&spans.length>1,'The round did not run: '+downs.length+' presses went down in it')
+  // A press was read if the stage heard a direction before the next one went down.
+  const log=beats.map((at,i)=>{
+    const key=heard.find(key=>key.time>=downs[i].time&&(i+1===downs.length||key.time<downs[i+1].time))
+    return {at,down:downs[i].beat,...key&&{read:key.read,hit:key.hit,after:key.time-downs[i].time}}
+  })
+  const taken=+stats.match(/성공 (\d+)/)[1],told=tell({log,gaps:spans.map(([gap])=>gap),clock:[spans[0].slice(1),spans.at(-1).slice(1)]})
+  console.log('MEASURED, not judged: by the clock of Node and with presses of 70 ms the stage took '+taken+' of 24 steps ('+stats+')')
+  console.log('      the A that starts the round was read '+Math.round(first.read-first.down)+' ms after it went down, and it used to be held for 80 · '+
+    log.filter(press=>'read' in press).length+' of 24 presses were read by the game at all')
+  console.log('      '+told.line)
+  console.log(told.table)
+  await p.page.evaluate(()=>{atReading=null});await p.context.close()
 }
 
 async function tiles(browser){
@@ -292,6 +407,7 @@ const browser=await launch()
 try{
   about=tools(browser)
   console.log(about)
-  // One at a time: the round is played on a clock.
-  await studio(browser);await dance(browser);await tiles(browser);await missing(browser)
+  // One at a time: the round is played in time.
+  if(measuring)await measure(browser)
+  else{await studio(browser);await dance(browser);await tiles(browser);await missing(browser)}
 }finally{await browser.close();web.close()}
