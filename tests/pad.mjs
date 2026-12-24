@@ -188,7 +188,8 @@ async function dance(browser){
   await p.reach('abandon');await p.tap('A');assert.equal((await p.inner()).layers,'home')
   // On the first screen there is nothing to stop, and nothing is left.
   await p.plug(false);await p.plug(true)
-  assert.deepEqual([(await p.inner()).layers,(await p.main()).stage],['home',true],'The stage was left when the pad went away')
+  assert((await p.main()).stage,'The stage was left when the pad went away')
+  assert.equal((await p.inner()).layers,'home','Something came over the first screen when the pad went away')
 
   // A whole round on the direction pad, on the clock that the start button shares.
   await p.set('A',true);const start=performance.now();await wait(80);await p.set('A',false)
@@ -256,7 +257,8 @@ async function tiles(browser){
   assert.deepEqual(await p.inner().then(i=>[i.layers,i.choice,i.run.paused]),['modal','continue',true],'A pad that came or went changed the run that rests')
   await p.reach('exit');await p.tap('A');assert.equal((await p.inner()).run.phase,'home')
   await p.plug(false);await p.plug(true)
-  assert.deepEqual([(await p.inner()).run.phase,(await p.main()).stage],['home',true],'The stage was left when the pad went away')
+  assert((await p.main()).stage,'The stage was left when the pad went away')
+  assert.equal((await p.inner()).run.phase,'home','Something began on the first screen when the pad went away')
   await p.tap('B');assert.deepEqual(await p.main().then(m=>[m.stage,m.title]),[false,'정글 놀이터'])
   await p.alive('after the last way out')
   await p.done()
