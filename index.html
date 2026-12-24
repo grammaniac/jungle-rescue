@@ -260,19 +260,26 @@ body.calm #prompt.now{animation:none}
 .crowd .empty{background:hsl(156 42% calc(15% + var(--d)*5%));-webkit-mask:var(--friends) calc(var(--c)*100%/7) calc(var(--r)*17600%/1088)/800% calc(126400%/176) no-repeat;mask:var(--friends) calc(var(--c)*100%/7) calc(var(--r)*17600%/1088)/800% calc(126400%/176) no-repeat}
 /* The count stays in the photo's frame: below the words where both do not fit in a row, and smaller in a narrow photo. */
 .family{container-type:inline-size}
-.family figcaption{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;padding:9px 6px 10px;font-size:15px;font-weight:700;text-align:left}
+.family figcaption{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;padding:9px 6px 10px;font-size:15px;line-height:1.3;font-weight:700;text-align:left}
 .family figcaption span{flex:1 1 0;min-width:min-content}
-.family figcaption b{font:700 19px Georgia,serif;font-size:min(19px,10.5cqw);color:#a3480f;white-space:nowrap;margin-left:auto}
+.family figcaption b{font:700 19px/22px Georgia,serif;font-size:min(19px,10.5cqw);color:#a3480f;white-space:nowrap;margin-left:auto}
 .family~p{text-wrap:balance}
 .panel:has(.family){width:min(94vw,1180px)}
-/* In a window too short for the photo it keeps a size to see the friends by, and the dialog scrolls. */
+/* How tall a line is does not depend on the font here. A phone draws these words with
+   another font than a computer, and the photo is sized by the room that the words leave. */
+.panel:has(.family) h2{line-height:1.3333}
+.panel:has(.family)>.rule{line-height:14px}
+/* In a window too short for the photo it keeps a size to see the friends by, and the dialog scrolls.
+   On an upright screen from 553 high it does not: the room beside the photo is kept for the
+   longest dialog, a note of two lines, and on a small screen a caption of two lines as well. */
 @media(max-aspect-ratio:1/1){
  .crowd{aspect-ratio:100/104;background-size:100% 100%,auto calc(126400%/560)}
- .family{max-width:max(150px,calc((90dvh - 385px)*.961 + 16px))}
+ .family{max-width:max(150px,calc((90dvh - 404px)*.961 + 16px))}
  .crowd .face{left:var(--u);top:var(--v);width:var(--t);z-index:var(--k)}
  .crowd .empty{background-color:hsl(156 42% calc(15% + var(--e)*4%))}
 }
-@media(max-aspect-ratio:1/1) and (max-height:740px),(min-aspect-ratio:1/1) and (max-width:559.98px){
+/* Smaller words up to 800 high: above that the photo is wide enough for the longest caption in one line. */
+@media(max-aspect-ratio:1/1) and (max-height:800px),(min-aspect-ratio:1/1) and (max-width:559.98px){
  .panel:has(.family){padding:16px}
  .panel:has(.family)>.rule{display:none}
  .panel:has(.family) h2{font-size:21px;margin:2px 0 8px}
@@ -280,8 +287,8 @@ body.calm #prompt.now{animation:none}
  .panel:has(.family) .action{font-size:15px;min-height:46px;margin-top:8px}
  .family figcaption{padding:6px 5px 7px;font-size:14px}
 }
-@media(max-aspect-ratio:1/1) and (max-height:740px){
- .family{max-width:max(150px,calc((90dvh - 285px)*.961 + 16px))}
+@media(max-aspect-ratio:1/1) and (max-height:800px){
+ .family{max-width:max(150px,calc((90dvh - 296px)*.961 + 16px))}
 }
 /* Beside the words where a wide window has room for both, above them where it has not. */
 @media(min-aspect-ratio:1/1) and (min-width:560px){

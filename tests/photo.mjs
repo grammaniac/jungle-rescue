@@ -1,8 +1,9 @@
-// Look at the friends' photo in a real browser: five saves on ten screens and in ten
-// small windows, the way to the full 3D photo and back, the badge at a first rescue and
-// the instant photo after the first chapter. Build first with python3 scripts/offline.py.
-// About three minutes without a graphics card.
-// Usage: node tests/photo.mjs [folder for pictures] [one screen: pc, phone, small … or one small window: half, low …]
+// Look at the friends' photo in a real browser: six saves on ten screens, in ten small
+// windows and on every upright screen from a small phone to a tablet, the way to the full
+// 3D photo and back, the badge at a first rescue and the instant photo after the first
+// chapter. Build first with python3 scripts/offline.py. About four minutes without a
+// graphics card.
+// Usage: node tests/photo.mjs [folder for pictures] [one screen: pc, phone, small … one small window: half, low … or upright]
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -20,7 +21,14 @@ const everyone=[...Array(29).keys()],mixed=[0,3,4,9,14,19,26]
 const save=(found,complete=false)=>({format:'jungle-7',current:Math.max(-1,...found)<28?Math.max(-1,...found)+1:29,
   unlocked:5,complete,s:Array.from({length:30},(_,n)=>found.includes(n)||n===29&&complete?1+n%3:0),
   f:Array(30).fill(0),t:Array.from({length:30},(_,n)=>found.includes(n)?20:0),opts:{cinema:false,quality:'low'}})
-const saves={nobody:null,duri:{...save([0]),unlocked:0},seven:save(mixed),everyone:save(everyone),ending:save(everyone,true)}
+// The last is an ending that some friends missed: the longest count beside longer words.
+const saves={nobody:null,duri:{...save([0]),unlocked:0},seven:save(mixed),everyone:save(everyone),ending:save(everyone,true),
+  julia:save(everyone.slice(0,25),true)}
+// Upright screens from what a browser leaves of a small phone up to a tablet. On each of
+// them the dialog fits without scrolling, with room to spare: a font with taller lines or
+// wider letters on another machine must not be what makes it scroll.
+const upright={widths:[320,344,360,375,390,412,428,480,540,600,680,768,820],
+  heights:[553,560,568,600,640,667,700,740,741,760,780,800,801,820,844,900,960,1024,1180],spare:4,photo:200}
 
 const web=await serve()
 async function visit(browser,name,data,code){
@@ -129,6 +137,41 @@ async function small(browser,name,state){
   await picture('photo-'+state)
   await page.click('#panel button:has-text("돌아가기")')
   await page.waitForSelector('#ourPhoto')
+  await done()
+}
+// The dialog is opened once for a save, and the window takes every size in turn.
+let tightest=Infinity,sizes=0
+async function fits(browser,state){
+  const {page,done}=await visit(browser,'phone',saves[state])
+  await page.click('#album');await page.click('#ourPhoto');await page.waitForSelector('.family figcaption b')
+  await page.waitForFunction(()=>document.fonts.status==='loaded')
+  let count=0
+  for(const width of upright.widths)for(const height of upright.heights){
+    if(width>height)continue
+    await page.setViewportSize({width,height})
+    const seen=await page.evaluate(async()=>{
+      // A button takes a moment to reach its new size. The dialog is measured when it stands still.
+      const frame=()=>new Promise(done=>requestAnimationFrame(done))
+      await frame()
+      await Promise.all(document.getAnimations().filter(a=>a instanceof CSSTransition).map(a=>a.finished.catch(()=>{})))
+      await frame();await frame()
+      const panel=document.querySelector('#panel'),family=panel.querySelector('.family')
+      // The dialog may be nine tenths of the window high. What it leaves of that is its room.
+      // The room is kept for lines of a known height. Left to the font, a line is taller on another machine.
+      const loose=['.rule','h2','.family figcaption span','.family figcaption b','p'].filter(part=>{
+        const line=panel.querySelector(part);return line.getClientRects().length&&getComputedStyle(line).lineHeight==='normal'})
+      return family&&{room:Math.round((innerHeight*.9-panel.getBoundingClientRect().height)*10)/10,scroll:panel.scrollHeight-panel.clientHeight,
+        photo:Math.round(family.getBoundingClientRect().width),loose}
+    })
+    const where=width+'×'+height+' '+state
+    assert(seen,where+': the photo closed when the window changed')
+    assert(seen.scroll<=1,where+': the photo needs scrolling, by '+seen.scroll+' px')
+    assert(seen.room>=upright.spare,where+': the photo only just fits, '+seen.room+' px are left')
+    assert(seen.photo>=upright.photo,where+': the photo is too small to see the friends, '+seen.photo)
+    assert.deepEqual(seen.loose,[],where+': the font decides how tall these lines are')
+    tightest=Math.min(tightest,seen.room);count++
+  }
+  sizes=count
   await done()
 }
 let size
@@ -267,13 +310,15 @@ async function chapter(browser,name){
 
 // One browser draws with one processor, so three of them share the visits.
 const names=Object.keys(screens).filter(name=>!only||name===only),smalls=Object.keys(windows).filter(name=>!only||name===only)
-assert(names.length+smalls.length,'Unknown screen '+only)
+const grid=!only||only==='upright'
+assert(names.length+smalls.length+grid,'Unknown screen '+only)
 // The way through a rescue is the same on a tablet as on a computer.
 const phones=names.filter(name=>name!=='tablet')
-// The longest count, the longest words and the two together.
+// In a small window: the longest count, the longest words, and the two together in two ways.
 const jobs=[...only?[]:[fullPhoto],...phones.flatMap(name=>[badge,chapter].map(f=>browser=>f(browser,name))),
   ...names.flatMap(name=>Object.keys(saves).map(state=>browser=>photo(browser,name,state))),
-  ...smalls.flatMap(name=>['ending','nobody','everyone'].map(state=>browser=>small(browser,name,state)))]
+  ...smalls.flatMap(name=>['ending','nobody','everyone','julia'].map(state=>browser=>small(browser,name,state))),
+  ...grid?Object.keys(saves).map(state=>browser=>fits(browser,state)):[]]
 let about
 try{
   await Promise.all([0,1,2].map(async()=>{
@@ -283,7 +328,9 @@ try{
   }))
 }finally{web.close()}
 console.log(about)
-if(names.length)console.log('PASS: five saves show exactly the friends in the save, and looking writes nothing · '+names.join(', '))
+if(names.length)console.log('PASS: six saves show exactly the friends in the save, and looking writes nothing · '+names.join(', '))
+if(grid)console.log('PASS: on '+sizes+' upright screens from '+upright.widths[0]+'×'+upright.heights[0]+' to '+upright.widths.at(-1)+'×'+upright.heights.at(-1)+
+  ' the photo never scrolls with any of the six saves, and at least '+tightest+' px are left')
 if(smalls.length)console.log('PASS: in a small window the count stays whole in the photo and every button is within reach · '+smalls.map(name=>windows[name].join('×')).join(', '))
 if(size)console.log('PASS: the full photo opens after the ending, saves a PNG ('+size+') and leads back to the same photo')
 if(phones.length)console.log('PASS: the badge appears once at a first rescue, clear of faces, hands and controls. The instant photo appears once after the first chapter and moves no button · '+phones.join(', '))
