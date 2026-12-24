@@ -72,8 +72,16 @@ for(const festival of [0,5,10,15,20,25,30]){
    listeners.blur()
    assert.equal(dom.overlay.hidden,false)
    now+=5000;raf(now)
+   // A key held down sends repeats, and a repeat is no press. Space and Enter are stopped
+   // before they press the button that has come under them, here 계속하기. Tab goes on
+   // walking, a browser shortcut is left alone, and none of them ends the pause.
+   const repeat=(code,more)=>{let stopped=0;listeners.keydown({code,key:code==='Space'?' ':code,repeat:true,preventDefault(){stopped++},...more});return stopped}
+   assert.deepEqual([repeat('Space'),repeat('Enter'),repeat('Tab'),repeat('Space',{ctrlKey:true})],[1,1,0,0],'What a held key does to the pause panel')
+   assert.equal(dom.overlay.hidden,false)
    button('continue')
    assert.equal(dom.overlay.hidden,true)
+   // Nor do they stop a round that is on its way, or strike a step in it.
+   repeat('Space');repeat('Escape');repeat('KeyA');assert.equal(dom.overlay.hidden,true)
  }
  const zero=now
  const notes=[0,2,4,6,8,10,12,14,16,17,20,21,24,25,28,29,32,33,34,35,36,37,38,39]
