@@ -2527,6 +2527,10 @@ function jumpStatus(flying){
 let jumpBuffer=0
 function takeOff(){
  if(magic||mode!=='play'||state!=='walk'||type!=='log')return
+ // A jump begins on the input itself, so it is a sign of being ready like any other and ends
+ // the wait after a new try. A click of the button, or a key or a finger that is up again
+ // before the next frame, leaves nothing behind that the frame could take for that sign.
+ if(field?.waitingForInput){field.waitingForInput=false;flash=0}
  if(travel>0){
  if(travel<.16)jumpBuffer=.16
  return

@@ -29,6 +29,7 @@ jobs:
       - run: node tests/ascent.mjs
       - run: node tests/pursuit.mjs
       - run: node tests/section-retry.mjs
+      - run: node tests/retry-jump.mjs
       - run: node tests/epilogue.mjs
       - run: node tests/route-map.mjs
       - run: node tests/systems.mjs
