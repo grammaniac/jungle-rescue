@@ -7,7 +7,7 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
-import {allow,launch,probe,serve,tools,watch} from './support/browser.mjs'
+import {launch,probe,serve,settle,tools,watch} from './support/browser.mjs'
 
 const [pictures,only='']=process.argv.slice(2)
 if(pictures)fs.mkdirSync(pictures,{recursive:true})
@@ -247,7 +247,7 @@ async function badge(browser,name){
   await page.waitForSelector('#joined.on')
   assert.equal((await page.textContent('#joined')).replace(/\s+/g,' '),'두리 합류 · 1/29')
   for(const seconds of [.9,1]){
-    await page.evaluate(seconds=>watchRescue(seconds),seconds);await page.waitForTimeout(allow(500))
+    await page.evaluate(seconds=>watchRescue(seconds),seconds);await page.waitForTimeout(settle(500))
     const seen=await page.evaluate(()=>({mode:at().mode,stage:at().L,shown:document.querySelector('#joined').matches('.on'),...under(),
       pointer:getComputedStyle(document.querySelector('#joined')).pointerEvents}))
     await picture(seconds===1?'joined-later':'joined')
@@ -264,7 +264,7 @@ async function badge(browser,name){
   await page.waitForFunction(()=>at().L===1&&at().mode!=='rescue')
   assert(!await page.isVisible('#joined.on'))
   // Rescuing the same friend again adds nobody.
-  await page.evaluate(()=>finishAt(0));await page.waitForTimeout(allow(150))
+  await page.evaluate(()=>finishAt(0));await page.waitForTimeout(settle(150))
   assert.equal(await page.locator('#joined.on').count(),0);assert.equal((await page.evaluate(()=>at())).rescued,1)
   await done()
 }
@@ -276,7 +276,7 @@ async function chapter(browser,name){
   const open=async()=>{
     await page.evaluate(()=>{finishAt(4);watchRescue(9)})
     await page.waitForSelector('#panel:has-text("챕터 01 완료")')
-    await page.waitForTimeout(allow(100))
+    await page.waitForTimeout(settle(100))
   }
   await open()
   const first=await place(),[shot]=await inside(page,'#snapshot')

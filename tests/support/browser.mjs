@@ -6,6 +6,7 @@ import path from 'node:path'
 import {execFileSync} from 'node:child_process'
 import {createRequire} from 'node:module'
 import {fileURLToPath} from 'node:url'
+import {limits} from './patience.mjs'
 
 export const root=fileURLToPath(new URL('../../',import.meta.url))
 // Accept a local install or one on NODE_PATH. The game itself needs no packages.
@@ -31,15 +32,7 @@ export async function serve(folder=root,keep=()=>'no-store'){
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
   return Object.assign(site,{url:'http://127.0.0.1:'+server.address().port+'/',close:()=>server.close()})
 }
-// How long a check waits for the page before it gives up. The limits fit a machine that
-// draws every frame in software. On a slower one, or with other work running beside the
-// checks, JUNGLE_PATIENCE=3 makes every limit three times as long. A wait ends as soon as
-// what it waits for is there, so this skips nothing and changes no judgment. A number
-// below one gives up sooner, which shows a failure faster while a check is being written.
-const asked=process.env.JUNGLE_PATIENCE
-export const patience=asked?Number(asked):1
-if(!(patience>0&&patience<=60))throw Error('JUNGLE_PATIENCE is a number above 0 and up to 60, not '+JSON.stringify(asked))
-export const allow=(ms=90000)=>Math.round(ms*patience)
+export const {patience,allow,settle}=limits(process.env.JUNGLE_PATIENCE)
 // Every page of a browser from here waits allow() where a check names no limit of its own.
 // A check names one only for what must not happen, and writes it as allow(ms).
 export async function launch(options){

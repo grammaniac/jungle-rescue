@@ -38,6 +38,7 @@ jobs:
       - run: node tests/survey.mjs
       - run: node tests/duri.mjs
       - run: node tests/held-keys.mjs
+      - run: node tests/patience.mjs
       - run: node tests/family.mjs
       - run: node tests/expedition.mjs
       - run: node tests/drums.mjs
