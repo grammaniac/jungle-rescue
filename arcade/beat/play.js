@@ -318,7 +318,10 @@ function game(stage){
  addEventListener('pointerdown',jam.unlock)
  addEventListener('keydown',e=>{
    jam.unlock()
-   if(e.repeat||e.altKey||e.ctrlKey||e.metaKey)return
+   if(e.altKey||e.ctrlKey||e.metaKey)return
+   // A key held down sends repeats, and a repeat is no press: it starts nothing here,
+   // and it presses no button that has come under it either.
+   if(e.repeat){if(e.code==='Space'||e.key==='Enter')e.preventDefault();return}
    const k=e.code
    if(!$('photoBox').hidden){if(k==='Escape')closePicture();return}
    if(!$('studio').hidden){if(k==='Escape')leaveStudio();return}

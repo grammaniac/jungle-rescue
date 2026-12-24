@@ -221,6 +221,13 @@ runGame({surveyInput,assert,document,console,window:{},localStorage:{},matchMedi
  assert.equal(starts,0,'A long Enter starts the game from the main screen')
  press('Enter');lift('Enter');assert.equal(starts,1)
  delete document.body
+ // The dialog that waits for a stage of the playground has one button, the way back.
+ // The game hears no key there, and still a repeat must not press that button.
+ mode='arcade'
+ for(const code of ['Space','Enter'])assert(kept(code,{repeat:true}),'A repeat of '+code+' reaches the way back while a stage is on its way')
+ assert(!kept('Enter'),'The first press must reach the way back')
+ assert(!kept('Space',{repeat:true,ctrlKey:true}),'A shortcut is not the business of the game')
+ menu()
  // A key that is down while a new key is asked for is not taken by its repeat.
  const slot=actions.indexOf('KeyJ')
  pending=slot;listeners.keydown(event('KeyK',{repeat:true}))

@@ -2570,12 +2570,13 @@ function press(k){
  return trans[k]||k
 }
 addEventListener('keydown',e=>{
- if(mode==='arcade')return
  // Leave browser shortcuts (reload, dev tools, tab switching) alone.
  if(document.hidden||e.ctrlKey||e.metaKey||e.altKey)return
  // A repeat presses no button. A key held from before must not answer the dialog that
- // opens under it, and a long Enter must not go on to the next one.
+ // opens under it, and a long Enter must not go on to the next one. While a stage of
+ // the playground is on its way that dialog is the one with the way back.
  if(e.repeat&&(e.key==='Enter'||inputCode(e)==='Space'))e.preventDefault()
+ if(mode==='arcade')return
  if(pending>=0){if(!e.repeat)bindKey(e);return}
  padActive=false
  let k=mappedKey(e),playKey=gameKeys.has(k)
