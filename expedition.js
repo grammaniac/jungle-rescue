@@ -647,6 +647,8 @@ export function expedition(K){
      far=min(.8,far+short/(10*wide))
    }
    const x=p.x+(aim-p.x)*pair
+   // The step back ends with the picture of the two, as gently as the view returns to Tom.
+   far*=pair;back=6.85+(widen+far)*4.4;high=5.24+(widen+far)*1.8
    cam.position.set(x*.84,high,-p.s+back)
    cam.lookAt(x*.94,.75,-p.s-2.43)
  }

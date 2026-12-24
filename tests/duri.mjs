@@ -309,8 +309,22 @@ runGame({partnerInput,surveyInput,assert,document,console,window:{},localStorage
  // Once Tom is on the bridge the view is his alone again.
  trek.p.x=1;trek.p.s=knot.s+3.5
  for(const [name,camera] of cameras){trek.action.view(camera);near(camera.position.x,.84,1e-9,'View on the bridge, '+name)}
+ // From the picture of the two to Tom's own the view glides. No step of the way is a jump:
+ // on the bridge, along its edges, and beside it, where only a leap takes Tom.
+ let glide=0
+ for(const x of [-3.88,-1.62,0,1.62,3.88])for(const [name,camera] of cameras){
+   let before
+   for(let i=0;i<=400;i++){
+     trek.p.x=x;trek.p.s=knot.s+i/100;trek.action.view(camera)
+     // Without Tom's own step forward.
+     const at=camera.position.clone();at.z+=trek.p.s
+     const move=before?at.distanceTo(before):0
+     assert(move<.1,'The view jumps by '+move.toFixed(2)+' on a '+name+' screen at '+[x,(i/100).toFixed(2)])
+     glide=Math.max(glide,move);before=at
+   }
+ }
  console.log('PASS: 2-1 Tom and Duri both in the picture on '+cameras.length+' shapes of screen, least room '+
-   (least.tom*100).toFixed(1)+'% and '+(least.duri*100).toFixed(1)+'% of the width')
+   (least.tom*100).toFixed(1)+'% and '+(least.duri*100).toFixed(1)+'% of the width, no jump on the way to the bridge (at most '+glide.toFixed(3)+' in a hundredth of a step)')
 
  // A fall after the bridge is down brings Tom back, not the bridge up.
  difficulty='adventure';stars.fill(0);launch(1,0)
