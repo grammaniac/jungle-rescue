@@ -102,10 +102,15 @@ async function tiles(browser,place,how){
 async function end(browser,place){
   const v=await visit(browser,place),{page}=v
   await v.enter('타일 러시')
-  await v.stage().click('#start');await v.stage().waitForFunction(()=>!document.getElementById('pause').hidden)
-  // Straight ahead into the red tiles until the hearts are gone, with the jump key down.
-  await page.keyboard.down('KeyW');await v.frames(60);await page.keyboard.down('Space')
+  // The jump key goes down on the first screen. There it starts the run, and from then on
+  // it sends repeats only, so Tom never jumps: one jump at the right moment carries him
+  // over the red tiles to safe ground, and there the run does not end.
+  await page.keyboard.down('Space')
+  await v.stage().waitForFunction(()=>!document.getElementById('pause').hidden).catch(()=>assert.fail(place+': Space did not start a run from the first screen'))
+  // Straight ahead into the red tiles until the hearts are gone.
+  await page.keyboard.down('KeyW')
   await v.stage().waitForFunction(()=>!document.getElementById('modal').hidden&&!document.getElementById('summary').hidden)
+    .catch(async()=>assert.fail(place+': the run did not end by itself · the stage is at '+await v.stage().evaluate(()=>document.getElementById('round').textContent)))
   await v.frames(6)
   const over=await v.inner()
   assert.equal(over.choice,'continue')
