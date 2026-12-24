@@ -1,0 +1,31 @@
+-- round 1, 0 other programs busy
+ROUND | hits 24 of 24 | the pad was read 578 times in 24.7 s | pause between two readings: middle 42 ms, 95 in 100 below 47 ms, longest 68 ms | a direction is held for 70 ms
+exit 0
+-- round 2, 0 other programs busy
+ROUND | hits 24 of 24 | the pad was read 572 times in 24.6 s | pause between two readings: middle 42 ms, 95 in 100 below 48 ms, longest 64 ms | a direction is held for 70 ms
+exit 0
+-- round 3, 0 other programs busy
+ROUND | hits 24 of 24 | the pad was read 573 times in 24.7 s | pause between two readings: middle 43 ms, 95 in 100 below 47 ms, longest 69 ms | a direction is held for 70 ms
+exit 0
+done
+-- round 1, 4 other programs busy
+ROUND | hits 24 of 24 | the pad was read 362 times in 24.8 s | pause between two readings: middle 69 ms, 95 in 100 below 85 ms, longest 114 ms | a direction is held for 70 ms
+exit 0
+-- round 2, 4 other programs busy
+ROUND | hits 24 of 24 | the pad was read 383 times in 24.8 s | pause between two readings: middle 65 ms, 95 in 100 below 81 ms, longest 117 ms | a direction is held for 70 ms
+exit 0
+-- round 3, 4 other programs busy
+ROUND | hits 24 of 24 | the pad was read 387 times in 24.7 s | pause between two readings: middle 65 ms, 95 in 100 below 77 ms, longest 135 ms | a direction is held for 70 ms
+exit 0
+done
+-- round 1, 8 other programs busy
+ROUND | hits 24 of 24 | the pad was read 415 times in 24.7 s | pause between two readings: middle 59 ms, 95 in 100 below 72 ms, longest 109 ms | a direction is held for 70 ms
+exit 0
+-- round 2, 8 other programs busy
+ROUND | hits 24 of 24 | the pad was read 384 times in 24.7 s | pause between two readings: middle 63 ms, 95 in 100 below 80 ms, longest 104 ms | a direction is held for 70 ms
+exit 0
+-- round 3, 8 other programs busy
+ROUND | hits 24 of 24 | the pad was read 391 times in 24.8 s | pause between two readings: middle 63 ms, 95 in 100 below 81 ms, longest 115 ms | a direction is held for 70 ms
+exit 0
+done
+ALL-DONE

@@ -1,0 +1,113 @@
+opened 1-1   01 · area 1 · trek · 누가 길을 표시했을까  5.3s
+opened 2-1   02 · area 1 · trek · 두리의 매듭  5.4s
+opened 1-2   01 · gate 0 · log · 나무 위의 우리  5.5s
+opened 2-2   02 · gate 0 · rope · 검은 물 위의 한 줄  6.4s
+opened 3-1   03 · area 1 · trek · 사라진 저울추  3.7s
+opened 3-3   03 · gate 0 · weight · 두 개의 저울  3.7s
+opened 3-2   03 · area 2 · trek · 돌계단의 이끼  3.6s
+opened 4-1   04 · area 1 · trek · 흰 절벽의 뿌리  3.9s
+opened 4-2   04 · gate 0 · cliff · 흰 바위의 끝  3.5s
+opened 5-2   05 · gate 0 · run · 무너지는 잔교  3.7s
+opened 5-1   05 · area 1 · trek · 코끼리 수송차  3.8s
+opened 5-3   05 · area 3 · trek · 강변까지 함께  4.1s
+opened 6-1   06 · area 1 · trek · 목재 댐  4.8s
+opened 7-1   07 · area 1 · trek · 갈대 사이 공기풀  4.8s
+opened 6-2   06 · gate 0 · rope · 엇갈린 두 줄  5.1s
+opened 7-2   07 · gate 0 · swim · 물속의 숨구멍  4.8s
+opened 8-2   08 · gate 0 · croc · 이빨 사이로  4.1s
+opened 7-3   07 · area 3 · trek · 물가의 발자국  5.2s
+opened 8-1   08 · area 1 · trek · 물밑의 표식  5.1s
+opened 9-1   09 · area 1 · trek · 보초의 장부  4.8s
+opened 10-1  10 · area 1 · trek · 덫을 실은 수레  5.0s
+opened 9-2   09 · area 2 · trek · 침수된 야영지  4.9s
+opened 9-3   09 · gate 0 · stealth · 갈대밭의 숨바꼭질  5.0s
+opened 10-2  10 · area 2 · trek · 철책을 넘어서  4.8s
+opened 11-1  11 · area 1 · trek · 서리의 발자국  3.6s
+opened 10-3  10 · gate 0 · croc · 마지막 울음  4.7s
+opened 11-2  11 · area 2 · trek · 돌종의 화음  3.3s
+opened 10-4  10 · area 4 · trek · 무너지는 수문  5.1s
+opened 12-2  12 · area 2 · trek · 독수리 둥지  3.6s
+opened 11-3  11 · gate 0 · echo · 메아리의 방  3.2s
+opened 12-3  12 · gate 0 · cliff · 바람이 쉬는 틈  3.4s
+opened 12-1  12 · area 1 · trek · 물보라 벼랑  3.4s
+opened 13-3  13 · gate 0 · weight · 빈 광차의 무게  3.0s
+opened 13-1  13 · area 1 · trek · 광차 부품  3.2s
+opened 14-1  14 · area 1 · trek · 광산의 경보기  3.7s
+opened 13-2  13 · area 2 · trek · 탈선한 광차  3.5s
+opened 14-4  14 · area 4 · trek · 낙석 지대  3.9s
+opened 14-2  14 · area 2 · trek · 무너진 채석장  3.5s
+opened 15-1  15 · area 1 · trek · 거꾸로 흐르는 노래  3.4s
+opened 14-3  14 · gate 0 · cliff · 부서지는 손잡이  3.1s
+opened 15-2  15 · area 2 · trek · 안개 속 손잡이  3.8s
+opened 15-4  15 · gate 0 · rope · 폭포 뒤의 승강기  5.1s
+opened 16-1  16 · area 1 · trek · 진정초 바구니  3.4s
+opened 15-3  15 · area 3 · trek · 오래된 수로  3.9s
+opened 17-2  17 · area 2 · trek · 숲의 북  3.3s
+opened 16-2  16 · area 2 · trek · 올가미의 흔적  3.8s
+opened 17-1  17 · area 1 · trek · 벌목장의 비계  3.7s
+opened 16-3  16 · gate 0 · fight · 어미의 올가미  3.9s
+opened 17-3  17 · gate 0 · echo · 잠든 숲의 북  3.5s
+opened 18-2  18 · area 2 · trek · 마취총을 실은 수레  3.8s
+opened 18-1  18 · area 1 · trek · 붉은 깃을 따라  3.8s
+opened 17-4  17 · area 4 · trek · 숲 그늘까지 호위  3.7s
+opened 19-3  19 · gate 0 · bounce · 꿀빛 나무 꼭대기  3.4s
+opened 18-3  18 · gate 0 · fight · 붉은 깃의 마취침  3.8s
+opened 19-2  19 · area 2 · trek · 달콤한 향기  4.0s
+opened 19-1  19 · area 1 · trek · 벌집 곁의 가지  3.8s
+opened 20-3  20 · area 3 · trek · 마지막 목책  3.7s
+opened 19-4  19 · area 4 · trek · 쓰러지는 나무  4.0s
+opened 20-2  20 · area 2 · trek · 우두머리의 뒷길  3.6s
+opened 20-1  20 · area 1 · trek · 밀렵단의 열쇠  3.6s
+opened 21-3  21 · gate 0 · stealth · 수면에 비친 달  3.6s
+opened 20-4  20 · gate 0 · fight · 다래가 기다린다  3.8s
+opened 21-2  21 · area 2 · trek · 어둠 속의 부표  3.4s
+opened 21-1  21 · area 1 · trek · 작은 문 너머  3.8s
+opened 22-4  22 · area 4 · trek · 가족이 있는 곳  3.8s
+opened 22-1  22 · area 1 · trek · 떠내려간 밧줄  3.8s
+opened 22-3  22 · gate 0 · raft · 떠내려가는 집  4.4s
+opened 22-2  22 · area 2 · trek · 달빛 나룻배  3.9s
+opened 23-1  23 · area 1 · trek · 빗속의 등대  3.7s
+opened 23-3  23 · area 3 · trek · 번개가 멎는 틈  3.4s
+opened 23-4  23 · gate 0 · rope · 번개가 비춘 세 줄  5.1s
+opened 23-2  23 · area 2 · trek · 송신탑의 신호  3.4s
+opened 24-1  24 · area 1 · trek · 두 번째 암호표  3.6s
+opened 24-3  24 · area 3 · trek · 옛 관제탑  3.4s
+opened 24-4  24 · gate 0 · weight · 두 번 잠기는 방  3.8s
+opened 24-2  24 · area 2 · trek · 수문의 톱니  4.0s
+opened 25-3  25 · area 3 · trek · 터진 둑  3.7s
+opened 25-1  25 · area 1 · trek · 흐름을 읽는 눈  3.9s
+opened 25-4  25 · area 4 · trek · 마른 언덕을 향해  3.9s
+opened 25-2  25 · gate 0 · croc · 역류하는 이빨  5.0s
+opened 26-1  26 · area 1 · trek · 어미의 기억  3.5s
+opened 26-3  26 · area 3 · trek · 짓밟힌 길  3.8s
+opened 26-4  26 · gate 0 · echo · 땅이 울리는 길  4.0s
+opened 26-2  26 · area 2 · trek · 거목의 심장  3.8s
+opened 27-1  27 · area 1 · trek · 화약을 실은 수레  3.9s
+opened 27-3  27 · gate 0 · run · 불길보다 먼저  3.7s
+opened 27-4  27 · area 4 · trek · 산불의 경계  4.1s
+opened 27-2  27 · area 2 · trek · 불씨를 끌 푸른 잎  3.5s
+opened 28-3  28 · gate 0 · cliff · 시계추 아래의 절벽  3.4s
+opened 28-1  28 · area 1 · trek · 모루의 꼬리 신호  3.8s
+opened 28-4  28 · area 4 · trek · 부서지는 회랑  3.9s
+opened 28-2  28 · area 2 · trek · 시계탑 외벽  3.4s
+opened 29-1  29 · area 1 · trek · 출항 명부  3.4s
+opened 29-3  29 · area 3 · trek · 조용한 침입  3.8s
+opened 29-4  29 · area 4 · trek · 선착장의 마지막 차  3.9s
+opened 29-2  29 · area 2 · trek · 감시탑의 사각  3.6s
+opened 29-5  29 · gate 0 · rope · 스물아홉 번째 우리  4.8s
+opened 30-2  30 · gate 0 · rope · 세 번째 노크  4.7s
+opened 30-3  30 · area 3 · trek · 물의 약속  3.7s
+opened 30-1  30 · area 1 · trek · 두리와 콩이의 길  3.8s
+opened 30-6  30 · gate 2 · cliff · 세 번째 노크  3.2s
+opened 30-4  30 · gate 1 · croc · 세 번째 노크  4.7s
+opened 30-7  30 · area 7 · trek · 돌아온 친구들  3.8s
+opened 30-5  30 · area 5 · trek · 탑이 흔들린다  3.8s
+opened 30-8  30 · gate 3 · echo · 세 번째 노크  2.7s
+Node v22.24.0 · Playwright 1.63.0 · Chromium 159.0.8154.112 · linux · commit b8e0a70ed0
+PASS: 105 different sections open from practice and match the route list, 72 special and 33 obstacles or gates, high quality, save unchanged, 108s
+This covers opening and drawing only, not finishing a section.
+
+real	1m47.681s
+user	0m4.434s
+sys	0m1.231s
+exit 0

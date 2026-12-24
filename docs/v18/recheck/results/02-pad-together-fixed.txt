@@ -1,0 +1,10 @@
+타일 러시, in a run | B alone | +Escape -Escape | paused | — | 0
+타일 러시, in a run | Start alone | +Escape -Escape | paused | — | 0
+타일 러시, in a run | B and Start in the same frame | +Escape +Escape -Escape -Escape | run (running) | NOT PAUSED | 0
+정글 비트, in a round | Start alone | +Escape -Escape | paused | — | 0
+정글 비트, in a round | B and Start in the same frame | +Escape +Escape -Escape -Escape | live (running) | NOT PAUSED | 0
+타일 러시, in a run | Right held, then the pad is unplugged | -KeyD | goes on · keys held in the stage: "" | NOT PAUSED | 0
+정글 비트, in a run | Right held, then the pad is unplugged | -KeyD | goes on | NOT PAUSED | 0
+4 of 7 cases are not paused
+Node v22.24.0 · Playwright 1.63.0 · Chromium 159.0.8154.112 · linux · commit b8e0a70ed0
+exit 0

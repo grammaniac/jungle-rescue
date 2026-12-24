@@ -1,0 +1,3 @@
+Node v22.24.0 · Playwright 1.63.0 · Chromium 159.0.8154.112 · linux · commit b8e0a70ed0
+CLOCKS | the sound of the stage is running | its clock went on by 24.45 s while the clock of the page went on by 24.46 s | the stage was told 0.98 of that
+ROUND | hits 11 of 24 | the pad was read 566 times in 25.2 s | pause between two readings: middle 44 ms, 95 in 100 below 54 ms, longest 83 ms | a direction is held for 70 ms

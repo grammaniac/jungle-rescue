@@ -1,0 +1,6 @@
+== node tests/photo.mjs '' short · Noto Sans KR installed · commit d21d5bab6f
+AssertionError [ERR_ASSERTION]: short ending: the photo needs scrolling
+exit 1
+== node tests/photo.mjs '' old · Noto Sans KR installed · commit d21d5bab6f
+AssertionError [ERR_ASSERTION]: old everyone: the photo needs scrolling
+exit 1

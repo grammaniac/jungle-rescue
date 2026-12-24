@@ -1,0 +1,3 @@
+plain | the check gave up with: page.goto: Timeout 900ms exceeded.
+plain | beside it the process heard: nothing
+exit 0

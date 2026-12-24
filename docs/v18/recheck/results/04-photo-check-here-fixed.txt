@@ -1,0 +1,8 @@
+== node tests/photo.mjs '' short · the fonts of this machine · commit b8e0a70ed0
+Node v22.24.0 · Playwright 1.63.0 · Chromium 159.0.8154.112 · linux · commit b8e0a70ed0
+PASS: five saves show exactly the friends in the save, and looking writes nothing · short
+PASS: the badge appears once at a first rescue, clear of faces, hands and controls. The instant photo appears once after the first chapter and moves no button · short
+== node tests/photo.mjs '' old · the fonts of this machine · commit b8e0a70ed0
+Node v22.24.0 · Playwright 1.63.0 · Chromium 159.0.8154.112 · linux · commit b8e0a70ed0
+PASS: five saves show exactly the friends in the save, and looking writes nothing · old
+PASS: the badge appears once at a first rescue, clear of faces, hands and controls. The instant photo appears once after the first chapter and moves no button · old
