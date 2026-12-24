@@ -1,0 +1,15 @@
+The eight defects of the pad on the commit 46e983609cf56f220bac40d984701db242af0a8b, against the part of
+tests/pad.mjs that plays 정글 비트, by itself (13-round-alone.sh). One after the other, nothing beside it,
+from 08:02:51Z to 08:07:21Z UTC.
+DEFECT | passes, fails in the round, or FAILS ON THE WAY TO THE ROUND (exit code) | what the check said first · where
+The lines are those of tests/pad-stress.mjs, the copy that 13-stress.py makes: each is 21 more than in tests/pad.mjs.
+
+no defect | passes | PASS: 정글 비트 by pad alone: in, pause and back, a round on the direction pad (3,325점　성공 24/24　최대 콤보 24), and out
+13-every-second-strike-lost | fails in the round (exit 1) | The game read 12 directions in time for their beats and the stage did not take them
+13-strike-a-third-of-a-second-late | fails in the round (exit 1) | The direction pad hit 1 of 24 steps
+13-only-real-keys-strike | fails in the round (exit 1) | The direction pad hit 0 of 24 steps
+13-left-and-right-swapped | fails in the round (exit 1) | The game read 12 directions in time for their beats and the stage did not take them
+13-up-and-down-swapped | FAILS ON THE WAY TO THE ROUND (exit 1) | 정글 비트: the pad can choose "badge show best go sound help", not "badge help sound go best show" · chosen badge · loading gone · badge, help, sound, go, best, sh · tests/pad-stress.mjs:122
+13-every-second-press-lost | FAILS ON THE WAY TO THE ROUND (exit 1) | 정글 비트: the pad can choose "badge", not "badge help sound go best show" · chosen badge · loading gone · badge, help, sound, go, best, show · focus true · 1280 · tests/pad-stress.mjs:122
+13-press-a-third-of-a-second-late | FAILS ON THE WAY TO THE ROUND (exit 1) | Expected values to be strictly equal: · tests/pad-stress.mjs:208
+13-directions-not-handed-on | FAILS ON THE WAY TO THE ROUND (exit 1) | 정글 비트: the pad can choose "", not "badge help sound go best show" · chosen BODY · loading gone · badge, help, sound, go, best, show · focus true · 1280×720  · tests/pad-stress.mjs:122

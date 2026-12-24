@@ -1,0 +1,14 @@
+Node v22.24.0 · Playwright 1.63.0 · Chromium 159.0.8154.112 · linux · commit 46e983609c
+run  1: NO SUMMARY after 40.1 s · the jump key 4.10 s after W · the stage is at 02 / 16, not paused · it heard: 4463 ms blur, 4875 ms keydown KeyW, 8904 ms keydown Space
+run  2: NO SUMMARY after 40.0 s · the jump key 5.69 s after W · the stage is at 02 / 16, not paused · it heard: 6846 ms blur, 7522 ms keydown KeyW, 13068 ms keydown Space
+run  3: NO SUMMARY after 40.0 s · the jump key 4.14 s after W · the stage is at 02 / 16, not paused · it heard: 4033 ms blur, 4430 ms keydown KeyW, 8457 ms keydown Space
+run  4: NO SUMMARY after 40.0 s · the jump key 4.36 s after W · the stage is at 02 / 16, not paused · it heard: 4007 ms blur, 4363 ms keydown KeyW, 8617 ms keydown Space
+run  5: the summary shows after 2.4 s · the jump key 7.89 s after W
+run  6: the summary shows after 4.1 s · the jump key 6.14 s after W
+run  7: the summary shows after 0.0 s · the jump key 10.06 s after W
+run  8: the summary shows after 3.6 s · the jump key 6.47 s after W
+run  9: the summary shows after 3.6 s · the jump key 6.55 s after W
+run 10: NO SUMMARY after 40.1 s · the jump key 4.16 s after W · the stage is at 02 / 16, not paused · it heard: 5877 ms blur, 6160 ms keydown KeyW, 10254 ms keydown Space
+run 11: NO SUMMARY after 40.0 s · the jump key 4.42 s after W · the stage is at 02 / 16, not paused · it heard: 3933 ms blur, 4237 ms keydown KeyW, 8572 ms keydown Space
+run 12: NO SUMMARY after 40.0 s · the jump key 4.34 s after W · the stage is at 02 / 16, not paused · it heard: 4177 ms blur, 4473 ms keydown KeyW, 8734 ms keydown Space
+7 of 12 runs did not end in 40 s · during · web

@@ -2,6 +2,9 @@
 // Three paths of the re-check and four more of the same kind. A repeat is sent as a
 // browser sends it: keydown again while the key is down, then one keyup.
 // Build first with python3 scripts/offline.py in GAME_FOLDER.
+// Changed after the judgment document was written: the scene of the run that ends now
+// presses the jump key on the first screen (the report of the fixes, section 4, ⑨). The
+// tool as it was then is in the history of this branch, at commit 95af1e7.
 // Usage: node 07-playground-keys.mjs GAME_FOLDER SUPPORT_FOLDER [only: beat zone loading end studio card]
 import path from 'node:path'
 const game=path.resolve(process.argv[2]),support=path.resolve(process.argv[3]||process.argv[2]),only=process.argv.slice(4)
@@ -100,9 +103,14 @@ if(want('loading'))for(const n of [0,1]){
 if(want('end'))for(const n of [0,1,3]){
   const v=await visit()
   await v.page.click('#playground');await v.card('타일 러시').click();await v.ready()
-  await v.stage().click('#start');await v.stage().waitForFunction(()=>!document.getElementById('pause').hidden&&document.getElementById('modal').hidden)
-  // Straight ahead into the red tiles until the hearts are gone, with the jump key down.
-  await v.page.keyboard.down('KeyW');await wait(1500);await v.page.keyboard.down('Space')
+  // The jump key goes down on the first screen: there it starts the run, and after that it
+  // sends repeats only, so Tom never jumps. (One jump at the right moment carries him over
+  // the red tiles to safe ground, and there the run does not end. At first this tool pressed
+  // the key a second and a half after W, which is before Tom sets off: no jump either,
+  // unless the browser answered more than a second late.)
+  await v.page.keyboard.down('Space');await v.stage().waitForFunction(()=>!document.getElementById('pause').hidden&&document.getElementById('modal').hidden)
+  // Straight ahead into the red tiles until the hearts are gone.
+  await v.page.keyboard.down('KeyW')
   await v.stage().waitForFunction(()=>!document.getElementById('modal').hidden&&!document.getElementById('summary').hidden)
   await v.frames(6)
   const ended=await v.inner(),score=()=>v.stage().evaluate(()=>document.getElementById('life').textContent.length+' hearts shown, round '+document.getElementById('round').textContent.trim());await v.seen()

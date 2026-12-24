@@ -1,0 +1,6 @@
+Node v22.24.0 · Playwright 1.63.0 · Chromium 159.0.8154.112 · linux · commit 46e983609c
+PASS: six saves show exactly the friends in the save, and looking writes nothing · pc, phone, phoneWide, small, smallWide, tablet, short, shortWide, old, oldWide
+PASS: on 215 upright screens from 320×553 to 820×1180 the photo never scrolls with any of the six saves, and at least 5.9 px are left
+PASS: in a small window the count stays whole in the photo and every button is within reach · 390×360, 320×500, 360×360, 480×360, 559×400, 560×400, 320×400, 412×380, 300×500, 240×320
+PASS: the full photo opens after the ending, saves a PNG (3368 KB) and leads back to the same photo
+PASS: the badge appears once at a first rescue, clear of faces, hands and controls. The instant photo appears once after the first chapter and moves no button · pc, phone, phoneWide, small, smallWide, short, shortWide, old, oldWide

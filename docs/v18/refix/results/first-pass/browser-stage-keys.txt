@@ -1,0 +1,12 @@
+node:internal/modules/run_main:123
+    triggerUncaughtException(
+    ^
+
+frame.waitForFunction: Timeout 90000ms exceeded.
+    at end (tests/stage-keys.mjs:108:19)
+    at async file://tests/stage-keys.mjs:154:102 {
+  log: [],
+  name: 'TimeoutError'
+}
+
+Node.js v22.24.0

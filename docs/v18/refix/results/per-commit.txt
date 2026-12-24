@@ -1,0 +1,15 @@
+Each commit of the round in a checkout of its own, oldest first: the commands of its own
+.github/workflows/game.yml in their order. Node 22.24.0.
+COMMIT | commands | failed | lines that begin with PASS
+
+3976c7e | 35 commands | 0 failed | 101 PASS lines
+2fa3e90 | 35 commands | 0 failed | 101 PASS lines
+b2a25ff | 35 commands | 0 failed | 102 PASS lines
+28cd847 | 35 commands | 0 failed | 102 PASS lines
+4319069 | 35 commands | 0 failed | 102 PASS lines
+619edbd | 36 commands | 0 failed | 103 PASS lines
+75d73af | 36 commands | 0 failed | 103 PASS lines
+841cc5c | 36 commands | 0 failed | 103 PASS lines
+e3addfd | 36 commands | 0 failed | 103 PASS lines
+17eb115 | 36 commands | 0 failed | 103 PASS lines
+46e9836 | 36 commands | 0 failed | 103 PASS lines

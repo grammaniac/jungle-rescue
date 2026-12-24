@@ -1,0 +1,28 @@
+Node v22.24.0 · Playwright 1.63.0 · Chromium 159.0.8154.112 · linux · commit 46e983609c
+MEASURED, not judged: by the clock of Node and with presses of 70 ms the stage took 24 of 24 steps (3,325점　성공 24/24　최대 콤보 24)
+      the A that starts the round was read 0 ms after it went down, and it used to be held for 80 · 24 of 24 presses were read by the game at all
+      24 directions, the farthest read 54 ms from its beat, 24 taken · the pad was read every 42 ms, at the longest after 65 ms · the stage counted 44.1 beats in 24.51 s of the page, 1.800 a second for its 1.800
+  beat  0 · pressed +50 ms from it · read +50 ms from it, 0 ms after it went down · taken
+  beat  2 · pressed +48 ms from it · read +48 ms from it, 0 ms after it went down · taken
+  beat  4 · pressed +46 ms from it · read +46 ms from it, 0 ms after it went down · taken
+  beat  6 · pressed +46 ms from it · read +46 ms from it, 1 ms after it went down · taken
+  beat  8 · pressed +35 ms from it · read +35 ms from it, 0 ms after it went down · taken
+  beat 10 · pressed +44 ms from it · read +44 ms from it, 0 ms after it went down · taken
+  beat 12 · pressed +54 ms from it · read +54 ms from it, 0 ms after it went down · taken
+  beat 14 · pressed +51 ms from it · read +51 ms from it, 1 ms after it went down · taken
+  beat 16 · pressed +37 ms from it · read +40 ms from it, 1 ms after it went down · taken
+  beat 17 · pressed +36 ms from it · read +36 ms from it, 1 ms after it went down · taken
+  beat 20 · pressed +18 ms from it · read +18 ms from it, 1 ms after it went down · taken
+  beat 21 · pressed +11 ms from it · read +11 ms from it, 2 ms after it went down · taken
+  beat 24 · pressed +16 ms from it · read +16 ms from it, 1 ms after it went down · taken
+  beat 25 · pressed +21 ms from it · read +21 ms from it, 0 ms after it went down · taken
+  beat 28 · pressed +44 ms from it · read +44 ms from it, 0 ms after it went down · taken
+  beat 29 · pressed +39 ms from it · read +39 ms from it, 0 ms after it went down · taken
+  beat 32 · pressed +30 ms from it · read +30 ms from it, 0 ms after it went down · taken
+  beat 33 · pressed +35 ms from it · read +35 ms from it, 1 ms after it went down · taken
+  beat 34 · pressed +31 ms from it · read +31 ms from it, 0 ms after it went down · taken
+  beat 35 · pressed +24 ms from it · read +24 ms from it, 0 ms after it went down · taken
+  beat 36 · pressed +49 ms from it · read +49 ms from it, 1 ms after it went down · taken
+  beat 37 · pressed +33 ms from it · read +33 ms from it, 0 ms after it went down · taken
+  beat 38 · pressed +49 ms from it · read +49 ms from it, 1 ms after it went down · taken
+  beat 39 · pressed +54 ms from it · read +54 ms from it, 1 ms after it went down · taken

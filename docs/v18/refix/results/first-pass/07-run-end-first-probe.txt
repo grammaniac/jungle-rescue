@@ -1,0 +1,26 @@
+The first probe while the cause was looked for, on the commit 17eb115, beside the three lanes of
+planted defects of the first pass: the steps of the check as it was (W, sixty pictures, then the
+jump key), twelve times. A scratch helper wrote it; the tool 07-run-end.mjs took its place.
+The numbers in front of what was heard are milliseconds of the page.
+
+run 1: NO SUMMARY after 44.2 s · the stage: {"modal":false,"title":"","summary":false,"life":"♥♥♥♥♥","round":"02 / 16","msg":"","focus":true,"active":"BODY","now":49230} · the main page: {"focus":true,"active":"IFRAME","now":50621}
+   the stage heard: 1023 stage focus (window) | 4637 stage pointerdown #start | 4638 stage focus #start | 4639 stage click #start | 4639 stage blur #start | 4981 stage keydown KeyW | 9079 stage keydown Space
+   the main page heard: 624 main pointerdown #playground | 696 main focus #playground | 697 main click #playground | 1104 main pointerdown | 1107 main blur #playground | 1108 main focus | 1109 main click | 1167 main blur | 1167 main focus | 1279 main blur | 2304 main blur (window) | 2308 main focus
+run 2: the summary shows after 10.2 s
+run 3: NO SUMMARY after 47.5 s · the stage: {"modal":false,"title":"","summary":false,"life":"♥♥♥♥♥","round":"02 / 16","msg":"","focus":true,"active":"BODY","now":54705} · the main page: {"focus":true,"active":"IFRAME","now":56324}
+   the stage heard: 1854 stage focus (window) | 6767 stage pointerdown #start | 6768 stage focus #start | 6768 stage click #start | 6768 stage blur #start | 7193 stage keydown KeyW | 14572 stage keydown Space
+   the main page heard: 554 main pointerdown #playground | 605 main focus #playground | 607 main click #playground | 1323 main pointerdown | 1324 main blur #playground | 1324 main focus | 1325 main click | 1353 main blur | 1354 main focus | 1469 main blur | 3327 main blur (window) | 3327 main focus
+run 4: the summary shows after 10.4 s
+run 5: the summary shows after 10.4 s
+run 6: the summary shows after 10.0 s
+run 7: NO SUMMARY after 47.6 s · the stage: {"modal":false,"title":"","summary":false,"life":"♥♥♥♥♥","round":"02 / 16","msg":"","focus":true,"active":"BODY","now":54482} · the main page: {"focus":true,"active":"IFRAME","now":56478}
+   the stage heard: 1275 stage focus (window) | 6462 stage pointerdown #start | 6462 stage focus #start | 6463 stage click #start | 6463 stage blur #start | 6936 stage keydown KeyW | 14363 stage keydown Space
+   the main page heard: 989 main pointerdown #playground | 1042 main focus #playground | 1043 main click #playground | 1791 main pointerdown | 1792 main blur #playground | 1796 main focus | 1797 main click | 1822 main blur | 1823 main focus | 1914 main blur | 3190 main blur (window) | 3194 main focus
+run 8: the summary shows after 10.1 s
+run 9: the summary shows after 10.2 s
+run 10: NO SUMMARY after 46.0 s · the stage: {"modal":false,"title":"","summary":false,"life":"♥♥♥♥♥","round":"02 / 16","msg":"","focus":true,"active":"BODY","now":51654} · the main page: {"focus":true,"active":"IFRAME","now":53052}
+   the stage heard: 1177 stage focus (window) | 5223 stage pointerdown #start | 5228 stage focus #start | 5229 stage click #start | 5229 stage blur #start | 5652 stage keydown KeyW | 11517 stage keydown Space
+   the main page heard: 624 main pointerdown #playground | 685 main focus #playground | 685 main click #playground | 1051 main pointerdown | 1055 main blur #playground | 1056 main focus | 1060 main click | 1101 main blur | 1101 main focus | 1256 main blur | 2435 main blur (window) | 2436 main focus
+run 11: the summary shows after 10.4 s
+run 12: the summary shows after 10.1 s
+4 of 12 runs did not end in 40 s · web

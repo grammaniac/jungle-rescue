@@ -1,0 +1,33 @@
+$ node scripts/release.mjs --check   (prints nothing when every stamp agrees · exit 0)
+
+$ python3 scripts/offline.py
+dist/Jungle-V18.0.html
+$ python3 scripts/offline.py --cover b
+dist/Jungle-V18.0-cover-b.html
+
+sha256 and size after the first build
+faab48d2e12210b1acb8971b62019b24e793703c7d892b527021028390c50bda  dist/Jungle-V18.0.html
+97c7c5d44a628256306330adcdb1e34402a884b126714223b230d3212796d774  dist/Jungle-V18.0-cover-b.html
+b66a18aa1a9cf1c66352adca497ccb8effb455a689c475de2ad5fc2706be3a6d  arcade/beat.html
+cbd9219a532e5aa684d45c2021f396b77e027eaea22bb09b99208dc57da6e748  arcade/zone.html
+15848879 dist/Jungle-V18.0.html
+15810478 dist/Jungle-V18.0-cover-b.html
+
+$ python3 scripts/offline.py && python3 scripts/offline.py --cover b   (again)
+dist/Jungle-V18.0.html
+dist/Jungle-V18.0-cover-b.html
+
+sha256 after the second build
+faab48d2e12210b1acb8971b62019b24e793703c7d892b527021028390c50bda  dist/Jungle-V18.0.html
+97c7c5d44a628256306330adcdb1e34402a884b126714223b230d3212796d774  dist/Jungle-V18.0-cover-b.html
+b66a18aa1a9cf1c66352adca497ccb8effb455a689c475de2ad5fc2706be3a6d  arcade/beat.html
+cbd9219a532e5aa684d45c2021f396b77e027eaea22bb09b99208dc57da6e748  arcade/zone.html
+
+the same four sums both times
+
+the sums of the first pass, on the commit 17eb115, for comparison
+faab48d2e12210b1acb8971b62019b24e793703c7d892b527021028390c50bda  dist/Jungle-V18.0.html
+97c7c5d44a628256306330adcdb1e34402a884b126714223b230d3212796d774  dist/Jungle-V18.0-cover-b.html
+b66a18aa1a9cf1c66352adca497ccb8effb455a689c475de2ad5fc2706be3a6d  arcade/beat.html
+cbd9219a532e5aa684d45c2021f396b77e027eaea22bb09b99208dc57da6e748  arcade/zone.html
+the same four sums as on that commit

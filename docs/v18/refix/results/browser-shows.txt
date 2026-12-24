@@ -1,0 +1,6 @@
+watched the finale: 0 records
+watched the ordinary demonstration: 0 records
+played after the finale: 3,325점　성공 24/24　최대 콤보 24 · saved once
+played after the ordinary demonstration: 3,255점　성공 24/24　최대 콤보 24 · saved once
+Node v22.24.0 · Playwright 1.63.0 · Chromium 159.0.8154.112 · linux · commit 46e983609c
+PASS: two demonstrations wrote no record, each real round saved its new best exactly once, campaign saves unchanged

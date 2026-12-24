@@ -1,0 +1,10 @@
+┌─────────┬─────────────────────────────────────────────────────────┬──────────────────────────────────┬───────────────────────────────┬─────────────────────┬──────┐
+│ (index) │ case                                                    │ before                           │ during                        │ after               │ self │
+├─────────┼─────────────────────────────────────────────────────────┼──────────────────────────────────┼───────────────────────────────┼─────────────────────┼──────┤
+│ 0       │ 'A pause by mouse, Space still down, 0 repeats, let go' │ 'pause / focus 계속하기'         │ 'pause'                       │ 'pause'             │ '—'  │
+│ 1       │ 'A pause by mouse, Space still down, 3 repeats, let go' │ 'pause / focus 계속하기'         │ 'pause'                       │ 'pause'             │ '—'  │
+│ 2       │ 'B "메인 화면" by Enter, 0 repeats'                     │ 'pause / focus 메인 화면'        │ 'menu / focus V 18.0\n\nHEAR' │ 'menu'              │ '—'  │
+│ 3       │ 'B "메인 화면" by Enter, 2 repeats'                     │ 'pause / focus 메인 화면'        │ 'menu / focus V 18.0\n\nHEAR' │ 'menu'              │ '—'  │
+│ 4       │ 'C fall with Space down, 3 repeats, let go'             │ 'retry / 구조 실패 / focus view' │ '—'                           │ 'retry / 구조 실패' │ '—'  │
+└─────────┴─────────────────────────────────────────────────────────┴──────────────────────────────────┴───────────────────────────────┴─────────────────────┴──────┘
+Node v22.24.0 · Playwright 1.63.0 · Chromium 159.0.8154.112 · linux · commit 46e983609c

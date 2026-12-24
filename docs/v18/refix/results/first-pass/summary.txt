@@ -1,0 +1,74 @@
+The first full pass, on the commit 17eb11537d7f1fd64be3629ae318e00b4505bd1c. Kept as the record of what it found;
+the files of the steps that passed are not kept, the second pass ran every one of them again.
+
+head 17eb11537d7f1fd64be3629ae318e00b4505bd1c · 0 local edits · started 04:54:02Z
+release · exit 0 · 0s
+build-a · exit 0 · 0s
+build-b · exit 0 · 1s
+build-a-again · exit 0 · 0s
+build-b-again · exit 0 · 1s
+ci · exit 0 · 238s
+build-b-after-ci · exit 0 · 1s
+b-areas-low · exit 0 · 89s
+b-areas-auto · exit 0 · 91s
+b-areas-high · exit 0 · 189s
+b-shows · exit 0 · 58s
+b-smoke · exit 0 · 626s
+t01-every-stage · exit 0 · 639s
+b-cover · exit 0 · 40s
+b-photo · exit 0 · 240s
+b-update · exit 0 · 49s
+b-standalone · exit 0 · 55s
+film-same · exit 0 · 6s
+b-return · exit 0 · 117s
+old-bugs-v17 · exit 0 · 38s
+t01-repeat-after-return · exit 0 · 38s
+t01-repeat-in-front · exit 0 · 28s
+t02-pad · exit 0 · 11s
+t04-caption · exit 0 · 51s
+t03-camera · exit 0 · 282s
+b-stage-keys · exit 1 · 124s   → browser-stage-keys.txt
+t04-caption-wide-a · exit 0 · 36s
+t04-caption-wide-b · exit 0 · 38s
+t05-bush · exit 0 · 13s
+t03-camera-models-a · exit 0 · 91s
+t06-cover-default · exit 0 · 28s
+t07-dialog-keys · exit 0 · 20s
+t07-dialog-keys-by-hand · exit 0 · 29s
+t07-playground-keys · exit 0 · 179s
+own-search · exit 0 · 194s
+t03-camera-models-b · exit 0 · 466s
+t10-badge-wide · exit 0 · 241s
+t01-retry-wait · exit 0 · 543s
+t02-pad-together · exit 0 · 49s
+t03-camera-step · exit 0 · 176s
+t04-photo-fit · exit 0 · 41s
+t04-photo-fit-noto · exit 0 · 41s
+t08-smallest-limits · exit 0 · 3s
+t06-cover · exit 0 · 494s
+t04-photo-screens-cand-here · exit 1 · 1s   → 04-photo-screens-candidate.txt
+t12-late-game-plain · exit 0 · 4s
+t12-late-game-probe · exit 0 · 5s
+t12-late-game-probe-close · exit 0 · 4s
+t12-late-game-fault · exit 3 · 4s
+t04-photo-screens-fixed-here · exit 0 · 58s
+t04-photo-screens-new-here · exit 0 · 61s
+t04-photo-screens-cand-noto · exit 1 · 1s   → 04-photo-screens-candidate-noto.txt
+t04-photo-screens-fixed-noto · exit 0 · 52s
+t04-photo-screens-new-noto · exit 0 · 51s
+b-photo-noto · exit 0 · 231s
+lanes done 05:35:01Z
+b-pad-1 · exit 0 · 137s
+b-pad-2 · exit 0 · 143s
+b-pad-3 · exit 0 · 142s
+b-pad-clock · exit 0 · 29s
+t01-real-key-back-by-mouse · exit 0 · 12s
+t01-real-key-back-by-enter · exit 0 · 13s
+t01-real-key-gate-1000ms · exit 0 · 10s
+t01-real-key-gate-300ms · exit 0 · 10s
+finished 05:43:21Z · 0 local edits
+
+alone afterwards, with nothing else running
+b-stage-keys-alone-1 · exit 0 · 94s   → browser-stage-keys-alone-1.txt
+b-stage-keys-alone-2 · exit 0 · 95s   → browser-stage-keys-alone-2.txt
+alone done 05:47:15Z · 0 local edits

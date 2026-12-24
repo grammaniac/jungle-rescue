@@ -1,0 +1,18 @@
+-- plain   (exit 0)
+plain | the check gave up with: page.goto: Timeout 900ms exceeded.
+plain | beside it the process heard: nothing
+
+-- probe   (exit 0)
+probe | the check gave up with: page.goto: Timeout 900ms exceeded.
+probe | beside it the process heard: nothing
+
+-- probe-close   (exit 0)
+probe-close | the check gave up with: page.goto: Timeout 900ms exceeded.
+probe-close | beside it the process heard: nothing
+
+-- fault   (exit 3)
+fault | the check gave up with: page.goto: Timeout 900ms exceeded.
+fault | beside it the process heard: UNHANDLED: the change of the file is wrong itself
+
+plain, probe and probe-close have to hear nothing beside the reason (exit 0).
+fault has to hear the wrong change of the file (exit 3).

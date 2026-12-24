@@ -1,0 +1,13 @@
+390×844   (default)  cover.webp by script at +204 ms                  | start→end ms: cover.webp 205→2985
+390×844   (default)  cover.webp by script at +180 ms                  | start→end ms: cover.webp 181→2982
+390×844   (default)  cover.webp by script at +182 ms                  | start→end ms: cover.webp 182→2980
+390×844   ?cover=b   cover-b-tall.webp by script at +184 ms           | start→end ms: cover-b-tall.webp 184→1123
+390×844   ?cover=b   cover-b-tall.webp by script at +175 ms           | start→end ms: cover-b-tall.webp 180→1131
+390×844   ?cover=b   cover-b-tall.webp by script at +179 ms           | start→end ms: cover-b-tall.webp 179→1129
+1280×720  (default)  cover.webp by script at +183 ms                  | start→end ms: cover.webp 183→2976
+1280×720  (default)  cover.webp by script at +175 ms                  | start→end ms: cover.webp 175→2976
+1280×720  (default)  cover.webp by script at +175 ms                  | start→end ms: cover.webp 176→2974
+1280×720  ?cover=b   cover-b.webp by script at +183 ms                | start→end ms: cover-b.webp 184→1856
+1280×720  ?cover=b   cover-b.webp by script at +182 ms                | start→end ms: cover-b.webp 183→1857
+1280×720  ?cover=b   cover-b.webp by script at +201 ms                | start→end ms: cover-b.webp 201→1862
+Node v22.24.0 · Playwright 1.63.0 · Chromium 159.0.8154.112 · linux · commit 46e983609c

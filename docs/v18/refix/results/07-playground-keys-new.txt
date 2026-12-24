@@ -1,0 +1,38 @@
+정글 비트 · long Space pauses | repeats 0 | before: live overlay / continue | after: live overlay / 잠깐 쉬어 가요 | — | then a new press: live | faults 0
+    keydown on BODY (stopped) · keyup on continue · keydown on continue · keyup on continue · click on continue
+정글 비트 · long Space pauses | repeats 1 | before: live overlay / continue | after: live overlay / 잠깐 쉬어 가요 | — | then a new press: live | faults 0
+    keydown on BODY (stopped) · keydown repeat on continue (stopped) · keyup on continue · keydown on continue · keyup on continue · click on continue
+정글 비트 · long Space pauses | repeats 3 | before: live overlay / continue | after: live overlay / 잠깐 쉬어 가요 | — | then a new press: live | faults 0
+    keydown on BODY (stopped) · keydown repeat on continue (stopped) · keydown repeat on continue (stopped) · keydown repeat on continue (stopped) · keyup on continue · keydown on continue · keyup on continue · click on continue
+타일 러시 · Space held, paused by Escape | repeats 0 | before: modal / continue / 일시 정지 | after: modal / 일시 정지 | — | then a new press: run | faults 0
+    keydown on BODY (stopped) · keydown on BODY · keyup on continue · keyup on continue · keydown on continue · keyup on continue · click on continue
+타일 러시 · Space held, paused by Escape | repeats 1 | before: modal / continue / 일시 정지 | after: modal / 일시 정지 | — | then a new press: run | faults 0
+    keydown on BODY (stopped) · keydown on BODY · keyup on continue · keydown repeat on continue (stopped) · keyup on continue · keydown on continue · keyup on continue · click on continue
+타일 러시 · Space held, paused by Escape | repeats 3 | before: modal / continue / 일시 정지 | after: modal / 일시 정지 | — | then a new press: run | faults 0
+    keydown on BODY (stopped) · keydown on BODY · keyup on continue · keydown repeat on continue (stopped) · keydown repeat on continue (stopped) · keydown repeat on continue (stopped) · keyup on continue · keydown on continue · keyup on continue · click on continue
+타일 러시 · Space held, paused by mouse | repeats 0 | before: modal / continue / 일시 정지 | after: modal / 일시 정지 | — | then a new press: run | faults 0
+    keydown on BODY (stopped) · click on svg · keyup on continue · keydown on continue · keyup on continue · click on continue
+타일 러시 · Space held, paused by mouse | repeats 1 | before: modal / continue / 일시 정지 | after: modal / 일시 정지 | — | then a new press: run | faults 0
+    keydown on BODY (stopped) · click on svg · keydown repeat on continue (stopped) · keyup on continue · keydown on continue · keyup on continue · click on continue
+타일 러시 · Space held, paused by mouse | repeats 3 | before: modal / continue / 일시 정지 | after: modal / 일시 정지 | — | then a new press: run | faults 0
+    keydown on BODY (stopped) · click on svg · keydown repeat on continue (stopped) · keydown repeat on continue (stopped) · keydown repeat on continue (stopped) · keyup on continue · keydown on continue · keyup on continue · click on continue
+the stage arrives late · long Enter on the card | repeats 0 | before: loading | after: loading | — | then a new press: stage loaded | faults 0
+the stage arrives late · long Enter on the card | repeats 1 | before: loading | after: loading | — | then a new press: stage loaded | faults 0
+타일 러시 · Space still down when the run ends | repeats 0 | before: modal / continue / 하트 소진 | after: modal / 하트 소진 | — | faults 0
+    keyup on continue
+타일 러시 · Space still down when the run ends | repeats 1 | before: modal / continue / 하트 소진 | after: modal / 하트 소진 | — | faults 0
+    keydown repeat on continue (stopped) · keyup on continue
+타일 러시 · Space still down when the run ends | repeats 3 | before: modal / continue / 하트 소진 | after: modal / 하트 소진 | — | faults 0
+    keydown repeat on continue (stopped) · keydown repeat on continue (stopped) · keydown repeat on continue (stopped) · keyup on continue
+사진관 · long Enter on 사진 찍기 | repeats 0 | before: studio photoBox / save | after: studio photoBox / save | — | faults 0
+    keydown on photo · click on photo · keyup on save
+사진관 · long Enter on 사진 찍기 | repeats 1 | before: studio photoBox / save | after: studio photoBox / save | — | faults 0
+    keydown on photo · click on photo · keydown repeat on save (stopped) · keyup on save
+사진관 · long Enter on 사진 찍기 | repeats 4 | before: studio photoBox / save | after: studio photoBox / save | — | faults 0
+    keydown on photo · click on photo · keydown repeat on save (stopped) · keydown repeat on save (stopped) · keydown repeat on save (stopped) · keydown repeat on save (stopped) · keyup on save
+정글 비트 · long Enter on the card, stage arrives at once | repeats 3 | before: home /  | after: home /  | — | faults 0
+    keydown repeat on BODY (stopped) · keydown repeat on BODY (stopped) · keydown repeat on BODY (stopped) · keyup on BODY
+타일 러시 · long Enter on the card, stage arrives at once | repeats 3 | before: first screen /  | after: first screen /  | — | faults 0
+    keydown repeat on BODY (stopped) · keydown repeat on BODY (stopped) · keydown repeat on BODY (stopped) · keyup on BODY
+0 of 19 cases do something that nobody pressed
+Node v22.24.0 · Playwright 1.63.0 · Chromium 159.0.8154.112 · linux · commit 46e983609c

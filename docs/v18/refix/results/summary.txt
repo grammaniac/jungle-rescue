@@ -1,0 +1,85 @@
+head 46e983609cf56f220bac40d984701db242af0a8b · 0 local edits · started 06:23:30Z
+release · exit 0 · 0s   → build.txt
+build-a · exit 0 · 1s   → build.txt
+build-b · exit 0 · 1s   → build.txt
+build-a-again · exit 0 · 0s   → build.txt
+build-b-again · exit 0 · 1s   → build.txt
+ci · exit 0 · 236s   → ci.txt
+build-b-after-ci · exit 0 · 1s   → build.txt
+b-areas-low · exit 0 · 87s   → browser-areas-low.txt
+b-areas-auto · exit 0 · 82s   → browser-areas-auto.txt
+b-areas-high · exit 0 · 192s   → browser-areas-high.txt
+b-shows · exit 0 · 58s   → browser-shows.txt
+b-smoke · exit 0 · 631s   → browser-smoke.txt
+t01-every-stage · exit 0 · 648s   → earlier-01-every-stage.txt
+b-cover · exit 0 · 44s   → browser-cover.txt
+b-photo · exit 0 · 264s   → browser-photo.txt
+b-update · exit 0 · 66s   → browser-update.txt
+b-standalone · exit 0 · 70s   → browser-standalone.txt
+b-return · exit 0 · 137s   → browser-return.txt
+film-same · exit 0 · 10s   → film-same.txt
+t01-repeat-after-return · exit 0 · 40s   → earlier-01-repeat-after-return.txt
+old-bugs-v17 · exit 0 · 41s   → old-bugs-v17.txt
+t01-repeat-in-front · exit 0 · 31s   → earlier-01-repeat-in-front.txt
+t02-pad · exit 0 · 11s   → earlier-02-pad.txt
+t04-caption · exit 0 · 59s   → earlier-04-caption.txt
+t03-camera · exit 0 · 314s   → earlier-03-camera.txt
+b-stage-keys · exit 0 · 119s   → browser-stage-keys.txt
+t04-caption-wide-a · exit 0 · 39s   → earlier-04-caption-wide-a.txt
+t04-caption-wide-b · exit 0 · 39s   → earlier-04-caption-wide-b.txt
+t05-bush · exit 0 · 14s   → earlier-05-bush.txt
+t03-camera-models-a · exit 0 · 96s   → earlier-03-camera-models-a.txt
+t06-cover-default · exit 0 · 28s   → earlier-06-cover-default.txt
+t07-dialog-keys · exit 0 · 22s   → earlier-07-dialog-keys.txt
+t07-dialog-keys-by-hand · exit 0 · 33s   → earlier-07-dialog-keys-by-hand.txt
+t07-playground-keys · exit 0 · 187s   → 07-playground-keys-new.txt
+own-search · exit 0 · 210s   → earlier-own-search.txt
+t07-playground-keys-fixed · exit 0 · 191s   → 07-playground-keys-fixed-again.txt
+t03-camera-models-b · exit 0 · 516s   → earlier-03-camera-models-b.txt
+t10-badge-wide · exit 0 · 272s   → earlier-10-badge-wide.txt
+t01-retry-wait · exit 0 · 612s   → 01-retry-wait-new.txt
+t02-pad-together · exit 0 · 64s   → 02-pad-together-new.txt
+t06-cover · exit 0 · 496s   → earlier-06-cover.txt
+t04-photo-screens-cand-here · exit 0 · 40s   → 04-photo-screens-candidate.txt
+t04-photo-screens-fixed-here · exit 0 · 35s   → 04-photo-screens-fixed.txt
+t04-photo-screens-new-here · exit 0 · 32s   → 04-photo-screens-new.txt
+t04-photo-screens-cand-noto · exit 0 · 30s   → 04-photo-screens-candidate-noto.txt
+t04-photo-screens-fixed-noto · exit 0 · 29s   → 04-photo-screens-fixed-noto.txt
+t03-camera-step · exit 0 · 205s   → 03-camera-step-new.txt
+t04-photo-screens-new-noto · exit 0 · 30s   → 04-photo-screens-new-noto.txt
+t04-photo-fit · exit 0 · 37s   → 04-photo-fit-new.txt
+t04-photo-fit-noto · exit 0 · 28s   → 04-photo-fit-new-noto.txt
+t08-smallest-limits · exit 0 · 3s   → 08-smallest-limits-new.txt
+t12-late-game-plain · exit 0 · 4s   → 12-late-game-new.txt
+t12-late-game-probe · exit 0 · 4s   → 12-late-game-new.txt
+t12-late-game-probe-close · exit 0 · 4s   → 12-late-game-new.txt
+t12-late-game-fault · exit 3 · 5s   → 12-late-game-new.txt
+b-photo-noto · exit 0 · 195s   → browser-photo-noto.txt
+lanes done 07:09:30Z
+b-pad-1 · exit 0 · 146s   → browser-pad-1.txt
+b-pad-2 · exit 0 · 143s   → browser-pad-2.txt
+b-pad-3 · exit 0 · 140s   → browser-pad-3.txt
+b-pad-clock · exit 0 · 29s   → browser-pad-clock.txt
+t01-real-key-back-by-mouse · exit 0 · 12s   → earlier-01-real-key-back-by-mouse.txt
+t01-real-key-back-by-enter · exit 0 · 12s   → earlier-01-real-key-back-by-enter.txt
+t01-real-key-gate-1000ms · exit 0 · 10s   → earlier-01-real-key-gate-1000ms.txt
+t01-real-key-gate-300ms · exit 0 · 11s   → earlier-01-real-key-gate-300ms.txt
+finished 07:17:57Z · 0 local edits
+
+alone afterwards, with nothing else running
+b-stage-keys-alone-1 · exit 0 · 94s   → browser-stage-keys-alone-1.txt
+b-stage-keys-alone-2 · exit 0 · 94s   → browser-stage-keys-alone-2.txt
+t07-run-end-during-alone · exit 0 · 172s   → 07-run-end-during-alone.txt
+t07-run-end-starts-alone · exit 0 · 152s   → 07-run-end-starts-alone.txt
+t07-run-end-starts-alone-file · exit 0 · 81s   → 07-run-end-starts-alone-file.txt
+t07-jump-moment · exit 0 · 2s   → 07-jump-moment.txt
+alone done 07:27:52Z · 0 local edits
+
+beside the three lanes of the planted defects
+t07-run-end-during-beside-defect-lanes · exit 1 · 454s   → 07-run-end-during-beside-load.txt
+t07-run-end-starts-beside-defect-lanes · exit 0 · 159s   → 07-run-end-starts-beside-load.txt
+b-stage-keys-beside-defect-lanes · exit 0 · 99s   → browser-stage-keys-beside-defect-lanes.txt
+t04-below-553-new-here · exit 0 · 29s   → 04-below-553-new-here.txt
+t04-below-553-new-noto · exit 0 · 29s   → 04-below-553-new-noto.txt
+t04-below-553-six-widths-new-here · exit 0 · 26s   → 04-below-553-six-widths-new-here.txt
+beside done 07:42:08Z · load average: 3.83, 4.91, 4.75

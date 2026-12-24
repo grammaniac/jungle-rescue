@@ -1,0 +1,16 @@
+Node v22.24.0 · Playwright 1.63.0 · Chromium 159.0.8154.112 · linux · commit 46e983609c
+   0.00s  menu 1 0   0 0  clock 0  at 0m
+   1.53s  loading 1 0   0 0  clock 0  at 0m
+   1.57s  intro 1 0 log walk 0 0  clock 0  at 0m
+   3.13s  play 1 1 trek walk 0 0  clock 0  at 1m
+  10.83s  play 1 2 log walk 0 0  clock 0.025  at 0m
+  16.53s  rescue 1 2 log rescue 0 1  clock 5.7  at 16.31m
+  18.57s  loading 1 2 log rescue 0 1  clock 5.7  at 16.31m
+  18.63s  play 2 1 trek walk 0 1  clock 0  at 1m
+  21.40s  play 2 1 trek walk 1 1  clock 0  at 5.36m
+  26.67s  play 2 2 rope walk 1 1  clock 0.025  at 0m
+  28.60s  play 2 2 rope swing 1 1  clock 1.958  at 4.71m
+  29.70s  play 2 2 rope hop 1 1  clock 3.058  at 14.07m
+  30.17s  play 2 2 rope walk 1 1  clock 3.525  at 15.25m
+  30.67s  rescue 2 2 rope rescue 1 2  clock 4  at 15.25m
+PASS: same keys, same 14 milestones, 32.2s

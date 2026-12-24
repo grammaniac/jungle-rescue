@@ -1,0 +1,58 @@
+# One line for each trial: ITEM | DEFECT | CHECK THAT HAS TO FAIL
+# A defect is the file DEFECT.py in this folder. TOOLS stands for the folder above it.
+# V18-07: a held key presses no button of the playground
+V18-07 | 07-beat-no-rule | node tests/stage-keys.mjs
+V18-07 | 07-beat-no-rule | node arcade/beat/check.mjs
+V18-07 | 07-beat-all-repeats-stopped | node tests/stage-keys.mjs
+V18-07 | 07-beat-all-repeats-stopped | node arcade/beat/check.mjs
+V18-07 | 07-beat-stops-shortcut | node tests/stage-keys.mjs
+V18-07 | 07-beat-stops-shortcut | node arcade/beat/check.mjs
+V18-07 | 07-zone-no-rule | node tests/stage-keys.mjs
+V18-07 | 07-zone-first-press-stopped | node tests/stage-keys.mjs
+V18-07 | 07-zone-not-at-the-end | node tests/stage-keys.mjs
+V18-07 | 07-main-rule-after-arcade | node tests/stage-keys.mjs
+V18-07 | 07-main-rule-after-arcade | node tests/held-keys.mjs
+V18-07 | 07-main-rule-gone | node tests/stage-keys.mjs
+V18-07 | 07-main-rule-gone | node tests/held-keys.mjs
+# V18-04: the friends' photo fits every upright screen
+V18-04 | 04-old-budget-small | node tests/photo.mjs '' upright
+V18-04 | 04-old-budget-tall | node tests/photo.mjs '' upright
+V18-04 | 04-small-words-to-740 | node tests/photo.mjs '' upright
+V18-04 | 04-title-line-loose | node tests/photo.mjs '' upright
+V18-04 | 04-caption-line-loose | node tests/photo.mjs '' upright
+V18-04 | 04-count-line-loose | node tests/photo.mjs '' upright
+V18-04 | 04-rule-line-loose | node tests/photo.mjs '' upright
+# V18-01: a key that was never let go does not end the wait after a fall
+V18-01 | 01-wait-ends-by-repeat | node tests/held-keys.mjs
+V18-01 | 01-held-key-never-back | node tests/held-keys.mjs
+V18-01 | 01-new-press-does-not-end-wait | node tests/held-keys.mjs
+# V18-02: B and Start are one key, a pad that goes away stops the game
+V18-02 | 02-two-escapes | node tests/playground.mjs
+V18-02 | 02-two-escapes | node tests/pad.mjs
+V18-02 | 02-up-with-the-first | node tests/playground.mjs
+V18-02 | 02-no-rest | node tests/playground.mjs
+V18-02 | 02-no-rest | node tests/pad.mjs
+V18-02 | 02-rest-for-any-pad | node tests/playground.mjs
+V18-02 | 02-rest-keeps-held | node tests/playground.mjs
+V18-02 | 02-rest-as-escape | node tests/playground.mjs
+V18-02 | 02-rest-as-escape | node tests/pad.mjs
+# V18-03: the view glides back from the picture of the two
+V18-03 | 03-step-back-ends-at-once | node tests/duri.mjs
+V18-03 | 03-only-the-height-glides | node tests/duri.mjs
+# V18-08: no limit of 0, no pause cut short
+V18-08 | 08-limit-may-be-zero | node tests/patience.mjs
+V18-08 | 08-pause-shrinks | node tests/patience.mjs
+V18-08 | 08-pause-does-not-grow | node tests/patience.mjs
+V18-08 | 08-zero-is-taken | node tests/patience.mjs
+# V18-12: a late file leaves only the reason
+V18-12 | 12-every-fault-swallowed | bash TOOLS/12-check.sh . .
+V18-12 | 12-no-fault-swallowed | bash TOOLS/12-check.sh . .
+# V18-13: the round on the direction pad
+V18-13 | 13-left-and-right-swapped | node tests/pad.mjs
+V18-13 | 13-up-and-down-swapped | node tests/pad.mjs
+V18-13 | 13-every-second-strike-lost | node tests/pad.mjs
+V18-13 | 13-strike-a-third-of-a-second-late | node tests/pad.mjs
+V18-13 | 13-only-real-keys-strike | node tests/pad.mjs
+V18-13 | 13-every-second-press-lost | node tests/pad.mjs
+V18-13 | 13-press-a-third-of-a-second-late | node tests/pad.mjs
+V18-13 | 13-directions-not-handed-on | node tests/pad.mjs

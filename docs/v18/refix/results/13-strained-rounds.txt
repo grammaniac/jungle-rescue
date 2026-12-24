@@ -1,0 +1,156 @@
+-- alone
+PASS: 정글 비트 by pad alone: in, pause and back, a round on the direction pad (3,325점　성공 24/24　최대 콤보 24), and out
+      24 directions, the farthest read 28 ms from its beat, 24 taken · the pad was read every 49 ms, at the longest after 84 ms · the stage counted 42.9 beats in 23.85 s of the page, 1.800 a second for its 1.800
+exit 0
+-- alone, again
+PASS: 정글 비트 by pad alone: in, pause and back, a round on the direction pad (3,325점　성공 24/24　최대 콤보 24), and out
+      24 directions, the farthest read 36 ms from its beat, 24 taken · the pad was read every 48 ms, at the longest after 79 ms · the stage counted 42.9 beats in 23.85 s of the page, 1.800 a second for its 1.800
+exit 0
+-- 4 other programs busy
+PASS: 정글 비트 by pad alone: in, pause and back, a round on the direction pad (3,325점　성공 24/24　최대 콤보 24), and out
+      24 directions, the farthest read 47 ms from its beat, 24 taken · the pad was read every 72 ms, at the longest after 141 ms · the stage counted 43.0 beats in 23.97 s of the page, 1.794 a second for its 1.800
+exit 0
+-- 8 other programs busy
+PASS: 정글 비트 by pad alone: in, pause and back, a round on the direction pad (3,325점　성공 24/24　최대 콤보 24), and out
+      24 directions, the farthest read 30 ms from its beat, 24 taken · the pad was read every 64 ms, at the longest after 116 ms · the stage counted 43.0 beats in 23.93 s of the page, 1.798 a second for its 1.800
+exit 0
+-- the page 4 times slower
+PASS: 정글 비트 by pad alone: in, pause and back, a round on the direction pad (3,325점　성공 24/24　최대 콤보 24), and out
+      24 directions, the farthest read 37 ms from its beat, 24 taken · the pad was read every 70 ms, at the longest after 117 ms · the stage counted 43.0 beats in 23.89 s of the page, 1.800 a second for its 1.800
+exit 0
+-- the page 20 times slower
+PASS: 정글 비트 by pad alone: in, pause and back, a round on the direction pad (3,255점　성공 24/24　최대 콤보 24), and out
+      24 directions, the farthest read 154 ms from its beat, 24 taken · the pad was read every 185 ms, at the longest after 350 ms · the stage counted 42.9 beats in 23.82 s of the page, 1.800 a second for its 1.800
+exit 0
+-- every 2nd picture
+PASS: 정글 비트 by pad alone: in, pause and back, a round on the direction pad (3,325점　성공 24/24　최대 콤보 24), and out
+      24 directions, the farthest read 48 ms from its beat, 24 taken · the pad was read every 59 ms, at the longest after 126 ms · the stage counted 43.0 beats in 23.87 s of the page, 1.800 a second for its 1.800
+exit 0
+-- every 3rd picture
+PASS: 정글 비트 by pad alone: in, pause and back, a round on the direction pad (3,325점　성공 24/24　최대 콤보 24), and out
+      24 directions, the farthest read 37 ms from its beat, 24 taken · the pad was read every 70 ms, at the longest after 110 ms · the stage counted 43.1 beats in 23.94 s of the page, 1.800 a second for its 1.800
+exit 0
+-- every 4th picture
+PASS: 정글 비트 by pad alone: in, pause and back, a round on the direction pad (3,325점　성공 24/24　최대 콤보 24), and out
+      24 directions, the farthest read 53 ms from its beat, 24 taken · the pad was read every 83 ms, at the longest after 117 ms · the stage counted 43.0 beats in 23.92 s of the page, 1.799 a second for its 1.800
+exit 0
+-- every 6th picture
+PASS: 정글 비트 by pad alone: in, pause and back, a round on the direction pad (3,325점　성공 24/24　최대 콤보 24), and out
+      24 directions, the farthest read 57 ms from its beat, 24 taken · the pad was read every 117 ms, at the longest after 150 ms · the stage counted 43.1 beats in 23.93 s of the page, 1.800 a second for its 1.800
+exit 0
+-- every 8th picture
+PASS: 정글 비트 by pad alone: in, pause and back, a round on the direction pad (3,325점　성공 24/24　최대 콤보 24), and out
+      24 directions, the farthest read 68 ms from its beat, 24 taken · the pad was read every 150 ms, at the longest after 183 ms · the stage counted 42.9 beats in 23.87 s of the page, 1.799 a second for its 1.800
+exit 0
+-- every 6th picture, 4 other programs busy
+PASS: 정글 비트 by pad alone: in, pause and back, a round on the direction pad (3,325점　성공 24/24　최대 콤보 24), and out
+      24 directions, the farthest read 83 ms from its beat, 24 taken · the pad was read every 136 ms, at the longest after 200 ms · the stage counted 43.0 beats in 23.92 s of the page, 1.799 a second for its 1.800
+exit 0
+-- sound clock 0.99
+PASS: 정글 비트 by pad alone: in, pause and back, a round on the direction pad (3,325점　성공 24/24　최대 콤보 24), and out
+      24 directions, the farthest read 24 ms from its beat, 24 taken · the pad was read every 44 ms, at the longest after 75 ms · the stage counted 43.0 beats in 24.12 s of the page, 1.782 a second for its 1.800
+exit 0
+-- sound clock 0.98
+PASS: 정글 비트 by pad alone: in, pause and back, a round on the direction pad (3,325점　성공 24/24　최대 콤보 24), and out
+      24 directions, the farthest read 24 ms from its beat, 24 taken · the pad was read every 42 ms, at the longest after 81 ms · the stage counted 43.0 beats in 24.38 s of the page, 1.764 a second for its 1.800
+exit 0
+-- sound clock 0.97
+PASS: 정글 비트 by pad alone: in, pause and back, a round on the direction pad (3,325점　성공 24/24　최대 콤보 24), and out
+      24 directions, the farthest read 25 ms from its beat, 24 taken · the pad was read every 44 ms, at the longest after 85 ms · the stage counted 43.0 beats in 24.64 s of the page, 1.746 a second for its 1.800
+exit 0
+-- sound clock 0.95
+PASS: 정글 비트 by pad alone: in, pause and back, a round on the direction pad (3,325점　성공 24/24　최대 콤보 24), and out
+      24 directions, the farthest read 20 ms from its beat, 24 taken · the pad was read every 45 ms, at the longest after 82 ms · the stage counted 43.0 beats in 25.14 s of the page, 1.710 a second for its 1.800
+exit 0
+-- the clock of the stage stands still, limit 36 s: this one has to fail
+AssertionError [ERR_ASSERTION]: The round on the direction pad did not come to its end in 36 s. The stage is at {"beat":-3.9935164081632655,"phase":"live","hits":0,"cursor":0}
+    at new AssertionError (node:internal/assert/assertion_error:380:5)
+exit 1
+-- measured the old way, alone
+MEASURED, not judged: by the clock of Node and with presses of 70 ms the stage took 24 of 24 steps (3,325점　성공 24/24　최대 콤보 24)
+      the A that starts the round was read 1 ms after it went down, and it used to be held for 80 · 24 of 24 presses were read by the game at all
+      24 directions, the farthest read 68 ms from its beat, 24 taken · the pad was read every 44 ms, at the longest after 72 ms · the stage counted 44.0 beats in 24.44 s of the page, 1.801 a second for its 1.800
+  beat  0 · pressed +39 ms from it · read +39 ms from it, 1 ms after it went down · taken
+  beat  2 · pressed +68 ms from it · read +68 ms from it, 1 ms after it went down · taken
+  beat  4 · pressed +17 ms from it · read +17 ms from it, 1 ms after it went down · taken
+  beat  6 · pressed +26 ms from it · read +26 ms from it, 1 ms after it went down · taken
+  beat  8 · pressed +24 ms from it · read +24 ms from it, 0 ms after it went down · taken
+  beat 10 · pressed +33 ms from it · read +33 ms from it, 0 ms after it went down · taken
+  beat 12 · pressed +22 ms from it · read +22 ms from it, 1 ms after it went down · taken
+  beat 14 · pressed +11 ms from it · read +11 ms from it, 1 ms after it went down · taken
+  beat 16 · pressed +32 ms from it · read +32 ms from it, 1 ms after it went down · taken
+  beat 17 · pressed +45 ms from it · read +45 ms from it, 2 ms after it went down · taken
+  beat 20 · pressed +59 ms from it · read +59 ms from it, 1 ms after it went down · taken
+  beat 21 · pressed +52 ms from it · read +52 ms from it, 1 ms after it went down · taken
+  beat 24 · pressed +45 ms from it · read +45 ms from it, 0 ms after it went down · taken
+  beat 25 · pressed +50 ms from it · read +50 ms from it, 0 ms after it went down · taken
+  beat 28 · pressed +52 ms from it · read +52 ms from it, 1 ms after it went down · taken
+  beat 29 · pressed +39 ms from it · read +39 ms from it, 0 ms after it went down · taken
+  beat 32 · pressed +50 ms from it · read +50 ms from it, 1 ms after it went down · taken
+  beat 33 · pressed +46 ms from it · read +46 ms from it, 0 ms after it went down · taken
+  beat 34 · pressed +39 ms from it · read +39 ms from it, 0 ms after it went down · taken
+  beat 35 · pressed +35 ms from it · read +44 ms from it, 1 ms after it went down · taken
+  beat 36 · pressed +28 ms from it · read +28 ms from it, 0 ms after it went down · taken
+  beat 37 · pressed +45 ms from it · read +45 ms from it, 0 ms after it went down · taken
+  beat 38 · pressed +29 ms from it · read +29 ms from it, 0 ms after it went down · taken
+  beat 39 · pressed +22 ms from it · read +22 ms from it, 1 ms after it went down · taken
+exit 0
+-- measured the old way, sound clock 0.98
+MEASURED, not judged: by the clock of Node and with presses of 70 ms the stage took 12 of 24 steps (1,160점　성공 12/24　최대 콤보 11)
+      the A that starts the round was read 1 ms after it went down, and it used to be held for 80 · 24 of 24 presses were read by the game at all
+      24 directions, the farthest read 458 ms from its beat, 12 taken · the pad was read every 42 ms, at the longest after 71 ms · the stage counted 44.1 beats in 24.99 s of the page, 1.764 a second for its 1.800
+  beat  0 · pressed -15 ms from it · read -15 ms from it, 1 ms after it went down · taken
+  beat  2 · pressed -59 ms from it · read -59 ms from it, 1 ms after it went down · taken
+  beat  4 · pressed -81 ms from it · read -81 ms from it, 0 ms after it went down · taken
+  beat  6 · pressed -97 ms from it · read -97 ms from it, 1 ms after it went down · taken
+  beat  8 · pressed -99 ms from it · read -99 ms from it, 1 ms after it went down · taken
+  beat 10 · pressed -163 ms from it · read -163 ms from it, 0 ms after it went down · taken
+  beat 12 · pressed -156 ms from it · read -156 ms from it, 0 ms after it went down · taken
+  beat 14 · pressed -190 ms from it · read -190 ms from it, 0 ms after it went down · taken
+  beat 16 · pressed -223 ms from it · read -223 ms from it, 0 ms after it went down · taken
+  beat 17 · pressed -201 ms from it · read -201 ms from it, 1 ms after it went down · taken
+  beat 20 · pressed -229 ms from it · read -229 ms from it, 0 ms after it went down · taken
+  beat 21 · pressed -247 ms from it · read -247 ms from it, 1 ms after it went down · not taken
+  beat 24 · pressed -287 ms from it · read -287 ms from it, 0 ms after it went down · not taken
+  beat 25 · pressed -313 ms from it · read -313 ms from it, 0 ms after it went down · not taken
+  beat 28 · pressed -333 ms from it · read -333 ms from it, 0 ms after it went down · not taken
+  beat 29 · pressed -368 ms from it · read -368 ms from it, 0 ms after it went down · not taken
+  beat 32 · pressed -399 ms from it · read -399 ms from it, 0 ms after it went down · not taken
+  beat 33 · pressed -397 ms from it · read -397 ms from it, 0 ms after it went down · not taken
+  beat 34 · pressed -412 ms from it · read -412 ms from it, 0 ms after it went down · not taken
+  beat 35 · pressed -399 ms from it · read -399 ms from it, 0 ms after it went down · not taken
+  beat 36 · pressed -437 ms from it · read -425 ms from it, 0 ms after it went down · taken
+  beat 37 · pressed -443 ms from it · read -443 ms from it, 1 ms after it went down · not taken
+  beat 38 · pressed -458 ms from it · read -458 ms from it, 1 ms after it went down · not taken
+  beat 39 · pressed -445 ms from it · read -445 ms from it, 1 ms after it went down · not taken
+exit 0
+-- measured the old way, every 6th picture
+MEASURED, not judged: by the clock of Node and with presses of 70 ms the stage took 17 of 24 steps (1,695점　성공 17/24　최대 콤보 6)
+      the A that starts the round was read 112 ms after it went down, and it used to be held for 80 · 17 of 24 presses were read by the game at all
+      24 directions, the farthest read 108 ms from its beat, 17 taken · the pad was read every 117 ms, at the longest after 134 ms · the stage counted 43.7 beats in 24.30 s of the page, 1.800 a second for its 1.800
+  beat  0 · pressed -112 ms from it · read -103 ms from it, 3 ms after it went down · taken
+  beat  2 · pressed -103 ms from it · never read · not taken
+  beat  4 · pressed -105 ms from it · never read · not taken
+  beat  6 · pressed -76 ms from it · read -55 ms from it, 25 ms after it went down · taken
+  beat  8 · pressed -87 ms from it · read -66 ms from it, 24 ms after it went down · taken
+  beat 10 · pressed -89 ms from it · read -57 ms from it, 24 ms after it went down · taken
+  beat 12 · pressed -89 ms from it · read -68 ms from it, 20 ms after it went down · taken
+  beat 14 · pressed -91 ms from it · read -71 ms from it, 25 ms after it went down · taken
+  beat 16 · pressed -70 ms from it · read -41 ms from it, 29 ms after it went down · taken
+  beat 17 · pressed -106 ms from it · never read · not taken
+  beat 20 · pressed -107 ms from it · never read · not taken
+  beat 21 · pressed -108 ms from it · read -108 ms from it, 2 ms after it went down · taken
+  beat 24 · pressed -106 ms from it · read -106 ms from it, 1 ms after it went down · taken
+  beat 25 · pressed -81 ms from it · read -60 ms from it, 21 ms after it went down · taken
+  beat 28 · pressed -67 ms from it · read -49 ms from it, 25 ms after it went down · taken
+  beat 29 · pressed -114 ms from it · never read · not taken
+  beat 32 · pressed -89 ms from it · read -71 ms from it, 25 ms after it went down · taken
+  beat 33 · pressed -105 ms from it · never read · not taken
+  beat 34 · pressed -91 ms from it · read -62 ms from it, 27 ms after it went down · taken
+  beat 35 · pressed -107 ms from it · never read · not taken
+  beat 36 · pressed -73 ms from it · read -53 ms from it, 20 ms after it went down · taken
+  beat 37 · pressed -109 ms from it · read -98 ms from it, 14 ms after it went down · taken
+  beat 38 · pressed -64 ms from it · read -32 ms from it, 26 ms after it went down · taken
+  beat 39 · pressed -109 ms from it · read -88 ms from it, 19 ms after it went down · taken
+exit 0
+done

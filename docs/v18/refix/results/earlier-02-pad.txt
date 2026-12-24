@@ -1,0 +1,13 @@
+main screen                                   {"polls":6,"modal":false,"title":"","focus":"V 18.0\n\nHEART ","arcade":false,"inner":null}
+A on 동물 도감                                    {"polls":55,"modal":true,"title":"동물 도감","focus":"album","arcade":false,"inner":null}
+A on 우리들의 사진                                  {"polls":79,"modal":true,"title":"우리들의 사진","focus":"V 18.0\n\nHEART ","arcade":false,"inner":null}
+A on 전원 기념사진: the studio                      {"polls":109,"modal":true,"title":"우리들의 사진","focus":"IFRAME","arcade":true,"inner":{"studio":true,"photoBox":false,"focus":"BODY","done":"사진으로"}}
+pad A inside                                  {"polls":125,"modal":true,"title":"우리들의 사진","focus":"IFRAME","arcade":true,"inner":{"studio":true,"photoBox":false,"focus":"BODY","done":"사진으로"}}
+pad Down inside                               {"polls":141,"modal":true,"title":"우리들의 사진","focus":"IFRAME","arcade":true,"inner":{"studio":true,"photoBox":false,"focus":"first","done":"사진으로"}}
+pad B inside                                  {"polls":157,"modal":true,"title":"우리들의 사진","focus":"전원 기념사진","arcade":false,"inner":null}
+pad Start inside                              {"polls":169,"modal":true,"title":"동물 도감","focus":"V 18.0\n\nHEART ","arcade":false,"inner":null}
+keyboard Esc                                  {"polls":181,"modal":false,"title":"동물 도감","focus":"V 18.0\n\nHEART ","arcade":false,"inner":null}
+pad B                                         {"polls":193,"modal":false,"title":"동물 도감","focus":"V 18.0\n\nHEART ","arcade":false,"inner":null}
+pad B                                         {"polls":205,"modal":false,"title":"동물 도감","focus":"V 18.0\n\nHEART ","arcade":false,"inner":null}
+Node v22.24.0 · Playwright 1.63.0 · Chromium 159.0.8154.112 · linux · commit 46e983609c
+answers: inside, four pad buttons in 48 frames changed something. After Esc on the keyboard the pad is read again: true

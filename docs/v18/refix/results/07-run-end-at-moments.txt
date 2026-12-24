@@ -1,0 +1,17 @@
+Node v22.24.0 · Playwright 1.63.0 · Chromium 159.0.8154.112 · linux · commit 46e983609c
+run  1: the summary shows after 9.5 s · the jump key 1.06 s after the run began
+run  2: the summary shows after 8.4 s · the jump key 2.05 s after the run began
+run  3: the summary shows after 8.1 s · the jump key 2.36 s after the run began
+run  4: the summary shows after 8.1 s · the jump key 2.58 s after the run began
+run  5: NO SUMMARY after 25.1 s · the jump key 2.84 s after the run began · the stage is at 02 / 16, not paused · it heard: 3534 ms blur, 3871 ms keydown KeyW, 6375 ms keydown Space
+run  6: NO SUMMARY after 25.0 s · the jump key 3.02 s after the run began · the stage is at 02 / 16, not paused · it heard: 3539 ms blur, 3819 ms keydown KeyW, 6559 ms keydown Space
+run  7: the summary shows after 7.3 s · the jump key 3.20 s after the run began
+run  8: the summary shows after 7.1 s · the jump key 3.38 s after the run began
+run  9: the summary shows after 6.8 s · the jump key 3.75 s after the run began
+run 10: the summary shows after 6.5 s · the jump key 4.16 s after the run began
+run 11: NO SUMMARY after 25.1 s · the jump key 4.56 s after the run began · the stage is at 02 / 16, not paused · it heard: 3919 ms blur, 4226 ms keydown KeyW, 8476 ms keydown Space
+run 12: the summary shows after 5.6 s · the jump key 4.91 s after the run began
+run 13: the summary shows after 4.8 s · the jump key 5.61 s after the run began
+run 14: NO SUMMARY after 25.0 s · the jump key 6.17 s after the run began · the stage is at 02 / 16, not paused · it heard: 3553 ms blur, 3838 ms keydown KeyW, 9718 ms keydown Space
+4 of 14 runs did not end in 25 s · at · web
+exit 0
