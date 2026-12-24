@@ -52,7 +52,7 @@ const sent=[],shut=[],parts={close:{...el(),click(){shut.push(1)}}}
 let leaveStage
 runGame({document:{...doc,getElementById:id=>parts[id]??=el()},window:{},localStorage:{...previous},matchMedia:()=>({matches:false}),
  navigator:{getGamepads:()=>[joy]},requestAnimationFrame:noop,addEventListener:noop,assert,console,joy,sent,shut,
- openArcade:(game,cfg,close)=>{leaveStage=close;return {pad:(k,down)=>sent.push(k+(down?' down':' up'))}},leave:()=>leaveStage()},function test(){
+ openArcade:(game,cfg,close)=>{leaveStage=close;return {pad:(k,down)=>sent.push(k+(down?' down':' up')),rest:()=>sent.push('rest')}},leave:()=>leaveStage()},function test(){
    let now=0,sounds=0
    // What went to the stage since the last look.
    const went=()=>sent.splice(0).join(', ')
@@ -80,9 +80,12 @@ runGame({document:{...doc,getElementById:id=>parts[id]??=el()},window:{},localSt
    joy.buttons[0].pressed=true;padKeys=new Set(['Space'])
    launchArcade('zone');tick(40);assert.equal(went(),'')
    hold(0,false);assert.equal(went(),'Space up')
-   // Unplugged inside: what was held is let go, and the stage is not left.
-   hold(14,true);navigator.getGamepads=()=>[];tick()
-   assert.equal(went(),'KeyA down, KeyA up');assert(!padActive);assert.equal(mode,'arcade')
+   // Unplugged inside: what was held is let go and the stage is told to rest, once. It is not left.
+   hold(14,true);navigator.getGamepads=()=>[];tick(40)
+   assert.equal(went(),'KeyA down, KeyA up, rest');assert(!padActive);assert.equal(mode,'arcade')
+   // A pad that was not played with stops nothing when it goes.
+   joy.buttons[14].pressed=false;navigator.getGamepads=()=>[joy];tick(3);navigator.getGamepads=()=>[];tick(40)
+   assert.equal(went(),'');assert.equal(mode,'arcade')
    audio=wake
  })
 console.log('PASS: a gamepad while a stage is open: each press and release handed over once, nothing for a button held on the way in or out')
@@ -195,6 +198,21 @@ taken=()=>false
 stage.pad('KeyJ',true);stage.pad('KeyJ',false);stage.pad('Start',true)
 for(const k of ['KeyE','KeyR','KeyQ','ShiftLeft'])stage.pad(k,true)
 assert.deepEqual([heard.splice(0),at(),pressed],[['keydown Escape "Escape"','keyup Escape "Escape"','keydown Escape "Escape"'],'go',[]])
+// B and Start together are one press of Escape: a second one would end the pause that the
+// first began. The key stays down while either button is, whichever goes first.
+stage.pad('Start',false);heard.length=0
+for(const [first,second] of [['KeyJ','Start'],['Start','KeyJ']]){
+  stage.pad(first,true);stage.pad(second,true);assert.deepEqual(heard.splice(0),['keydown Escape "Escape"'],first+' and '+second+' at once')
+  stage.pad(first,false);assert.deepEqual(heard.splice(0),[],'Escape came up while '+second+' was still down')
+  stage.pad(second,false);assert.deepEqual(heard.splice(0),['keyup Escape "Escape"'])
+  stage.pad(second,true);stage.pad(second,false);assert.deepEqual(heard.splice(0),['keydown Escape "Escape"','keyup Escape "Escape"'],'The next press alone')
+}
+// A pad that is gone: the stage hears what it hears when its window is left, once.
+// What was held on the pad is forgotten with it.
+const breaks=[];view.dispatchEvent=e=>breaks.push(e.type)
+stage.pad('KeyJ',true);stage.rest();assert.deepEqual(breaks.splice(0),['blur'])
+stage.pad('Start',true);stage.pad('Start',false)
+assert.deepEqual(heard.splice(0),['keydown Escape "Escape"','keydown Escape "Escape"','keyup Escape "Escape"'],'A button of the pad that is gone still holds Escape')
 // With nothing chosen A presses nothing.
 page.activeElement=body;stage.pad('Space',true);assert.deepEqual(pressed,[])
 // A fault in a stage is reported. It does not reach the loop of the main game.

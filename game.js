@@ -2380,7 +2380,8 @@ function pollPad(){
    for(const k of released)portal?.pad(k,false)
    for(const k of pressed)portal?.pad(k,true)
    if(pressed.length){padActive=true;touch=false}
-   if(!p)padActive=false
+   // A pad that goes away stops the game that was played with it, here as in the main game.
+   if(!p){if(padActive)portal?.rest();padActive=false}
    return
  }
  if(!p){

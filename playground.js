@@ -109,9 +109,21 @@ export function openArcade(game,options,returnToGame){
  })
  // One call for each press and each release of the pad, never for a button held down.
  // It comes from the loop of the main game, which has to go on whatever a stage does.
+ // B and Start are the same key for a stage, Escape. Pressed together they are one
+ // press of it, not a pause and its end: the key is down while either of them is.
+ const held=new Map()
  function pad(button,down){
    const [code,key]=padKeys[button]||[]
    if(!code||ctrl.signal.aborted)return
+   const fingers=held.get(code)||held.set(code,new Set()).get(code)
+   if(down){
+     const other=fingers.size&&!fingers.has(button)
+     fingers.add(button)
+     if(other)return
+   }else{
+     fingers.delete(button)
+     if(fingers.size)return
+   }
    const doc=frame.isConnected&&frame.contentDocument
    if(!doc){
      // Before the stage is there, the one button on show leads back.
@@ -126,5 +138,13 @@ export function openArcade(game,options,returnToGame){
      if(target.dispatchEvent(event)&&down&&code!=='Escape')choose(doc,code)
    }catch(error){console.error(error)}
  }
- return {pad}
+ // The pad is gone in the middle of a game. The stage takes the break it takes when its
+ // window is left: that way of its own only stops a game, it resumes and leaves nothing.
+ function rest(){
+   held.clear()
+   const view=!ctrl.signal.aborted&&frame.isConnected&&frame.contentDocument?.defaultView
+   if(!view)return
+   try{view.dispatchEvent(new view.Event('blur'))}catch(error){console.error(error)}
+ }
+ return {pad,rest}
 }

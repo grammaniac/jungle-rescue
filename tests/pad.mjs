@@ -26,8 +26,11 @@ async function visit(browser,name){
     const pad={connected:true,mapping:'standard',id:'Stand-in standard pad',index:0,axes:[0,0,0,0],
       buttons:Array.from({length:17},()=>({pressed:false,touched:false,value:0})),timestamp:0}
     window.polls=0
-    navigator.getGamepads=()=>{polls++;pad.timestamp=performance.now();return [pad,null,null,null]}
+    let plugged=true
+    navigator.getGamepads=()=>{polls++;pad.timestamp=performance.now();return [plugged?pad:null,null,null,null]}
     window.button=(i,on)=>{pad.buttons[i].pressed=on;pad.buttons[i].value=+on}
+    // Pulled out and put back. Its buttons stay as they were.
+    window.plug=on=>{plugged=on}
     window.frames=n=>new Promise(done=>{const next=()=>n--?requestAnimationFrame(next):done();next()})
     window.scores=[]
     addEventListener('message',e=>{if(e.data?.channel==='jungle17'&&e.data.kind==='score')scores.push(e.data)})
@@ -47,6 +50,9 @@ async function visit(browser,name){
   const frames=n=>page.evaluate(n=>frames(n),n)
   // Six frames down and six frames up, as in the first evaluation.
   const tap=(button,down=6)=>page.evaluate(async([i,down])=>{button(i,true);await frames(down);button(i,false);await frames(6)},[buttons[button],down])
+  // Two buttons that go down in the same reading of the pad, and up in the same one.
+  const both=(one,other)=>page.evaluate(async([a,b])=>{button(a,true);button(b,true);await frames(6);button(a,false);button(b,false);await frames(6)},[buttons[one],buttons[other]])
+  const plug=async on=>{await page.evaluate(on=>plug(on),on);await frames(8)}
   const main=()=>page.evaluate(()=>({polls,title:document.querySelector('#modal').hidden?'':document.querySelector('#panel h2')?.textContent||'',
     choice:document.activeElement?.textContent?.trim()||'',stage:!!document.querySelector('#arcade')}))
   const inner=()=>stage().evaluate(()=>{
@@ -106,7 +112,7 @@ async function visit(browser,name){
     assert.deepEqual(await page.evaluate(()=>others),[],name+': something else than the pad was used')
     await context.close()
   }
-  return {page,stage,set,frames,tap,main,inner,pick,ready,reach,round,alive,fidget,shot,done}
+  return {page,stage,set,frames,tap,both,plug,main,inner,pick,ready,reach,round,alive,fidget,shot,done}
 }
 
 // The path of the first evaluation: 동물 도감 → 우리들의 사진 → 전원 기념사진 and back.
@@ -168,7 +174,21 @@ async function dance(browser){
   await p.shot('beat-1-pause')
   await p.tap('Start');assert.equal((await p.inner()).layers,'live')
   await p.tap('B');assert.equal((await p.inner()).layers,'live overlay')
+  // B and Start are both the way back. In one reading of the pad they are one step of it,
+  // not a pause and its end.
+  await p.both('B','Start');assert.equal((await p.inner()).layers,'live','B and Start at once are no step at all')
+  await p.both('Start','B');assert.equal((await p.inner()).layers,'live overlay','B and Start at once paused the round and went on with it')
+  await p.tap('Start');assert.equal((await p.inner()).layers,'live')
+  // The pad goes away in the middle of the round. The round stops, as the main game does.
+  await p.set('Right',true);await p.frames(3);await p.plug(false)
+  assert.equal((await p.inner()).layers,'live overlay','The round went on without its pad')
+  // It comes back, goes and comes again: a round that rests is not woken by that.
+  await p.set('Right',false);await p.plug(true);await p.plug(false);await p.plug(true)
+  assert.deepEqual(await p.inner().then(i=>[i.layers,i.choice]),['live overlay','continue'],'A pad that came or went changed the round that rests')
   await p.reach('abandon');await p.tap('A');assert.equal((await p.inner()).layers,'home')
+  // On the first screen there is nothing to stop, and nothing is left.
+  await p.plug(false);await p.plug(true)
+  assert.deepEqual([(await p.inner()).layers,(await p.main()).stage],['home',true],'The stage was left when the pad went away')
 
   // A whole round on the direction pad, on the clock that the start button shares.
   await p.set('A',true);const start=performance.now();await wait(80);await p.set('A',false)
@@ -226,7 +246,17 @@ async function tiles(browser){
   await p.tap('Start',50);assert.deepEqual(await p.inner().then(i=>[i.layers,i.choice,i.run.paused]),['modal','continue',true])
   await p.round('continue exit',true)
   await p.tap('B');assert.deepEqual(await p.inner().then(i=>[i.layers,i.run.paused]),['',false])
-  await p.tap('Start');await p.reach('exit');await p.tap('A');assert.equal((await p.inner()).run.phase,'home')
+  // B and Start at once are one step back here too: the run is paused and stays so.
+  await p.both('B','Start');assert.deepEqual(await p.inner().then(i=>[i.layers,i.run.paused]),['modal',true],'B and Start at once paused the run and went on with it')
+  await p.both('Start','B');assert.deepEqual(await p.inner().then(i=>[i.layers,i.run.paused]),['',false])
+  // Without its pad the run stops, and the direction that was held is let go.
+  await p.set('Right',true);await p.frames(3);await p.plug(false)
+  assert.deepEqual(await p.inner().then(i=>[i.layers,i.run.paused]),['modal',true],'The run went on without its pad')
+  await p.set('Right',false);await p.plug(true);await p.plug(false);await p.plug(true)
+  assert.deepEqual(await p.inner().then(i=>[i.layers,i.choice,i.run.paused]),['modal','continue',true],'A pad that came or went changed the run that rests')
+  await p.reach('exit');await p.tap('A');assert.equal((await p.inner()).run.phase,'home')
+  await p.plug(false);await p.plug(true)
+  assert.deepEqual([(await p.inner()).run.phase,(await p.main()).stage],['home',true],'The stage was left when the pad went away')
   await p.tap('B');assert.deepEqual(await p.main().then(m=>[m.stage,m.title]),[false,'정글 놀이터'])
   await p.alive('after the last way out')
   await p.done()
