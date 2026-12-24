@@ -2331,6 +2331,8 @@ const say=h=>h.replace(/Shift|Space|\b[WASDEJRQ]\b/g,k=>{
  return padActive?'['+glyph[code]+']':touch?'['+(pads[k]||'점프')+']':keyLabel(bindings[actions.indexOf(code)])
 })
 let padKeys=new Set(),padDevice=null
+// What was down on a pad at the moment it came back, until it is let go.
+let padSeen=false,padStale=new Set()
 function rumblePad(){
  if(!buzz)return
  if(padActive)padDevice?.vibrationActuator?.playEffect?.('dual-rumble',{duration:85,weakMagnitude:.32,strongMagnitude:.12})?.catch?.(()=>{})
@@ -2368,8 +2370,16 @@ function pollPad(){
  if(!navigator.getGamepads||document.hidden)return
  let p
  try{p=Array.from(navigator.getGamepads()).find(p=>p?.connected&&p.mapping==='standard')}catch{return}
+ // Another pad in the place of the one that was read: first the one that was read is gone.
+ if(p&&padDevice&&p.index!==padDevice.index)p=undefined
  if(!p&&!padDevice)return
  const next=p?controllerState(p):new Set()
+ // A pad that comes back can have a button down: one that was never let go, or the one that
+ // woke it. Nobody pressed that now, so it pauses, continues, confirms and moves nothing. It
+ // counts again once it has been let go. The first pad of a visit is taken as it is: its
+ // first press is often the one that makes the browser show it.
+ if(p&&!padDevice){if(padSeen)padStale=new Set(next);padSeen=true}
+ for(const k of padStale)if(next.has(k))next.delete(k);else padStale.delete(k)
  const released=[...padKeys].filter(k=>!next.has(k))
  for(const k of released)keys.delete(k)
  const pressed=[...next].filter(k=>!padKeys.has(k))

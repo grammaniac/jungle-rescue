@@ -1,6 +1,7 @@
 // A standard gamepad is the only input: into the photo studio and into both stages of
 // the playground, around inside them, and back out one step at a time. The pad is a
 // stand-in that the page reads through navigator.getGamepads, as it reads a real one.
+// It also goes away and comes back, in both stages and in the main game, with buttons down.
 // Build first with python3 scripts/offline.py. Run with node tests/pad.mjs, about two
 // minutes. A folder as the first argument receives pictures of the screens.
 // node tests/pad.mjs '' clock plays one round by the clock of Node instead, with short
@@ -65,6 +66,17 @@ async function visit(browser,name){
   // Two buttons that go down in the same reading of the pad, and up in the same one.
   const both=(one,other)=>page.evaluate(async([a,b])=>{button(a,true);button(b,true);await frames(6);button(a,false);button(b,false);await frames(6)},[buttons[one],buttons[other]])
   const plug=async on=>{await page.evaluate(on=>plug(on),on);await frames(8)}
+  // The pad goes away and comes back with these buttons down: never let go, or pressed to
+  // wake it. Half a second later they are let go. The look is taken after each of the two.
+  async function back(held,look){
+    await plug(false)
+    for(const button of held)await set(button,true)
+    await plug(true);await frames(30)
+    const came=await look()
+    for(const button of held)await set(button,false)
+    await frames(12)
+    return [came,await look()]
+  }
   const main=()=>page.evaluate(()=>({polls,title:document.querySelector('#modal').hidden?'':document.querySelector('#panel h2')?.textContent||'',
     choice:document.activeElement?.textContent?.trim()||'',stage:!!document.querySelector('#arcade')}))
   const inner=()=>stage().evaluate(()=>{
@@ -124,7 +136,7 @@ async function visit(browser,name){
     assert.deepEqual(await page.evaluate(()=>others),[],name+': something else than the pad was used')
     await context.close()
   }
-  return {page,context,stage,set,frames,tap,both,plug,main,inner,pick,ready,reach,round,alive,fidget,shot,done}
+  return {page,context,stage,set,frames,tap,both,plug,back,main,inner,pick,ready,reach,round,alive,fidget,shot,done}
 }
 
 // The path of the first evaluation: 동물 도감 → 우리들의 사진 → 전원 기념사진 and back.
@@ -197,6 +209,22 @@ async function dance(browser){
   // It comes back, goes and comes again: a round that rests is not woken by that.
   await p.set('Right',false);await p.plug(true);await p.plug(false);await p.plug(true)
   assert.deepEqual(await p.inner().then(i=>[i.layers,i.choice]),['live overlay','continue'],'A pad that came or went changed the round that rests')
+  // It comes back with a button down. Nobody pressed that now: the round rests on, and
+  // letting go of the button is no press either.
+  const resting=()=>p.inner().then(i=>i.layers+' · '+i.choice)
+  for(const held of [['B'],['Start'],['A'],['B','Start']]){
+    assert.deepEqual(await p.back(held,resting),['live overlay · continue','live overlay · continue'],
+      held.join(' and ')+' down while the pad came back went on with the round that rests')
+  }
+  // A pause that B made itself, and B never let go (V18-15). Pressed anew, B is one step
+  // again, and the next press the next step.
+  await p.tap('Start');assert.equal((await p.inner()).layers,'live')
+  await p.set('B',true);await p.frames(6);assert.equal((await p.inner()).layers,'live overlay')
+  await p.plug(false);await p.plug(true);await p.frames(30)
+  assert.equal((await p.inner()).layers,'live overlay','B held through a pad that went and came back went on with the round')
+  await p.set('B',false);await p.frames(12);assert.equal((await p.inner()).layers,'live overlay','Letting go of B went on with the round')
+  await p.tap('B');assert.equal((await p.inner()).layers,'live','B pressed anew after the pad came back did nothing')
+  await p.tap('B');assert.equal((await p.inner()).layers,'live overlay')
   await p.reach('abandon');await p.tap('A');assert.equal((await p.inner()).layers,'home')
   // On the first screen there is nothing to stop, and nothing is left.
   await p.plug(false);await p.plug(true)
@@ -253,7 +281,7 @@ async function dance(browser){
   await p.tap('B');assert.equal((await p.inner()).layers,'home')
   await p.tap('B');assert.deepEqual(await p.main().then(m=>[m.stage,m.title]),[false,'정글 놀이터'])
   await p.done()
-  console.log('PASS: 정글 비트 by pad alone: in, pause and back, a round on the direction pad ('+stats+'), and out')
+  console.log('PASS: 정글 비트 by pad alone: in, pause and back, a round on the direction pad ('+stats+'), a pad that comes back with a button down ends no pause, and out')
   console.log('      '+told.line)
 }
 
@@ -370,6 +398,17 @@ async function tiles(browser){
   assert.deepEqual(await p.inner().then(i=>[i.layers,i.run.paused]),['modal',true],'The run went on without its pad')
   await p.set('Right',false);await p.plug(true);await p.plug(false);await p.plug(true)
   assert.deepEqual(await p.inner().then(i=>[i.layers,i.choice,i.run.paused]),['modal','continue',true],'A pad that came or went changed the run that rests')
+  // As in the other stage: what is down when the pad comes back is no press.
+  const halted=()=>p.inner().then(i=>i.layers+' · '+i.choice+' · '+(i.run.paused?'paused':'running'))
+  for(const held of [['B'],['Start'],['A'],['B','Start']]){
+    assert.deepEqual(await p.back(held,halted),['modal · continue · paused','modal · continue · paused'],
+      held.join(' and ')+' down while the pad came back went on with the run that rests')
+  }
+  await p.tap('B');assert.deepEqual(await p.inner().then(i=>[i.layers,i.run.paused]),['',false],'B pressed anew after the pad came back did nothing')
+  await p.set('B',true);await p.frames(6);assert.deepEqual(await p.inner().then(i=>[i.layers,i.run.paused]),['modal',true])
+  await p.plug(false);await p.plug(true);await p.frames(30)
+  assert.deepEqual(await p.inner().then(i=>[i.layers,i.run.paused]),['modal',true],'B held through a pad that went and came back went on with the run')
+  await p.set('B',false);await p.frames(12);assert.deepEqual(await p.inner().then(i=>[i.layers,i.choice,i.run.paused]),['modal','continue',true],'Letting go of B went on with the run')
   await p.reach('exit');await p.tap('A');assert.equal((await p.inner()).run.phase,'home')
   await p.plug(false);await p.plug(true)
   assert((await p.main()).stage,'The stage was left when the pad went away')
@@ -377,7 +416,35 @@ async function tiles(browser){
   await p.tap('B');assert.deepEqual(await p.main().then(m=>[m.stage,m.title]),[false,'정글 놀이터'])
   await p.alive('after the last way out')
   await p.done()
-  console.log('PASS: 타일 러시 by pad alone: in three times with a restless thumb, a level chosen, steering, a jump, pause and back, and out')
+  console.log('PASS: 타일 러시 by pad alone: in three times with a restless thumb, a level chosen, steering, a jump, pause and back, a pad that comes back with a button down ends no pause, and out')
+}
+
+// The main game. It pauses when the pad that it is played with goes away, and it rests
+// until a button is pressed anew: what is down when the pad comes back is no press.
+async function journey(browser){
+  const p=await visit(browser,'the main game')
+  await p.pick('최종 미션 다시 하기',/^최종 미션 다시 하기/)
+  await p.page.waitForFunction(()=>document.querySelector('#menu').hidden&&!document.querySelector('#hud').hidden)
+  await p.frames(12);await p.tap('Right',10)
+  const paused=()=>p.main().then(m=>m.title+' · '+m.choice),resting='일시 정지 · 계속하기'
+  assert.equal((await p.main()).title,'','The game is not in play')
+  await p.plug(false);assert.equal(await paused(),resting,'The main game went on without its pad')
+  await p.plug(true);await p.plug(false);await p.plug(true)
+  assert.equal(await paused(),resting,'A pad that came or went changed the game that rests')
+  for(const held of [['B'],['Start'],['A'],['B','Start'],['Down']]){
+    assert.deepEqual(await p.back(held,paused),[resting,resting],held.join(' and ')+' down while the pad came back '+(held[0]==='Down'?'moved the choice':'went on with the game'))
+  }
+  await p.shot('main-1-rests')
+  // Pressed anew, Start goes on with the game. Then it pauses, is never let go, and the pad goes and comes back.
+  await p.tap('Start');assert.equal((await p.main()).title,'','Start pressed anew after the pad came back did nothing')
+  await p.set('Start',true);await p.frames(6);assert.equal(await paused(),resting)
+  await p.plug(false);await p.plug(true);await p.frames(30)
+  assert.equal(await paused(),resting,'Start held through a pad that went and came back went on with the game')
+  await p.set('Start',false);await p.frames(12);assert.equal(await paused(),resting,'Letting go of Start went on with the game')
+  await p.tap('B');assert.equal((await p.main()).title,'','B pressed anew did not go on with the game')
+  await p.tap('Start');assert.equal(await paused(),resting)
+  await p.done()
+  console.log('PASS: the main game by pad: it pauses when the pad goes away and rests until a button is pressed anew, whatever is down when the pad comes back')
 }
 
 // A stage that does not arrive shows one button. The pad presses it.
@@ -409,5 +476,5 @@ try{
   console.log(about)
   // One at a time: the round is played in time.
   if(measuring)await measure(browser)
-  else{await studio(browser);await dance(browser);await tiles(browser);await missing(browser)}
+  else{await studio(browser);await dance(browser);await tiles(browser);await journey(browser);await missing(browser)}
 }finally{await browser.close();web.close()}
