@@ -1,4 +1,5 @@
-import {refuge,sweep,sweepJump} from './wildfire.js?v=17.0'
+import {refuge,sweep,sweepJump} from './wildfire.js?v=18.0'
+import {ropeBridge} from './duri.js?v=18.0'
 
 // Ordered routes. An integer is the original obstacle at that gate.
 // Objects are independent playable sections, sharing one rescue and one score.
@@ -47,7 +48,7 @@ export const skills={
  19:['다래','빗장을 풀면 힘을 모아 문을 미세요'],
  26:['모루','숨은 덫을 찾아 안전한 길을 표시해요']
 }
-const {sin,cos,PI,max,min,hypot,abs}=Math
+const {sin,cos,tan,PI,max,min,hypot,abs}=Math
 const sat=t=>max(0,min(1,t)),smooth=t=>sat(t)**2*(3-2*sat(t))
 const sand=0xd7ad64,jade=0x267866,amber=0xffce55,wood=0x633826
 export function expedition(K){
@@ -148,6 +149,7 @@ export function expedition(K){
          post(set,k*1.64,s+8,6.4)
        }
        batch(q.bridge);q.bridge.rotation.x=-PI/2
+       q.rope=ropeBridge(K,q);friend=q.animal=q.rope.animal
      }else if(id===4){
        q.log=group(world,0,.77,s+3)
        stick(q.log,wood,-5,0,0,5,0,0,1.72)
@@ -271,17 +273,20 @@ export function expedition(K){
  }
  function call(q){
    const id=q.id
-   if(friend&&!trio&&!q.ruin)friend.visible=false
-   friend=id===7?K.croc(0,0,true):beast(world,0,0,id)
-   friend.rotation.y=PI
-   if(id===19)friend.scale.setScalar(.69)
-   q.animal=friend;q.called=true
+   if(!q.rope){
+     if(friend&&!trio&&!q.ruin)friend.visible=false
+     friend=id===7?K.croc(0,0,true):beast(world,0,0,id)
+     friend.rotation.y=PI
+     if(id===19)friend.scale.setScalar(.69)
+     q.animal=friend
+   }
+   q.called=true
    q.ring.material=blue;q.o.visible=false
    callTime=time;K.callFriend(id)
    if(q.net){
      q.net.root.visible=q.launch.root.visible=q.goal.root.visible=true
      msg('모루　·　붉은 그물을 넘어 초록 발자국으로!',1.4)
-   }else msg(skills[id][0]+'　·　'+skills[id][1],2.1)
+   }else if(!q.rope)msg(skills[id][0]+'　·　'+skills[id][1],2.1)
  }
  function retry(q,reason){
    hurt(reason,()=>{
@@ -525,17 +530,15 @@ export function expedition(K){
  function updateFriend(q,dt,input,advance){
    const age=time-callTime,u=smooth(age/1.56)
    let finish=false
-   if(q.bridge){
-     q.animal.position.set(q.x+(1.41-q.x)*u,sin(PI*u)*4.9,-q.s-u*8)
-     q.bridge.rotation.x=-PI/2*(1-smooth((age-.74)/1.11));finish=age>1.85
-   }else if(q.vine)finish=swing(q,age,input)
+   if(q.rope)finish=age>1.85
+   else if(q.vine)finish=swing(q,age,input)
    else if(q.log)finish=timber(q,age,dt,input)
    else if(q.rocks)finish=stones(q,age)
    else if(q.floats)finish=ferry(q,dt,input)
    else if(q.switches)finish=scout(q,u,input)
    else if(q.pads)finish=push(q,u,dt,input)
    else if(q.traps||q.net)finish=disarm(q,u,dt,advance)
-   q.animal.pose(time,Number(!finish))
+   if(!q.rope)q.animal.pose(time,Number(!finish))
    if(finish)reach(q)
  }
  function step(dt,input){
@@ -567,7 +570,7 @@ export function expedition(K){
      const [name]=skills[q.id]
      if(!q.called){
        p.s=min(p.s,q.s+1.24)
-       p.hint=here?'J　'+name+' 부르기':name+'의 표식　'+point(q)
+       p.hint=here?'J　'+(q.rope?name+'와 함께 다리 내리기':name+' 부르기'):name+'의 표식　'+point(q)
        if(here&&input.call)call(q)
      }
      if(q.called){
@@ -577,7 +580,9 @@ export function expedition(K){
        updateFriend(q,dt,input,advance)
      }
    }
-   if(friend&&!q.called)friend.pose(time,0)
+   const rope=sites[0]?.rope
+   if(rope)rope.step(time,sites[0].called?time-callTime:-1,p)
+   else if(friend&&!q.called)friend.pose(time,0)
    if(previous?.bridge&&p.s>=previous.s+2&&p.s<=previous.s+8){
      p.hint='나무다리 가운데로 이동'
      if(abs(p.x)>1.62&&p.y<.1)retry(previous,'물에 빠졌습니다')
@@ -588,7 +593,13 @@ export function expedition(K){
  function pose(hero){
    const q=target()
    if(!q.called)return
-   if(q.hanging){
+   if(q.rope){
+     // Raise the near arm, then bring it down as Duri heaves.
+     const age=time-callTime,w=smooth(age/.22)*(1-smooth((age-.42)/.34))
+     hero.limbs[2].rotation.x+=(2.5-hero.limbs[2].rotation.x)*w
+     hero.limbs[2].rotation.z-=.3*w
+     hero.bends[2].rotation.x+=(.34-hero.bends[2].rotation.x)*w
+   }else if(q.hanging){
      hero.body.rotation.x=-.21
      for(const j of [0,2]){
        hero.limbs[j].rotation.set(2.74,0,j?-.36:.36)
@@ -612,10 +623,34 @@ export function expedition(K){
  function view(cam,dt){
    const q=target()
    if(q.vine&&q.called)q.vine.shape(dt,q.hanging)
-   const widen=max(0,1.28-cam.aspect)
-   const back=6.85+widen*4.4
-   cam.position.set(p.x*.84,5.24+widen*1.8,-p.s+back)
-   cam.lookAt(p.x*.94,.75,-p.s-2.43)
+   const widen=max(0,1.28-cam.aspect),first=sites[0]
+   // Until the bridge is down the picture holds both Tom and Duri.
+   const pair=first?.rope?1-smooth((p.s-first.s-1.4)/2):0
+   // A wide screen follows Tom. A narrow one has no room for that and rests between the two.
+   const rest=p.x+(.55-p.x)*min(1,widen*1.6)
+   let aim=rest,far=0,back,high
+   for(let i=0;i<4;i++){
+     back=6.85+(widen+far)*4.4;high=5.24+(widen+far)*1.8
+     if(!pair)break
+     const drop=high-.75,deep=back+2.43,wide=tan(cam.fov*PI/360)*cam.aspect
+     // The middles of the view that keep a point in the picture, with room beside it.
+     const room=(X,y,ahead,beside)=>{
+       const half=wide*((high-y)*drop+(back+ahead)*deep)/hypot(drop,deep)-beside,lean=.84+.1*(back+ahead)/deep
+       return [(X-half)/lean,(X+half)/lean]
+     }
+     const [a,b]=room(p.x,2.2,0,1),[c,d]=room(3.04,1.5,first.s+.52-p.s,1.3)
+     // Tom comes first: the view goes with him before he reaches its edge.
+     aim=max(a,min(b,max(c,min(d,rest))))
+     // Where the two no longer fit side by side, step back as on a narrower screen.
+     const short=max(a,c)-min(b,d)
+     if(short<=0||i===3)break
+     far=min(.8,far+short/(10*wide))
+   }
+   const x=p.x+(aim-p.x)*pair
+   // The step back ends with the picture of the two, as gently as the view returns to Tom.
+   far*=pair;back=6.85+(widen+far)*4.4;high=5.24+(widen+far)*1.8
+   cam.position.set(x*.84,high,-p.s+back)
+   cam.lookAt(x*.94,.75,-p.s-2.43)
  }
  return {step,view,pose,get guide(){const q=target();return {q,n,sites,time}}}
 }

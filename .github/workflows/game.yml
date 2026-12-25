@@ -26,9 +26,11 @@ jobs:
       - run: node tests/joystick.mjs
       - run: node tests/peace.mjs
       - run: node tests/journal.mjs
+      - run: node tests/record-build.mjs
       - run: node tests/ascent.mjs
       - run: node tests/pursuit.mjs
       - run: node tests/section-retry.mjs
+      - run: node tests/retry-jump.mjs
       - run: node tests/epilogue.mjs
       - run: node tests/route-map.mjs
       - run: node tests/systems.mjs
@@ -36,7 +38,17 @@ jobs:
       - run: node tests/chorus.mjs
       - run: node tests/patrol.mjs
       - run: node tests/survey.mjs
+      - run: node tests/duri.mjs
+      - run: node tests/held-keys.mjs
+      - run: node tests/pad-return.mjs
+      - run: node tests/patience.mjs
+      - run: node tests/family.mjs
       - run: node tests/expedition.mjs
+      - run: node tests/drums.mjs
+      - run: node tests/wildfire.mjs
+      - run: node tests/old-bugs.mjs
+      - run: node arcade/beat/check.mjs
+      - run: node --test arcade/zone/*.test.cjs
       - run: python3 scripts/offline.py
       - run: node tests/offline.mjs
       - name: Save the tested HTML for a version tag

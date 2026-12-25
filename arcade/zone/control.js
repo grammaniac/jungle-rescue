@@ -167,7 +167,10 @@ function playGame(room){
  $('jump').onclick=e=>{if(!e.detail)jump()}
  document.addEventListener('contextmenu',e=>e.preventDefault())
  document.addEventListener('keydown',e=>{
-   if(e.metaKey||e.ctrlKey||e.altKey||e.repeat)return
+   if(e.metaKey||e.ctrlKey||e.altKey)return
+   // A key held down sends repeats, and a repeat is no press: it steers nothing, and it
+   // presses no button that has come under it, such as 계속하기 or 다시 도전.
+   if(e.repeat){if(e.code==='Space'||e.key==='Enter')e.preventDefault();return}
    const k=e.code
    if(!$('modal').hidden){
      if(k==='Escape'){e.preventDefault();phase==='result'?intro():resume()}
@@ -183,7 +186,7 @@ function playGame(room){
    }else if(k==='Enter'||k==='Space'){
      if(document.activeElement?.tagName==='BUTTON')return
      e.preventDefault();start(false)
-   }
+   }else if(k==='Escape')window.leaveGame()
  })
  document.addEventListener('keyup',e=>keys.delete(e.code))
  addEventListener('blur',pause)

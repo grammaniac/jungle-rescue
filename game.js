@@ -1,32 +1,34 @@
-import {guardAudio,patrolCycle} from './patrol.js?v=17.0'
-import {encounterStep,carePose} from './encounter.js?v=17.0'
-import {analogStick,walkStep,hopPosition,crosswind,cliffLaunch} from './movement.js?v=17.0'
-import {retryPlan,stageRewards} from './progress.js?v=17.0'
-import {playPulse,impactSound,animalCall} from './sound.js?v=17.0'
-import {viewportFov,obstacleView} from './camera.js?v=17.0'
-import {routes,skills,expedition} from './expedition.js?v=17.0'
-import {createChorus,knocks,knock} from './chorus.js?v=17.0'
-import {wildfire} from './wildfire.js?v=17.0'
-import {drums} from './drums.js?v=17.0'
-import {danceTom} from './arcade/beat/pose.js?v=17.0'
-import {openArcade,arcadeRecords,festivalName} from './playground.js?v=17.0'
-import {survey} from './survey.js?v=17.0'
-import {ascent} from './ascent.js?v=17.0'
-import {pursuit} from './pursuit.js?v=17.0'
-import {epilogue} from './epilogue.js?v=17.0'
-import {fieldJournal} from './journal.js?v=17.0'
-import {makeHead} from './portrait.js?v=17.0'
-import {createExplorer,posePortrait} from './explorer.js?v=17.0'
-import * as Heart from './heart.js?v=17.0'
-import {createOpening} from './opening.js?v=17.0'
-import {orangutan,contactCloud} from './canopy.js?v=17.0'
-import {swimPath,mouth,buoy} from './wild.js?v=17.0'
-import {actions,names,validKey,readProfile,journal,controllerState} from './camp.js?v=17.0'
-import {makeVine} from './vine.js?v=17.0'
-import {sampleMotion} from './motion.js?v=17.0'
-import * as T from './three.js?v=17.0'
-import {createForest} from './forest.js?v=17.0'
-import {story,fieldNotes} from './story.js?v=17.0'
+import {guardAudio,patrolCycle} from './patrol.js?v=18.0'
+import {encounterStep,carePose} from './encounter.js?v=18.0'
+import {analogStick,walkStep,hopPosition,crosswind,cliffLaunch} from './movement.js?v=18.0'
+import {retryPlan,stageRewards} from './progress.js?v=18.0'
+import {playPulse,impactSound,animalCall} from './sound.js?v=18.0'
+import {viewportFov,obstacleView} from './camera.js?v=18.0'
+import {routes,skills,expedition} from './expedition.js?v=18.0'
+import {createChorus,knocks,knock} from './chorus.js?v=18.0'
+import {wildfire} from './wildfire.js?v=18.0'
+import {drums} from './drums.js?v=18.0'
+import {danceTom} from './arcade/beat/pose.js?v=18.0'
+import {openArcade,arcadeRecords,festivalName} from './playground.js?v=18.0'
+import {survey} from './survey.js?v=18.0'
+import {ascent} from './ascent.js?v=18.0'
+import {pursuit} from './pursuit.js?v=18.0'
+import {epilogue} from './epilogue.js?v=18.0'
+import {welcome} from './duri.js?v=18.0'
+import {familyCrowd,familyFaces,familyPhoto,friendCount,portrait} from './family.js?v=18.0'
+import {fieldJournal} from './journal.js?v=18.0'
+import {makeHead} from './portrait.js?v=18.0'
+import {createExplorer,posePortrait} from './explorer.js?v=18.0'
+import * as Heart from './heart.js?v=18.0'
+import {createOpening} from './opening.js?v=18.0'
+import {orangutan,contactCloud} from './canopy.js?v=18.0'
+import {swimPath,mouth,buoy} from './wild.js?v=18.0'
+import {actions,names,validKey,readProfile,journal,controllerState} from './camp.js?v=18.0'
+import {makeVine} from './vine.js?v=18.0'
+import {sampleMotion} from './motion.js?v=18.0'
+import * as T from './three.js?v=18.0'
+import {createForest} from './forest.js?v=18.0'
+import {story,fieldNotes} from './story.js?v=18.0'
 const $=id=>document.getElementById(id), {sin,cos,PI,sqrt,abs,min,max,random}=Math
 const clamp=(x,l,h)=>max(l,min(x,h)),num=n=>String(n).padStart(2,'0')
 const icons={
@@ -121,6 +123,11 @@ function heartHUD(){
  $('heartKey').textContent=padActive?'LB':touch?'사용':keyLabel(bindings[actions.indexOf('KeyQ')])
 }
 $('heart').onclick=()=>{if(mode==='play'){audio();focusGame();useHeart()}}
+// A browser makes no click for a second finger while the first one holds the stick.
+// These two buttons are needed exactly then.
+for(const id of ['pause','heart'])$(id).onpointerup=e=>{
+ if(!e.isPrimary&&document.elementFromPoint(e.clientX,e.clientY)?.closest('#'+id))$(id).click()
+}
 function treasureStep(dt){
  if(!cache||cache.claimed||mode!=='play')return
  const c=cache,dist=Math.hypot(x-c.x,s-c.s)
@@ -628,7 +635,7 @@ let resumeButton=null,awayPause=false
 function modal(label,title,info,actions,close){
  resumeButton=null;awayPause=false
  pending=-1
- $('modal').hidden=false;$('panel').scrollTop=0
+ $('modal').hidden=false;$('panel').scrollTop=0;$('snapshot').hidden=true
  $('panel').innerHTML='<div class="rule"><i></i>'+label+'<i></i></div><h2>'+title+'</h2>'+info
  function add(cls,text,fn){let b=document.createElement('button');b.className=cls;b.innerHTML=text;b.onclick=fn;$('panel').append(b);return b}
  if(close){let b=add('',icon('close'),close);b.id='close';b.title='닫기'}
@@ -649,28 +656,80 @@ function playground(){
  ]
  modal('JUNGLE PLAYGROUND','정글 놀이터','<p>본편에서 구한 친구들이 무대에 합류해요.<br>'+(unlockedShows.length?'챕터 공연 '+unlockedShows.length+' / 6　·　언제든 다시 볼 수 있어요.':'5단계를 마치면 첫 챕터 공연이 열려요.')+'</p>',choices,dismiss)
 }
-function launchArcade(game,festival=0){
+let portal=null
+function launchArcade(game,festival=0,back){
  if(mode==='arcade')return
  const previous=mode
  mode='arcade'
  clearPlayInput()
  ac?.suspend?.()?.catch(()=>{})
- openArcade(game,{stars:stars.slice(),complete,festival,replay:previous==='menu',muted:muted||!volume},()=>{
-   mode=previous
+ const opened=openArcade(game,{stars:stars.slice(),complete,festival,replay:previous==='menu',muted:muted||!volume,photo:!!back},()=>{
+   mode=previous;portal=null
    clearPlayInput()
    if(!document.hidden)ac?.resume?.()?.catch(()=>{})
-   if(previous==='menu')playground()
+   if(back)back()
+   else if(previous==='menu')playground()
    $('panel').querySelector('button:not(#close)')?.focus({preventScroll:true})
  })
+ if(mode==='arcade')portal=opened
 }
 function chapterList(){
  if(practice)menu()
  modal('CHAPTERS','챕터 선택','<p>'+modeLabel()+'　·　'+modeGuide()+'<br>챕터를 선택하면 첫 단계부터 다시 시작합니다.</p>',[['구간 연습　·　전 30단계와 최종 관문',()=>practiceList(),'chapter'],['여정 지도　·　친구의 능력',()=>routeMap(Math.floor(current/5),chapterList),'chapter'],['플레이 테스트 기록',()=>openJournal(chapterList),'chapter'],...chapters.map((t,i)=>['<b>'+num(i+1)+'</b> '+t+'<small>'+(i<=unlocked?num(i*5+1)+' – '+num(i*5+5)+'　★ '+stars.slice(i*5,i*5+5).reduce((a,b)=>a+b,0)+'/15':'잠김')+'</small>',i<=unlocked?()=>prepareStage(()=>replayChapter(i*5,true)):null,'chapter'])],dismiss)}
+const friendName=n=>friends[n]?.[0]||levels[n][1]
+// Small portraits only. The 3D stage for the full photo loads when it is asked for.
+function familyPanel(back){
+ const all=()=>launchArcade('beat',0,()=>familyPanel(back)),found=friendCount(stars)
+ const note=complete?'전원 기념사진은 3D 무대에서 찍고 PNG로 저장할 수 있어요.':found===29?'마지막 우리에서 Julia를 구하면 전원 기념사진이 열려요.':'어두운 자리는 아직 만나지 못한 친구예요. 본편에서 구하면 사진에 들어와요.'
+ modal('FAMILY PHOTO','우리들의 사진',familyPhoto(stars,complete,friendName)+'<p>'+note+'</p>',
+   complete?[['전원 기념사진',all],['돌아가기',back]]:[['돌아가기',back],['전원 기념사진　·　잠김',null]],back)
+}
+// Beside the rescue message, and only for a friend who was not in the photo before.
+let joined=-1
+// The two who meet stand in the middle, so the badge keeps to the side of the message.
+// Without room there it goes above the buttons on a phone held sideways, beside the
+// stick's switch on a short upright one and above the message on a tall one.
+function placeJoined(){
+ const box=$('joined'),r=$('prompt').getBoundingClientRect?.()
+ if(joined<0||!r)return
+ const verbs=$('verbs').getBoundingClientRect(),low=$('moveToggle').getBoundingClientRect(),w=box.offsetWidth,h=box.offsetHeight
+ let left=r.right+12,top=(r.top+r.bottom-h)/2
+ if(left+w+12>=(verbs.width?verbs.left:innerWidth)){
+   if(verbs.width&&innerWidth>innerHeight){left=verbs.right-w;top=verbs.top-h-8}
+   else if(low.top>r.bottom&&low.right+w+12<=innerWidth&&r.top-h-6<innerHeight*.58){left=low.right+8;top=(low.top+low.bottom-h)/2}
+   else{left=max(8,(innerWidth-w)/2);top=r.top-h-6}
+ }
+ box.style.left=left+'px';box.style.top=top+'px'
+}
+function showJoined(n){
+ joined=n
+ $('joined').innerHTML=n<0?'':'<span class="disc">'+portrait(n)+'</span><span>'+friendName(n)+' 합류　·　<span class="count">'+friendCount(stars)+'/29</span></span>'
+ $('joined').classList.toggle('on',n>=0)
+ placeJoined()
+}
+// An instant photo lies in the free space beside the dialog, above it on a tall
+// screen, or pinned over its corner. The dialog and its buttons keep their places.
+function placeSnapshot(){
+ const box=$('snapshot'),r=$('panel').getBoundingClientRect?.()
+ if(box.hidden||!r)return
+ const side=innerWidth-r.right,beside=side>=84,above=!beside&&r.top>=106
+ const w=beside?min(side-24,214):above?min(r.top-48,214):58
+ box.style.width=w+'px';box.classList.toggle('small',w<86)
+ const h=box.offsetHeight
+ box.style.left=(beside?r.right+(side-w)/2:above?(innerWidth-w)/2:min(r.right-w+8,innerWidth-w-6))+'px'
+ box.style.top=(beside?(innerHeight-h)/2:above?(r.top-h)/2:max(6,r.top-14))+'px'
+}
+function showSnapshot(open){
+ const box=$('snapshot')
+ box.innerHTML=familyCrowd(stars,complete,friendName)+'<b>우리들의 사진</b>'
+ box.onclick=open;box.hidden=false;placeSnapshot()
+}
 function album(){
  let saved=stars.filter(Boolean).length,sum=stars.reduce((a,b)=>a+b,0)
- modal('RESCUED','동물 도감','<p>구출 '+saved+' / 30　·　★ '+sum+' / 90<br><small>구조한 동물을 눌러 사진과 키링을 만나 보세요.<br>★ 구조 성공　★ 실패 없이　★ 목표 시간 안에</small></p><div class="album"><button class="animal tomCard" id="tomCard"><b>Tom</b> 탐험가 사진관 <small>· 전신과 얼굴</small></button>'+(stars[7]?'<button class="animal tomCard" id="crocCard"><b>악어 뚝</b> 야생 관찰 <small>· 코끝에 나비</small></button>':'')+'<button class="animal gemGuide" id="gemGuide">정글의 심장　·　숨은 보석과 단서　›</button><button class="animal friendBook" id="friendBook">숲의 인연　·　보상과 배지 보기　›</button>'+levels.map(([,name],i)=>stars[i]?'<button class="animal" id="animal'+i+'"><b>'+num(i+1)+'</b> '+(friends[i]?.[0]||name)+'<small>'+rate(stars[i])+'<br>최단 '+best[i].toFixed(1)+'초</small></button>':'<div class="locked"><b>'+num(i+1)+'</b> ???<small>미구출</small></div>').join('')+'</div>',[['확인',dismiss]],dismiss)
+ modal('RESCUED','동물 도감','<p>구출 '+saved+' / 30　·　★ '+sum+' / 90<br><small>구조한 동물을 눌러 사진과 키링을 만나 보세요.<br>★ 구조 성공　★ 실패 없이　★ 목표 시간 안에</small></p><div class="album"><button class="animal tomCard ourPhoto" id="ourPhoto">'+familyFaces(stars)+'<span><b>우리들의 사진</b><small>'+friendCount(stars)+' / 29</small></span></button><button class="animal tomCard" id="tomCard"><b>Tom</b> 탐험가 사진관 <small>· 전신과 얼굴</small></button>'+(stars[7]?'<button class="animal tomCard" id="crocCard"><b>악어 뚝</b> 야생 관찰 <small>· 코끝에 나비</small></button>':'')+'<button class="animal gemGuide" id="gemGuide">정글의 심장　·　숨은 보석과 단서　›</button><button class="animal friendBook" id="friendBook">숲의 인연　·　보상과 배지 보기　›</button>'+levels.map(([,name],i)=>stars[i]?'<button class="animal" id="animal'+i+'"><b>'+num(i+1)+'</b> '+(friends[i]?.[0]||name)+'<small>'+rate(stars[i])+'<br>최단 '+best[i].toFixed(1)+'초</small></button>':'<div class="locked"><b>'+num(i+1)+'</b> ???<small>미구출</small></div>').join('')+'</div>',[['확인',dismiss]],dismiss)
  if(stars[7])$('crocCard').onclick=()=>gallery(-2)
  $('tomCard').onclick=()=>gallery(-1)
+ $('ourPhoto').onclick=()=>familyPanel(album)
  $('friendBook').onclick=bondPanel
  $('gemGuide').onclick=heartGuide
  for(let n=0;n<30;n++)if(stars[n]){
@@ -1255,7 +1314,7 @@ $('import').onchange=async e=>{
    if(file.size>16384)throw Error()
    const data=readProfile(JSON.parse(await file.text()))
    if(mode==='menu')confirmProfile(data)
- }catch{notice('유효한 V7~V15 기록 파일이 아닙니다. 기존 기록은 유지됩니다.')}
+ }catch{notice('유효한 V7 이후 기록 파일이 아닙니다. 기존 기록은 유지됩니다.')}
 }
 function options(){
  const back=settings
@@ -2091,7 +2150,7 @@ function beast(parent,x,s,n,distant=false,patrol=false){
    '앞지느러미로 물살을 가르듯 저어요.','큰 뿔을 내밀며 고개를 힘차게 흔들어요.','아기에게 화답하듯 귀를 흔들고 코를 들어요.',
    '꼬리에 숨어 있다가 한쪽 눈을 빼꼼 내밀어요.','발소리를 죽이고 몸을 낮춰요.','양팔로 가슴을 번갈아 두드려요.'
  ][n]
- p.species=n;p.trunk=snout?.joint;p.tailBone=tail.joint
+ p.species=n;p.trunk=snout?.joint;p.tailBone=tail.joint;p.head=face.joint
  if(n===0)p.arms=legs.filter(([arm])=>arm.joint.position.y>.8).map(([arm])=>arm.joint)
  const ray=new T.Vector3(),tip=new T.Vector3(),turn=new T.Quaternion()
  p.pose=(time,move=0)=>{
@@ -2100,7 +2159,7 @@ function beast(parent,x,s,n,distant=false,patrol=false){
    const u=time+n*.63,cycle=sin(time*(bird?12:ele?6:10))
    const gallery=mode==='gallery',free=p===captive&&mode==='rescue'
    const greet=p.greetedAt!==undefined
-   const scene=gallery?fieldTime%5:free?clamp((st-.78)*2.08,0,2.55):greet?clamp((t-p.greetedAt)*2.4,0,2.55):0
+   const scene=gallery?fieldTime%5:free&&n?clamp((st-.78)*2.08,0,2.55):greet?clamp((t-p.greetedAt)*2.4,0,2.55):0
    const pulse=(a,b,d,e)=>ease((scene-a)/(b-a))*(1-ease((scene-d)/(e-d)))
    const beat=pulse(.15,.82,1.53,2.41),late=pulse(.39,1.12,1.75,2.47)
    const breath=sin(u*3.6),look=sin(u*1.6)*sin(u*.69)*(1-.91*beat)
@@ -2272,13 +2331,15 @@ const say=h=>h.replace(/Shift|Space|\b[WASDEJRQ]\b/g,k=>{
  return padActive?'['+glyph[code]+']':touch?'['+(pads[k]||'점프')+']':keyLabel(bindings[actions.indexOf(code)])
 })
 let padKeys=new Set(),padDevice=null
+// What was down on a pad at the moment it came back, until it is let go.
+let padSeen=false,padStale=new Set()
 function rumblePad(){
  if(!buzz)return
  if(padActive)padDevice?.vibrationActuator?.playEffect?.('dual-rumble',{duration:85,weakMagnitude:.32,strongMagnitude:.12})?.catch?.(()=>{})
  else if(touch)navigator.vibrate?.(25)
 }
 function padMenu(k){
- const root=!$('modal').hidden?$('panel'):$('menu')
+ const root=!$('modal').hidden?$('modal'):$('menu')
  if(k==='KeyJ'||k==='Start'){
    if(pending>=0){pending=-1;options();return}
    if(!$('modal').hidden)$('close')?.click()
@@ -2309,11 +2370,30 @@ function pollPad(){
  if(!navigator.getGamepads||document.hidden)return
  let p
  try{p=Array.from(navigator.getGamepads()).find(p=>p?.connected&&p.mapping==='standard')}catch{return}
+ // Another pad in the place of the one that was read: first the one that was read is gone.
+ if(p&&padDevice&&p.index!==padDevice.index)p=undefined
  if(!p&&!padDevice)return
  const next=p?controllerState(p):new Set()
- for(const k of padKeys)if(!next.has(k))keys.delete(k)
+ // A pad that comes back can have a button down: one that was never let go, or the one that
+ // woke it. Nobody pressed that now, so it pauses, continues, confirms and moves nothing. It
+ // counts again once it has been let go. The first pad of a visit is taken as it is: its
+ // first press is often the one that makes the browser show it.
+ if(p&&!padDevice){if(padSeen)padStale=new Set(next);padSeen=true}
+ for(const k of padStale)if(next.has(k))next.delete(k);else padStale.delete(k)
+ const released=[...padKeys].filter(k=>!next.has(k))
+ for(const k of released)keys.delete(k)
  const pressed=[...next].filter(k=>!padKeys.has(k))
  padKeys=next;padDevice=p
+ // A stage of the playground has its own sound and its own keys. It gets each press
+ // and each release once, and a button held on the way in or out belongs to neither.
+ if(mode==='arcade'){
+   for(const k of released)portal?.pad(k,false)
+   for(const k of pressed)portal?.pad(k,true)
+   if(pressed.length){padActive=true;touch=false}
+   // A pad that goes away stops the game that was played with it, here as in the main game.
+   if(!p){if(padActive)portal?.rest();padActive=false}
+   return
+ }
  if(!p){
    if(padActive&&mode==='play')pause()
    padActive=false;return
@@ -2337,7 +2417,7 @@ function pollPad(){
  }
 }
 
-const gameKeys=new Set(actions)
+const gameKeys=new Set(actions),moveKeys=new Set(['KeyW','KeyS','KeyA','KeyD','ShiftLeft'])
 // Keep the on-screen controls independent of keyboard and gamepad releases.
 // A sprint belongs to the current forward touch, never to the next one.
 const fingersDown=new Map()
@@ -2457,6 +2537,10 @@ function jumpStatus(flying){
 let jumpBuffer=0
 function takeOff(){
  if(magic||mode!=='play'||state!=='walk'||type!=='log')return
+ // A jump begins on the input itself, so it is a sign of being ready like any other and ends
+ // the wait after a new try. A click of the button, or a key or a finger that is up again
+ // before the next frame, leaves nothing behind that the frame could take for that sign.
+ if(field?.waitingForInput){field.waitingForInput=false;flash=0}
  if(travel>0){
  if(travel<.16)jumpBuffer=.16
  return
@@ -2501,10 +2585,14 @@ function press(k){
  return trans[k]||k
 }
 addEventListener('keydown',e=>{
- if(mode==='arcade')return
  // Leave browser shortcuts (reload, dev tools, tab switching) alone.
  if(document.hidden||e.ctrlKey||e.metaKey||e.altKey)return
- if(pending>=0){bindKey(e);return}
+ // A repeat presses no button. A key held from before must not answer the dialog that
+ // opens under it, and a long Enter must not go on to the next one. While a stage of
+ // the playground is on its way that dialog is the one with the way back.
+ if(e.repeat&&(e.key==='Enter'||inputCode(e)==='Space'))e.preventDefault()
+ if(mode==='arcade')return
+ if(pending>=0){if(!e.repeat)bindKey(e);return}
  padActive=false
  let k=mappedKey(e),playKey=gameKeys.has(k)
  if(mode==='pause'&&resumeButton){
@@ -2531,16 +2619,24 @@ addEventListener('keydown',e=>{
    return
  }
  if(mode==='gallery'&&$('modal').hidden){
-   if(k==='Escape'){if(studio.clean)cleanPortrait(false);else closeGallery()}
+   if(k==='Escape'&&!e.repeat){if(studio.clean)cleanPortrait(false);else closeGallery()}
    if(k==='KeyA'||k==='KeyD')angle+=k==='KeyA'?-.23:.23
    return
  }
  if(playKey&&!e.repeat)touch=false
  if(mode==='play'&&(playKey||e.code==='Space'))e.preventDefault()
- if(e.repeat&&(k==='Escape'||k==='KeyQ'||keys.has(k)))return
+ // A held key sends repeats, and a repeat is no press. A break empties the held keys,
+ // so the repeats that follow would jump, grab, call or reset by themselves. They only
+ // bring a direction or the sprint back, as long as that key is still down. Not while
+ // the game waits for the player after a new try: a key that was never let go is no
+ // sign of being ready, just as a thumb or a pad that stayed where it was is none.
+ if(e.repeat&&(playKey||k==='Escape')){
+   if(mode==='play'&&moveKeys.has(k)&&!keys.has(k)&&!field?.waitingForInput){keys.add(k);if(k==='KeyS')setTouchRun(false)}
+   return
+ }
  if(k==='Escape'){if(!$('modal').hidden){if($('close'))$('close').click()}else pause();return}
  if(mode==='menu'&&e.target===themeButton&&(k==='Enter'||e.code==='Space'))return
- if(mode==='menu'&&$('modal').hidden&&k==='Enter'&&document.activeElement===document.body){audio();$('play').click();return}
+ if(mode==='menu'&&$('modal').hidden&&k==='Enter'&&!e.repeat&&document.activeElement===document.body){audio();$('play').click();return}
  if(mode==='play'&&playKey)down(k)
  audio()
 },true)
@@ -2607,7 +2703,7 @@ function resize(){
  const [w,h]=quality==='high'?[2160,1440]:software?[780,500]:lowDetail()?[1280,800]:[1650,1050]
  renderer.setPixelRatio(min(devicePixelRatio,w/innerWidth,h/innerHeight)*(quality==='auto'?frameScale:1));renderer.setSize(innerWidth,innerHeight,false)
 }
-addEventListener('resize',()=>{releaseStick();resize()})
+addEventListener('resize',()=>{releaseStick();resize();placeJoined();placeSnapshot()})
 function msg(txt,time=1.9){$('toast').hidden=false;$('toast').textContent=txt;flash=time}
 const glowPad=(x,s,w=2)=>box(land,gold,x,.09,s,w,.06,.1)
 function plank(x,s,w,l,h=0){
@@ -2982,7 +3078,7 @@ function setupRenderer(){
 }
 function disposeScene(){
  stopPatrol()
- chorus=null;trek=null
+ chorus=null;trek=null;showJoined(-1)
  field={};bout=null;magic=cache=aid=meeting=null;friendGift=false;$('toast').classList.remove('gift')
  garbage.forEach(g=>g.dispose());garbage=[]
  forest=world=hero=shadow=exhibit=cage=captive=door=marker=water=mist=sun=land=fire=null
@@ -3002,6 +3098,7 @@ function start(n,part=0,attached=false){
  state='walk';x=y=v=vy=t=st=anim=run=flash=0;life=3;timer=0;s=type==='cliff'?2.6:0;hint='';mood='';hop=null
  fauna=[];landscape();build();fieldDetails();cageBuild();batch(land)
  hero=explorer()
+ if(!L)firstFriend=welcome(T)
  if(friends[bonds.charm]&&stars[bonds.charm])charm(hero,bonds.charm)
  placeMeeting()
  const site=Heart.findSite(L,wallet)
@@ -3155,7 +3252,7 @@ function win(){
    if(L===29&&phase===3&&cinema){beginChorus();return}
    mode='rescue';change('rescue');chord();voice(L);return
  }
- const firstGift=!stars[L]&&friends[L]
+ const firstGift=!stars[L]&&friends[L],firstTime=!stars[L]&&L<29
  if(!trek&&L===4&&!stars[4]){
    field.gift=giftLeaf(world,0,0,0,.77)
    field.gift.visible=false
@@ -3175,6 +3272,7 @@ function win(){
  save()
  const duration=(journey?.retried?'재도전 후 ':'')+(journey?.time??clock).toFixed(1)+'초'
  $('prompt').classList.remove('now');$('jumpNow').hidden=true;$('prompt').textContent=levels[L][1]+' 구출 성공!　'+rate(n)+'　'+duration
+ if(firstTime)showJoined(L)
  if(L===29&&journey&&cinema){beginChorus();return}
  mode='rescue';change('rescue');chord();if(L<29)voice(L)
 }
@@ -3190,6 +3288,7 @@ function success(dt){
    captive.rotation.y=dir*.58*sin(out*PI)
    if([2,10,11,20].includes(L))captive.position.y=out*(L===20?.64:1.24)
  }
+ if(L===0)firstFriend.leave(captive,st,-dir)
  if(L===4){
    captive.rotation.y=-dir*1.49*ease((st-.88)/.91)
    for(const beat of [1.92,2.22,2.76])if(st>=beat&&st-dt<beat){
@@ -3212,8 +3311,14 @@ function stageEnd(){
  mode='won'
  if(L===29){farewell();return}
  if(L%5===4){
- modal('CHAPTER COMPLETE','챕터 '+num((L+1)/5)+' 완료','<p>'+['코끼리 우리 아래에서 강 하류로 이어지는 수송 지도를 찾았습니다.','늑대가 무리로 돌아가자 숨겨진 동굴이 드러납니다.','폭포 너머로 Julia를 태운 승강기가 사라집니다.','밀렵꾼 우두머리가 달아나자 새끼 오랑우탄이 무리의 품으로 돌아갑니다.','수송 명부 끝에 Julia의 이름과 감시탑의 번호가 적혀 있습니다.'][(L-4)/5]+'<br>이번 챕터　★ '+stars.slice(L-4,L+1).reduce((a,b)=>a+b,0)+' / 15'+(medal?'<br>◆ 숲의 개척자 · 보석 없이 완료':'')+(earned?'<br>◆ 혼자 힘으로 · 명예 배지 획득':'')+'</p>',[['다음 챕터 시작',()=>prepareStage(()=>campaign(L+1))],['함께 춤추기 · '+festivalName(L+1),()=>launchArcade('beat',L+1)],['메인 화면',menu]])}
- else prepareStage(()=>campaign(L+1))
+   // The first finished chapter also shows the way to the photo.
+   const photo=joined===4
+   showJoined(-1);chapterEnd(photo)
+ }else prepareStage(()=>campaign(L+1))
+}
+function chapterEnd(photo){
+ modal('CHAPTER COMPLETE','챕터 '+num((L+1)/5)+' 완료','<p>'+['코끼리 우리 아래에서 강 하류로 이어지는 수송 지도를 찾았습니다.','늑대가 무리로 돌아가자 숨겨진 동굴이 드러납니다.','폭포 너머로 Julia를 태운 승강기가 사라집니다.','밀렵꾼 우두머리가 달아나자 새끼 오랑우탄이 무리의 품으로 돌아갑니다.','수송 명부 끝에 Julia의 이름과 감시탑의 번호가 적혀 있습니다.'][(L-4)/5]+'<br>이번 챕터　★ '+stars.slice(L-4,L+1).reduce((a,b)=>a+b,0)+' / 15'+(medal?'<br>◆ 숲의 개척자 · 보석 없이 완료':'')+(earned?'<br>◆ 혼자 힘으로 · 명예 배지 획득':'')+'</p>',[['다음 챕터 시작',()=>prepareStage(()=>campaign(L+1))],['함께 춤추기 · '+festivalName(L+1),()=>launchArcade('beat',L+1)],['메인 화면',menu]])
+ if(photo)showSnapshot(()=>familyPanel(()=>chapterEnd(photo)))
 }
 function leap(X,Z,duration,height,done,Y=0){hop={X,Z,duration,height,done,Y,x,s,y};change('hop');noise(750,.18,.31);note(160,320,.065,.15)}
 function airborne(){
@@ -4181,6 +4286,7 @@ function animateExplorer(dt,time){
 }
 // Keep the closing fingers on the grip while the free arm counterbalances.
 // Adjust only the rendered pose, never the physics root or landing distances.
+let firstFriend
 const frameRotation=new T.Quaternion(),palm=new T.Vector3(),frameEye=new T.Vector3(),frameAim=new T.Vector3()
 const frameSubject=new T.Vector3(),audioPosition=new T.Vector3()
 function rideVine(){
@@ -4262,10 +4368,7 @@ function render(dt){
        hero.limbs[j].rotation.x-=1.02*u*(j?.57:1.12)
        hero.bends[j].rotation.x-=.41*u
      }
-     if(L===0){
-       const w=ease((st-.31)/.42)*(1-ease((st-1.06)/.45))
-       hero.wipe(-side,w,ease((st-.68)/.42))
-     }
+     if(L===0)firstFriend.tom(hero,st,side,x,s,end)
    }
    if(L===4){
      const u=ease(st/1.44)
@@ -4300,8 +4403,9 @@ function render(dt){
  for(const animal of fauna){
    const free=animal===captive&&mode==='rescue'
    if(animal===aid?.animal){animal.pose(aid.elapsed,.74);continue}
-   animal.pose(t+animal.position.x*.23,free?clamp((st-.54)*3,0,1):animal.stride??0)
+   animal.pose(t+animal.position.x*.23,free?L===0?sin(PI*clamp((st-.26)/.7,0,1)):clamp((st-.54)*3,0,1):animal.stride??0)
  }
+ if(mode==='rescue'&&L===0)firstFriend.duri(captive,hero,st,x>0?1:-1)
  if(aid)catchPose()
  // Aim the elephant's flexible trunk at the moving hand. The third tap waits.
  if(mode==='rescue'&&L===4&&st>1.32){
@@ -4346,9 +4450,12 @@ function render(dt){
      eye.set(.16,1.67,z+6.78+max(0,1.42-cam.aspect)*3.9)
    }else if(friends[L]){
      eye.set(dir*.32,1.55,z+6.22+max(0,1.34-cam.aspect)*3.58)
+     if(L===0)eye.z+=.35
    }
    cam.position.lerp(eye,q)
-   cam.lookAt(frameAim.set(x*.55,.94,-s-3.42).lerp(frameSubject.set(friends[L]?0:captive.position.x*.78,.94+captive.position.y,z+captive.position.z),q))
+   // On the first rescue both faces stay below the message.
+   const aimY=L===0?1.24:.94+captive.position.y
+   cam.lookAt(frameAim.set(x*.55,.94,-s-3.42).lerp(frameSubject.set(friends[L]?0:captive.position.x*.78,aimY,z+captive.position.z),q))
  }
  forest.optics.draw(renderer,cam,forest.water,mode==='rescue'?4.7:bout&&objects[idx]?5.8:0,s/end)
 }
@@ -4366,8 +4473,8 @@ function adjustBudget(dt){
  samples=elapsed=0
 }
 function loop(now){
- if(mode==='arcade'){last=now;requestAnimationFrame(loop);return}
  pollPad()
+ if(mode==='arcade'){last=now;requestAnimationFrame(loop);return}
  adjustBudget((now-last)/1000)
  let dt=min(.08,(now-last)/1000);last=now
  syncTheme()
@@ -4389,8 +4496,11 @@ function loop(now){
 // Each expedition holds the current section, total play time and a separate
 // obstacle clock. V10 records and speed stars still compare like for like.
 let journey=null,trek=null,afterIntro=-1,notebook
+// A record names the game that made it: the version that the first screen shows and the
+// cover that this screen has. A cover that the record does not know stays unknown there.
 function journalUI(){
- return notebook??=fieldJournal({document,store,modal,dismiss,menu})
+ return notebook??=fieldJournal({document,store,modal,dismiss,menu,
+   version:/\d+(\.\d+)*/.exec($('release')?.textContent||'')?.[0],cover:document.documentElement?.dataset?.cover||'a'})
 }
 function openJournal(back){journalUI().open(back)}
 function recordEvent(event,reason='',animal){

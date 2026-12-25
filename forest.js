@@ -1,5 +1,5 @@
-import {waterField,makeBursts} from './wild.js?v=17.0'
-import {makeOptics,lighting} from './optics.js?v=17.0'
+import {waterField,makeBursts} from './wild.js?v=18.0'
+import {makeOptics,lighting} from './optics.js?v=18.0'
 // Procedural scenery. World coordinates use negative Z down the course.
 // Materials share one repeatable noise field and the game clock.
 export function createForest(T, scene, level, end, low, garbage, type, preset='high', pipeline) {
@@ -356,15 +356,34 @@ export function createForest(T, scene, level, end, low, garbage, type, preset='h
      last=row
    }
  }
+ // Duri waits beside the first bridge. Plants that would hide the rope from the
+ // camera grow as usual and are then removed, so the rest of the grove is unchanged.
+ const stand=level===1&&type==='partner'
+ function thin(first){
+   if(!stand)return
+   let hidden=false
+   for(let i=first;i<vertices.length/3&&!hidden;i++){
+     const x=vertices[i*3],y=vertices[i*3+1],z=vertices[i*3+2]
+     // Distance from the line between Duri and the approaching camera.
+     const f=max(0,min(1,((x-2.9)*-.42+(y-.7)*.42+(z+6.5)*.81)/3.4))
+     hidden=y>.24&&Math.hypot(x-2.9+1.43*f,y-.7-1.43*f,z+6.5-2.75*f)<1.12
+   }
+   if(!hidden)return
+   while(indices.length&&indices.at(-1)>=first)indices.pop()
+   vertices.length=paint.length=first*3
+   info.length=veins.length=first*2
+ }
  function rosette(x,y,z,size,count=8){
+   const first=vertices.length/3
    let offset=random()*6
    for(let j=0;j<count;j++){
      let a=j*2.4+offset,k=j/count,r=size*(.72+random()*.37)
      blade(x,y,z,a,r*(.95-k*.58),r*(.09+random()*.115),r*(.85+k*.72),r*(.79-k*.43),pick(greens),leaf,low?3:5)
    }
+   thin(first)
  }
  function palm(x,y,z,a,len){
-   const u=cos(a),v=sin(a),n=low?8:13
+   const u=cos(a),v=sin(a),n=low?8:13,first=vertices.length/3
    const hue=pick([0x4ea63b,0x86b82e,0x31983c])
    let prev
    for(let j=0;j<=n;j++){
@@ -378,13 +397,16 @@ export function createForest(T, scene, level, end, low, garbage, type, preset='h
        tri([base[0]-u*.05,base[1],base[2]-v*.05],[base[0]+u*len/n,base[1],base[2]+v*len/n],tip,tint(hue,.8+.3*random()),leaf)
      }
    }
+   thin(first)
  }
  function flowers(x,y,z,r){
+   const first=vertices.length/3
    twig([x,y,z],[x,y+r,z+.06],.017*r,0x759438)
    for(let i=0;i<7;i++){
      let w=r*(1.15-i*.09)
      blade(x,y+r*(.48+i*.079),z,i*3.14+.27,w*.22,w*.084,w*.13,-w*.13,i<4?0xff3619:i<6?0xff7a08:0xffcf17,petal,3)
    }
+   thin(first)
  }
  function liana(x,y,z,h,w){
    let prev=[x,y,z],phase=random()*6

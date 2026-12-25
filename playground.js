@@ -29,6 +29,37 @@ async function loadPage(game,signal){
  return response.text()
 }
 
+// The main game reads the gamepad, and a stage takes keys. Its buttons come here as the
+// keys they stand for: the directions, A as Space, B and Start as Escape.
+const padKeys={KeyW:['KeyW','w'],KeyA:['KeyA','a'],KeyS:['KeyS','s'],KeyD:['KeyD','d'],Space:['Space',' '],KeyJ:['Escape','Escape'],Start:['Escape','Escape']}
+// A pad has no Tab and presses no button by itself. With a key that the stage leaves
+// alone it does what a browser does: a direction moves the choice, A presses it.
+function choose(doc,code){
+ const view=doc.defaultView
+ // What lies under another layer cannot be chosen. What is scrolled out of sight can.
+ const open=o=>{
+   const r=o.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2
+   if(!r.width||!r.height)return false
+   if(x<0||y<0||x>=view.innerWidth||y>=view.innerHeight)return true
+   const top=doc.elementFromPoint(x,y)
+   return !!top&&o.contains(top)
+ }
+ const nodes=[...doc.querySelectorAll('button:enabled,select:enabled,a[href]')].filter(open)
+ const el=doc.activeElement,i=nodes.indexOf(el)
+ if(code==='Space'){
+   if(i>=0&&el.tagName!=='SELECT')el.click()
+   return
+ }
+ if(!nodes.length)return
+ const dir=code==='KeyW'||code==='KeyA'?-1:1
+ if(i>=0&&el.tagName==='SELECT'&&(code==='KeyA'||code==='KeyD')){
+   const next=Math.min(el.options.length-1,Math.max(0,el.selectedIndex+dir))
+   if(next!==el.selectedIndex){el.selectedIndex=next;el.dispatchEvent(new view.Event('change',{bubbles:true}))}
+   return
+ }
+ nodes[i<0?0:(i+dir+nodes.length)%nodes.length].focus()
+}
+
 // Only the active child may send a score. No progress writes or campaign controls
 // are shared with either game. Drop its entire scene and audio context on exit.
 export function openArcade(game,options,returnToGame){
@@ -76,4 +107,44 @@ export function openArcade(game,options,returnToGame){
    console.error(error)
    portal.querySelector('p').textContent='무대를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.'
  })
+ // One call for each press and each release of the pad, never for a button held down.
+ // It comes from the loop of the main game, which has to go on whatever a stage does.
+ // B and Start are the same key for a stage, Escape. Pressed together they are one
+ // press of it, not a pause and its end: the key is down while either of them is.
+ const held=new Map()
+ function pad(button,down){
+   const [code,key]=padKeys[button]||[]
+   if(!code||ctrl.signal.aborted)return
+   const fingers=held.get(code)||held.set(code,new Set()).get(code)
+   if(down){
+     const other=fingers.size&&!fingers.has(button)
+     fingers.add(button)
+     if(other)return
+   }else{
+     fingers.delete(button)
+     if(fingers.size)return
+   }
+   const doc=frame.isConnected&&frame.contentDocument
+   if(!doc){
+     // Before the stage is there, the one button on show leads back.
+     if(down&&(code==='Space'||code==='Escape'))close()
+     return
+   }
+   try{
+     // A page that is still being read has nothing to press yet.
+     const target=doc.activeElement||doc.body
+     if(!target)return
+     const event=new doc.defaultView.KeyboardEvent(down?'keydown':'keyup',{code,key,bubbles:true,cancelable:true})
+     if(target.dispatchEvent(event)&&down&&code!=='Escape')choose(doc,code)
+   }catch(error){console.error(error)}
+ }
+ // The pad is gone in the middle of a game. The stage takes the break it takes when its
+ // window is left: that way of its own only stops a game, it resumes and leaves nothing.
+ function rest(){
+   held.clear()
+   const view=!ctrl.signal.aborted&&frame.isConnected&&frame.contentDocument?.defaultView
+   if(!view)return
+   try{view.dispatchEvent(new view.Event('blur'))}catch(error){console.error(error)}
+ }
+ return {pad,rest}
 }
