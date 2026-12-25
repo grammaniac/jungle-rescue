@@ -1,0 +1,5 @@
+after a try in the first page: 18.0/a clear
+after a try in the second page: 18.0/b fail
+after another try in the first page: 18.0/a clear, 18.0/a exit
+a page opened afterwards reads 2 of the 3 tries that were made
+Node v22.24.0 · the module of the record without a browser · commit 912dbb17e0

@@ -1,0 +1,63 @@
+state of the record | screen | rows for version and cover | the dialog | its buttons | closing | faults
+before agreeing | 1280×720 desktop | 0 rows | all in view | all 2 buttons in view | the × is in view | none
+before agreeing | 800×450 small window | 0 rows | 27 px below the edge | all 2 buttons in view | the × is in view | none
+before agreeing | 844×390 phone lying | 0 rows | 81 px below the edge | 1 of 2 buttons need scrolling: 동의하고 기록 시작 | the × is in view | none
+before agreeing | 430×932 large phone | 0 rows | all in view | all 2 buttons in view | the × is in view | none
+before agreeing | 412×915 phone | 0 rows | all in view | all 2 buttons in view | the × is in view | none
+before agreeing | 393×852 phone | 0 rows | all in view | all 2 buttons in view | the × is in view | none
+before agreeing | 390×844 phone | 0 rows | all in view | all 2 buttons in view | the × is in view | none
+before agreeing | 390×664 the same phone inside a browser with its bars | 0 rows | all in view | all 2 buttons in view | the × is in view | none
+before agreeing | 375×667 small phone | 0 rows | all in view | all 2 buttons in view | the × is in view | none
+before agreeing | 360×800 phone | 0 rows | all in view | all 2 buttons in view | the × is in view | none
+before agreeing | 360×640 small phone | 0 rows | all in view | all 2 buttons in view | the × is in view | none
+before agreeing | 320×568 smallest phone | 0 rows | 3 px below the edge | all 2 buttons in view | the × is in view | none
+agreed, no try yet | 1280×720 desktop | 0 rows | all in view | all 2 buttons in view | the × is in view | none
+agreed, no try yet | 800×450 small window | 0 rows | all in view | all 2 buttons in view | the × is in view | none
+agreed, no try yet | 844×390 phone lying | 0 rows | 53 px below the edge | 1 of 2 buttons need scrolling: 돌아가기 | the × is in view | none
+agreed, no try yet | 430×932 large phone | 0 rows | all in view | all 2 buttons in view | the × is in view | none
+agreed, no try yet | 412×915 phone | 0 rows | all in view | all 2 buttons in view | the × is in view | none
+agreed, no try yet | 393×852 phone | 0 rows | all in view | all 2 buttons in view | the × is in view | none
+agreed, no try yet | 390×844 phone | 0 rows | all in view | all 2 buttons in view | the × is in view | none
+agreed, no try yet | 390×664 the same phone inside a browser with its bars | 0 rows | all in view | all 2 buttons in view | the × is in view | none
+agreed, no try yet | 375×667 small phone | 0 rows | all in view | all 2 buttons in view | the × is in view | none
+agreed, no try yet | 360×800 phone | 0 rows | all in view | all 2 buttons in view | the × is in view | none
+agreed, no try yet | 360×640 small phone | 0 rows | all in view | all 2 buttons in view | the × is in view | none
+agreed, no try yet | 320×568 smallest phone | 0 rows | all in view | all 2 buttons in view | the × is in view | none
+tries of this game, cover A | 1280×720 desktop | 1 rows | 80 px below the edge | 1 of 5 buttons need scrolling: 돌아가기 | the × is in view | none
+tries of this game, cover A | 800×450 small window | 1 rows | 323 px below the edge | 5 of 5 buttons need scrolling: 단계별 기록 보기, JSON 파일 저장, 기록 끄기, 테스트 기록 삭제, 돌아가기 | the × is in view | none
+tries of this game, cover A | 844×390 phone lying | 1 rows | 377 px below the edge | 5 of 5 buttons need scrolling: 단계별 기록 보기, JSON 파일 저장, 기록 끄기, 테스트 기록 삭제, 돌아가기 | the × is in view | none
+tries of this game, cover A | 430×932 large phone | 1 rows | all in view | all 5 buttons in view | the × is in view | none
+tries of this game, cover A | 412×915 phone | 1 rows | all in view | all 5 buttons in view | the × is in view | none
+tries of this game, cover A | 393×852 phone | 1 rows | all in view | all 5 buttons in view | the × is in view | none
+tries of this game, cover A | 390×844 phone | 1 rows | all in view | all 5 buttons in view | the × is in view | none
+tries of this game, cover A | 390×664 the same phone inside a browser with its bars | 1 rows | 122 px below the edge | 2 of 5 buttons need scrolling: 테스트 기록 삭제, 돌아가기 | the × is in view | none
+tries of this game, cover A | 375×667 small phone | 1 rows | 143 px below the edge | 2 of 5 buttons need scrolling: 테스트 기록 삭제, 돌아가기 | the × is in view | none
+tries of this game, cover A | 360×800 phone | 1 rows | 23 px below the edge | all 5 buttons in view | the × is in view | none
+tries of this game, cover A | 360×640 small phone | 1 rows | 167 px below the edge | 3 of 5 buttons need scrolling: 기록 끄기, 테스트 기록 삭제, 돌아가기 | the × is in view | none
+tries of this game, cover A | 320×568 smallest phone | 1 rows | 272 px below the edge | 4 of 5 buttons need scrolling: JSON 파일 저장, 기록 끄기, 테스트 기록 삭제, 돌아가기 | the × is in view | none
+tries of both covers | 1280×720 desktop | 2 rows | 103 px below the edge | 2 of 5 buttons need scrolling: 테스트 기록 삭제, 돌아가기 | the × is in view | none
+tries of both covers | 800×450 small window | 2 rows | 346 px below the edge | 5 of 5 buttons need scrolling: 단계별 기록 보기, JSON 파일 저장, 기록 끄기, 테스트 기록 삭제, 돌아가기 | the × is in view | none
+tries of both covers | 844×390 phone lying | 2 rows | 400 px below the edge | 5 of 5 buttons need scrolling: 단계별 기록 보기, JSON 파일 저장, 기록 끄기, 테스트 기록 삭제, 돌아가기 | the × is in view | none
+tries of both covers | 430×932 large phone | 2 rows | all in view | all 5 buttons in view | the × is in view | none
+tries of both covers | 412×915 phone | 2 rows | all in view | all 5 buttons in view | the × is in view | none
+tries of both covers | 393×852 phone | 2 rows | 30 px below the edge | all 5 buttons in view | the × is in view | none
+tries of both covers | 390×844 phone | 2 rows | all in view | all 5 buttons in view | the × is in view | none
+tries of both covers | 390×664 the same phone inside a browser with its bars | 2 rows | 145 px below the edge | 2 of 5 buttons need scrolling: 테스트 기록 삭제, 돌아가기 | the × is in view | none
+tries of both covers | 375×667 small phone | 2 rows | 189 px below the edge | 3 of 5 buttons need scrolling: 기록 끄기, 테스트 기록 삭제, 돌아가기 | the × is in view | none
+tries of both covers | 360×800 phone | 2 rows | 69 px below the edge | 1 of 5 buttons need scrolling: 돌아가기 | the × is in view | none
+tries of both covers | 360×640 small phone | 2 rows | 213 px below the edge | 3 of 5 buttons need scrolling: 기록 끄기, 테스트 기록 삭제, 돌아가기 | the × is in view | none
+tries of both covers | 320×568 smallest phone | 2 rows | 318 px below the edge | 5 of 5 buttons need scrolling: 단계별 기록 보기, JSON 파일 저장, 기록 끄기, 테스트 기록 삭제, 돌아가기 | the × is in view | none
+tries of an older game and of both covers | 1280×720 desktop | 3 rows | 149 px below the edge | 2 of 5 buttons need scrolling: 테스트 기록 삭제, 돌아가기 | the × is in view | none
+tries of an older game and of both covers | 800×450 small window | 3 rows | 392 px below the edge | 5 of 5 buttons need scrolling: 단계별 기록 보기, JSON 파일 저장, 기록 끄기, 테스트 기록 삭제, 돌아가기 | the × is in view | none
+tries of an older game and of both covers | 844×390 phone lying | 3 rows | 446 px below the edge | 5 of 5 buttons need scrolling: 단계별 기록 보기, JSON 파일 저장, 기록 끄기, 테스트 기록 삭제, 돌아가기 | the × is in view | none
+tries of an older game and of both covers | 430×932 large phone | 3 rows | all in view | all 5 buttons in view | the × is in view | none
+tries of an older game and of both covers | 412×915 phone | 3 rows | 42 px below the edge | 1 of 5 buttons need scrolling: 돌아가기 | the × is in view | none
+tries of an older game and of both covers | 393×852 phone | 3 rows | 122 px below the edge | 2 of 5 buttons need scrolling: 테스트 기록 삭제, 돌아가기 | the × is in view | none
+tries of an older game and of both covers | 390×844 phone | 3 rows | 52 px below the edge | 1 of 5 buttons need scrolling: 돌아가기 | the × is in view | none
+tries of an older game and of both covers | 390×664 the same phone inside a browser with its bars | 3 rows | 214 px below the edge | 3 of 5 buttons need scrolling: 기록 끄기, 테스트 기록 삭제, 돌아가기 | the × is in view | none
+tries of an older game and of both covers | 375×667 small phone | 3 rows | 258 px below the edge | 4 of 5 buttons need scrolling: JSON 파일 저장, 기록 끄기, 테스트 기록 삭제, 돌아가기 | the × is in view | none
+tries of an older game and of both covers | 360×800 phone | 3 rows | 161 px below the edge | 3 of 5 buttons need scrolling: 기록 끄기, 테스트 기록 삭제, 돌아가기 | the × is in view | none
+tries of an older game and of both covers | 360×640 small phone | 3 rows | 305 px below the edge | 5 of 5 buttons need scrolling: 단계별 기록 보기, JSON 파일 저장, 기록 끄기, 테스트 기록 삭제, 돌아가기 | the × is in view | none
+tries of an older game and of both covers | 320×568 smallest phone | 3 rows | 411 px below the edge | 5 of 5 buttons need scrolling: 단계별 기록 보기, JSON 파일 저장, 기록 끄기, 테스트 기록 삭제, 돌아가기 | the × is in view | none
+32 of 60 dialogs have something below the edge; 28 of them hide a button until one scrolls
+Node v22.24.0 · Playwright 1.63.0 · Chromium 159.0.8154.112 · linux · commit 912dbb17e0

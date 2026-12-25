@@ -1,0 +1,5 @@
+after a try in the first page: -/- clear
+after a try in the second page: -/- fail
+after another try in the first page: -/- clear, -/- exit
+a page opened afterwards reads 2 of the 3 tries that were made
+Node v22.24.0 · the module of the record without a browser · commit 46e983609c

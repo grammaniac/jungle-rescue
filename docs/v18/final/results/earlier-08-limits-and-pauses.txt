@@ -1,0 +1,17 @@
+60         → limits: 90000 ms → 5400000 | 4000 ms → 240000 · pauses: 500 ms → 30000 | 150 ms → 9000 | 100 ms → 6000
+3          → limits: 90000 ms → 270000 | 4000 ms → 12000 · pauses: 500 ms → 1500 | 150 ms → 450 | 100 ms → 300
+1          → limits: 90000 ms → 90000 | 4000 ms → 4000 · pauses: 500 ms → 500 | 150 ms → 150 | 100 ms → 100
+0.5        → limits: 90000 ms → 45000 | 4000 ms → 2000 · pauses: 500 ms → 500 | 150 ms → 150 | 100 ms → 100
+0.02       → limits: 90000 ms → 1800 | 4000 ms → 80 · pauses: 500 ms → 500 | 150 ms → 150 | 100 ms → 100
+0.004      → limits: 90000 ms → 360 | 4000 ms → 16 · pauses: 500 ms → 500 | 150 ms → 150 | 100 ms → 100
+0.001      → limits: 90000 ms → 90 | 4000 ms → 4 · pauses: 500 ms → 500 | 150 ms → 150 | 100 ms → 100
+0.0001     → limits: 90000 ms → 9 | 4000 ms → 1 · pauses: 500 ms → 500 | 150 ms → 150 | 100 ms → 100
+0.00001    → limits: 90000 ms → 1 | 4000 ms → 1 · pauses: 500 ms → 500 | 150 ms → 150 | 100 ms → 100
+0.0000055  → limits: 90000 ms → 1 | 4000 ms → 1 · pauses: 500 ms → 500 | 150 ms → 150 | 100 ms → 100
+0.000001   → limits: 90000 ms → 1 | 4000 ms → 1 · pauses: 500 ms → 500 | 150 ms → 150 | 100 ms → 100
+1e-7       → limits: 90000 ms → 1 | 4000 ms → 1 · pauses: 500 ms → 500 | 150 ms → 150 | 100 ms → 100
+1e-300     → limits: 90000 ms → 1 | 4000 ms → 1 · pauses: 500 ms → 500 | 150 ms → 150 | 100 ms → 100
+0          → refused: JUNGLE_PATIENCE is a number above 0 and up to 60, not "0"
+-1         → refused: JUNGLE_PATIENCE is a number above 0 and up to 60, not "-1"
+61         → refused: JUNGLE_PATIENCE is a number above 0 and up to 60, not "61"
+abc        → refused: JUNGLE_PATIENCE is a number above 0 and up to 60, not "abc"

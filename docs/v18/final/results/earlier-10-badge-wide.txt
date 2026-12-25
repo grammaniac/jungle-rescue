@@ -1,0 +1,4 @@
+Node v22.24.0 · Playwright 1.63.0 · Chromium 159.0.8154.112 · linux · commit 912dbb17e0
+2 of 40 visits failed
+FAIL badge square 390×360: square + actual - expected { covered: [], + faces: 1, - faces: 0, inside: true, mode: 'rescue', pointer: 'none', shown: true, stage: 0 
+FAIL badge wideLow 480×360: wideLow: a name does not fit + actual - expected + [ + [ + '비단털원숭이 합류 · 1/29', + { + covered: [], + faces: 1, + inside: true + } + ], + [ + '어미 코끼리 합류 · 1/29', + { + covered: [], + faces: 1, + inside: true + } + ] + ] - [] 

@@ -1,0 +1,8 @@
+what the pad does | while the tab is hidden | afterwards | not as the rule for a pad that comes back would have it
+B goes down while the tab is hidden and is still down when the tab is back | rests | the tab is back: goes on | THE GAME GOES ON WITHOUT A NEW PRESS
+Start goes down while the tab is hidden and is still down when the tab is back | rests | the tab is back: goes on | THE GAME GOES ON WITHOUT A NEW PRESS
+A goes down while the tab is hidden and is still down when the tab is back | rests | the tab is back: goes on | THE GAME GOES ON WITHOUT A NEW PRESS
+B is down before the tab is hidden and is never let go | rests | the tab is back: rests | —
+Start is down before the tab is hidden and is never let go | rests | the tab is back: rests | —
+3 of 5 cases go on without a new press
+Node v22.24.0 · the game's own code without a browser, 60 frames a second · commit 46e983609c

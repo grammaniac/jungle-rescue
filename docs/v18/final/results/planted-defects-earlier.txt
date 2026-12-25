@@ -1,0 +1,62 @@
+The defects of the round before, planted again on the commit 912dbb17e0d57c17c18ff9fad8fcbb3aabca0f4b: three checkouts beside each other,
+with JUNGLE_PATIENCE=3. The defects and their runner are those of docs/v18/refix/tools/defects, unchanged.
+ITEM | DEFECT | CHECK | caught (exit code of the check) or NOT CAUGHT | what the check said first · where it said so
+
+no defect | bash TOOLS/12-check.sh . . | passes | PASS: a late file leaves only the reason, a wrong change of it is heard
+no defect | node arcade/beat/check.mjs | passes | 
+no defect | node tests/duri.mjs | passes | PASS: 2-2 first missed vine brings one real rescue, none when off, in survival or in practice
+no defect | node tests/held-keys.mjs | passes | PASS: repeats of Enter and Space press no button, start no game from the main screen and choose no key, a held Escape takes one step
+no defect | node tests/pad.mjs | passes | PASS: A, B and Start lead back from a stage that could not be loaded
+no defect | node tests/patience.mjs | passes | PASS: 2 waiting limits and 3 pauses under 13 numbers from 60 to 1e-300: every limit at least 1 ms, no pause shortened, eight wrong numbers refused
+no defect | node tests/photo.mjs '' upright | passes | PASS: on 215 upright screens from 320×553 to 820×1180 the photo never scrolls with any of the six saves, and at least 5.9 px are left
+no defect | node tests/playground.mjs | passes | PASS: the pad inside a stage: keys first, then the choice, a value or a press, nothing under another layer, nothing while the page is read
+no defect | node tests/stage-keys.mjs | passes | PASS: a key pressed anew works once, Tab walks, a shortcut is left alone, on the web and in the single file
+
+V18-07 | 07-beat-no-rule | node tests/stage-keys.mjs | caught (exit 1) | web: a held Space went on with the round by itself · tests/stage-keys.mjs:56
+V18-07 | 07-beat-no-rule | node arcade/beat/check.mjs | caught (exit 1) | What a held key does to the pause panel · arcade/beat/check.mjs:79
+V18-07 | 07-beat-all-repeats-stopped | node tests/stage-keys.mjs | caught (exit 1) | web: Tab does not walk through the pause panel (abandon, abandon) · tests/stage-keys.mjs:72
+V18-07 | 07-beat-all-repeats-stopped | node arcade/beat/check.mjs | caught (exit 1) | What a held key does to the pause panel · arcade/beat/check.mjs:79
+V18-07 | 07-beat-stops-shortcut | node tests/stage-keys.mjs | caught (exit 1) | web: the stage stopped a shortcut · tests/stage-keys.mjs:84
+V18-07 | 07-beat-stops-shortcut | node arcade/beat/check.mjs | caught (exit 1) | What a held key does to the pause panel · arcade/beat/check.mjs:79
+V18-07 | 07-zone-no-rule | node tests/stage-keys.mjs | caught (exit 1) | web: a held Space went on with the run by itself · tests/stage-keys.mjs:56
+V18-07 | 07-zone-first-press-stopped | node tests/stage-keys.mjs | caught (exit 1) | web: a new Space did not press 계속하기 · the stage shows "modal" · tests/stage-keys.mjs:53
+V18-07 | 07-zone-not-at-the-end | node tests/stage-keys.mjs | caught (exit 1) | web: the jump key started the next run by itself · tests/stage-keys.mjs:118
+V18-07 | 07-main-rule-after-arcade | node tests/stage-keys.mjs | caught (exit 1) | A long Enter on the card pressed 돌아가기 while the stage was on its way · tests/stage-keys.mjs:131
+V18-07 | 07-main-rule-after-arcade | node tests/held-keys.mjs | caught (exit 1) | A repeat of Space reaches the way back while a stage is on its way · tests/support/game-vm.mjs:19
+V18-07 | 07-main-rule-gone | node tests/stage-keys.mjs | caught (exit 1) | web: a long Enter walked back into the stage · tests/stage-keys.mjs:150
+V18-07 | 07-main-rule-gone | node tests/held-keys.mjs | caught (exit 1) | A repeat of Space reaches the button of the dialog · tests/support/game-vm.mjs:19
+V18-04 | 04-old-budget-small | node tests/photo.mjs '' upright | caught (exit 1) | 320×553 nobody: the photo only just fits, 0.8 px are left · tests/photo.mjs:169
+V18-04 | 04-old-budget-tall | node tests/photo.mjs '' upright | caught (exit 1) | 390×801 nobody: the photo only just fits, 2.4 px are left · tests/photo.mjs:169
+V18-04 | 04-small-words-to-740 | node tests/photo.mjs '' upright | caught (exit 1) | 320×741 nobody: the photo needs scrolling, by 8 px · tests/photo.mjs:168
+V18-04 | 04-title-line-loose | node tests/photo.mjs '' upright | caught (exit 1) | 320×553 duri: the font decides how tall these lines are · tests/photo.mjs:171
+V18-04 | 04-caption-line-loose | node tests/photo.mjs '' upright | caught (exit 1) | 320×553 duri: the font decides how tall these lines are · tests/photo.mjs:171
+V18-04 | 04-count-line-loose | node tests/photo.mjs '' upright | caught (exit 1) | 320×553 nobody: the font decides how tall these lines are · tests/photo.mjs:171
+V18-04 | 04-rule-line-loose | node tests/photo.mjs '' upright | caught (exit 1) | 320×801 duri: the font decides how tall these lines are · tests/photo.mjs:171
+V18-01 | 01-wait-ends-by-repeat | node tests/held-keys.mjs | caught (exit 1) | KeyW: a key held through the fall ended the wait, Tom is at -0.21989333333269853 · tests/support/game-vm.mjs:19
+V18-01 | 01-held-key-never-back | node tests/held-keys.mjs | caught (exit 1) | KeyW held through another window, back with Enter: Tom stands still at 0.41799999999993925 · tests/support/game-vm.mjs:19
+V18-01 | 01-new-press-does-not-end-wait | node tests/held-keys.mjs | caught (exit 1) | KeyW: a new press must end the wait · tests/support/game-vm.mjs:19
+V18-02 | 02-two-escapes | node tests/playground.mjs | caught (exit 1) | KeyJ and Start at once · tests/playground.mjs:205
+V18-02 | 02-two-escapes | node tests/pad.mjs | caught (exit 1) | B and Start at once are no step at all · tests/pad.mjs:203
+V18-02 | 02-up-with-the-first | node tests/playground.mjs | caught (exit 1) | Escape came up while Start was still down · tests/playground.mjs:206
+V18-02 | 02-no-rest | node tests/playground.mjs | caught (exit 1) | Expected values to be strictly equal: · tests/support/game-vm.mjs:19
+V18-02 | 02-no-rest | node tests/pad.mjs | caught (exit 1) | The round went on without its pad · tests/pad.mjs:208
+V18-02 | 02-rest-for-any-pad | node tests/playground.mjs | caught (exit 1) | Expected values to be strictly equal: · tests/support/game-vm.mjs:19
+V18-02 | 02-rest-keeps-held | node tests/playground.mjs | caught (exit 1) | A button of the pad that is gone still holds Escape · tests/playground.mjs:215
+V18-02 | 02-rest-as-escape | node tests/playground.mjs | caught (exit 1) | Expected values to be strictly deep-equal: · tests/playground.mjs:213
+V18-02 | 02-rest-as-escape | node tests/pad.mjs | caught (exit 1) | B held through a pad that went and came back went on with the round · tests/pad.mjs:224
+V18-03 | 03-step-back-ends-at-once | node tests/duri.mjs | caught (exit 1) | The view jumps by 2.20 on a phone screen at -3.88,3.40 · tests/support/game-vm.mjs:19
+V18-03 | 03-only-the-height-glides | node tests/duri.mjs | caught (exit 1) | The view jumps by 2.03 on a phone screen at -3.88,3.40 · tests/support/game-vm.mjs:19
+V18-08 | 08-limit-may-be-zero | node tests/patience.mjs | caught (exit 1) | JUNGLE_PATIENCE=0.0001 leaves 4000 ms without a limit: 0 · tests/patience.mjs:29
+V18-08 | 08-pause-shrinks | node tests/patience.mjs | caught (exit 1) | JUNGLE_PATIENCE=0.5 cuts a pause of 500 ms to 250 · tests/patience.mjs:32
+V18-08 | 08-pause-does-not-grow | node tests/patience.mjs | caught (exit 1) | Expected values to be strictly deep-equal: · tests/patience.mjs:20
+V18-08 | 08-zero-is-taken | node tests/patience.mjs | caught (exit 1) | Missing expected exception: 0 · tests/patience.mjs:22
+V18-12 | 12-every-fault-swallowed | bash TOOLS/12-check.sh . . | caught (exit 1) | fault: a wrong change of the file was not heard
+V18-12 | 12-no-fault-swallowed | bash TOOLS/12-check.sh . . | caught (exit 1) | probe: something was heard beside the reason
+V18-13 | 13-left-and-right-swapped | node tests/pad.mjs | caught (exit 1) | Right did not choose the next friend · tests/pad.mjs:161
+V18-13 | 13-up-and-down-swapped | node tests/pad.mjs | caught (exit 1) | studio: the pad can choose "first done reunion allPhoto wallpaper photo second", not "first second photo wallpaper allPhoto reunion done" · chosen fi · tests/pad.mjs:113
+V18-13 | 13-every-second-strike-lost | node tests/pad.mjs | caught (exit 1) | The game read 12 directions in time for their beats and the stage did not take them · tests/pad.mjs:277
+V18-13 | 13-strike-a-third-of-a-second-late | node tests/pad.mjs | caught (exit 1) | The direction pad hit 1 of 24 steps · tests/pad.mjs:271
+V18-13 | 13-only-real-keys-strike | node tests/pad.mjs | caught (exit 1) | The direction pad hit 0 of 24 steps · tests/pad.mjs:271
+V18-13 | 13-every-second-press-lost | node tests/pad.mjs | caught (exit 1) | studio: the pad can choose "first", not "first second photo wallpaper allPhoto reunion done" · chosen first · loading gone · first, second, photo,  · tests/pad.mjs:113
+V18-13 | 13-press-a-third-of-a-second-late | node tests/pad.mjs | caught (exit 1) | Expected values to be strictly equal: · tests/pad.mjs:199
+V18-13 | 13-directions-not-handed-on | node tests/pad.mjs | caught (exit 1) | studio: the pad can choose "", not "first second photo wallpaper allPhoto reunion done" · chosen BODY · loading gone · first, second, photo, wallpa · tests/pad.mjs:113

@@ -1,0 +1,231 @@
+commit 8b4a27e32eca018490781a495c819f164a24bc75 by itself · 0 local edits
+$ node scripts/release.mjs --check
+$ node tests/wild.mjs
+PASS: wave travel, damping, fractional stage lengths, identical 30/60/120 Hz fields
+PASS: paired jaw windows, landing time margin, loaded and released buoyancy
+$ node tests/game.mjs
+PASS: cold gallery, locked entries, drag rotation, stereo parameters and save isolation
+PASS: chapter and finale camera, skip, timing, thunder and lightning control
+PASS: replay and adventure preserve Stage 13, survival resets to Stage 11
+PASS: jump inputs, hurdles, easy mode, rescue, records, weight reset
+PASS: automatic landing on all six vine courses and touch rescue
+PASS: deck jumps, apex, missed landings, wolves and fire
+PASS: training success and failure leave the main profile untouched
+PASS: remap, controller jump, pause and unplug
+PASS: tab, app and page restoration, first action, held keys, manual pause and settings
+PASS: full chapter one via input loop at simulated 30/60/120 Hz
+PASS: moving head, wet failure, intercepted jump, grip alignment and climb
+PASS: alternating freestyle arms pull underwater and recover forward above the surface
+PASS: swimming head contact, early press, touch, held E, missed ring and 30/60/120 Hz swim
+PASS: late dodge, buffered counter, contact pause, failed dodge, defeat and training isolation
+PASS: all 29 animated gallery entries, wraparound and record retention
+PASS: 30 stages, ending and 6 survival chapter resets
+PASS: graphics options, progress retention, foliage density and texture cleanup
+PASS: V5 camera passes, render-target cleanup, mocap, foot joints and adaptive resolution
+PASS: 90 stage starts across three presets and resume through loading screen
+PASS: Tom stance, planted feet, hand and cloth deformation, first handshake, water and gradual drying
+$ node tests/touch.mjs
+PASS: release sprint, move thumb for 250 ms, jump, grip and climb at 30/60/120 Hz
+PASS: tap-to-sprint and captured slide on the other four cliff routes, including the final gate
+PASS: short approach, missed launch and crosswind still fail
+PASS: running jumps, forward release, reverse, cancellation, blur, restart and physical Shift
+PASS: touch protection prompt, single tap, progress and return to other escorts
+$ node tests/rewards.mjs
+PASS: old save, first reward, pause during recovery, grip, persisted charge across adventure failure
+PASS: three trunk taps on the palm on either side, with and without the first rescue gift
+PASS: transfer, one shared rescue per chapter, three encounters, safe head and wolf warning
+PASS: oxygen, raft, combat, fall, final chapter, practice isolation
+PASS: badge conditions, trunk and palm contact, bonus ending, keyring
+$ node tests/gallery.mjs
+PASS: Tom portrait and close-up available before rescues without changing progress
+PASS: replay, pause, hidden controls, drag and tap to return, rescued animals only
+PASS: 16:9 and 9:16 exports match preview, restore viewport on success/failure, maintain saves
+PASS: stage 8 observation, butterfly, crossed eyes and sneeze without changing saves or spawning hazards
+$ node tests/heart.mjs
+PASS: old profiles, remapped Q, LB, all nine sites, duplicate prevention and full bag
+PASS: five deaths, persistent spend, pause, free practice, empty bag
+PASS: all 30 stages, 12 course types, independent final gates, no rescue charges, badge rules
+PASS: last-moment activation cancels pending danger and keeps auto rescue intact
+$ node tests/atlas.mjs
+PASS: cold atlas requests and 4K fallback
+$ node tests/camp.mjs
+PASS: portable profiles, invalid input, rollback, queued PC writes, standard gamepad mapping
+$ node tests/opening.mjs
+PASS: title control, first chapter, pause/seek, loop, music and mute controls, fade
+PASS: slow download, skipped intro and retry after a failed request
+$ node tests/modes.mjs
+PASS: menu difficulty, invalid mode, V7 save migration and speed assist
+PASS: adventure retries and manual restart cannot refresh charges at a later checkpoint
+PASS: safe checkpoint timing, log, swim, vine, croc, raft, stealth, branch, bridges and finale
+PASS: survival, blocked assists, gold badge and streak isolation
+PASS: six training menus, full stage, four finale drills, repeat and profile isolation
+PASS: practice escort, free gem, paid gem, three trail retry policies
+$ node tests/joystick.mjs
+PASS: dead zone, cardinal snap, speed, cancellation and saved d-pad toggle
+PASS: two-thumb sprint, jump, slide, grip, climb, blur, rotation, pause and gem
+PASS: all nine hidden treasures using visible touch controls
+PASS: portrait camera, actions for every obstacle type, caches, treks and companions
+PASS: restored touch controls on a new page load
+$ node tests/peace.mjs
+PASS: snare + four darts, missed windows, taps/holds, trust, retreat, no damage FX
+PASS: 3 poachers, disarm, one protection, mother and child reunion
+$ node tests/journal.mjs
+PASS: optional local playtests, retries and chapter completion, interruptions, JSON export, deletion, cap, blocked storage
+PASS: per-leg time, pause, hazard counts, manual calls, automatic rescues, checkpoint retries and JSON
+PASS: V15 log compatibility, full storage and consent revocation
+$ node tests/ascent.mjs
+adventure 0 26.3s
+adventure 1 30.8s
+adventure 2 27.5s
+adventure 3 29.9s
+explore 0 25.7s
+explore 1 30.0s
+explore 2 26.0s
+explore 3 28.9s
+survival 0 26.9s
+survival 1 31.4s
+survival 2 28.1s
+survival 3 31.0s
+$ node tests/pursuit.mjs
+explore 0 28.10s
+explore 1 24.61s
+explore 2 24.07s
+adventure 0 25.33s
+adventure 1 24.61s
+adventure 2 26.84s
+survival 0 23.43s
+survival 1 24.61s
+survival 2 29.28s
+$ node tests/section-retry.mjs
+PASS: 14-4 retry, practice return, gate time, stars, charges and journal
+PASS: drill isolation, first section, pre-cage retry and full restart
+PASS: post-cage explore and survival policies unchanged
+PASS: 29-5 obstacle practice returns without refunding a gem or a rescue
+PASS: four finale retries, practice isolation, cumulative gate time and awards
+PASS: visible jump signal and cancellation of queued input on pause
+$ node tests/retry-jump.mjs
+PASS: after a new try on the log one jump takes Tom off and lands him: 9 ways to jump, both safe points, 30, 60 and 120 frames a second
+PASS: a key held through the fall still starts nothing on the log, pressed anew it does
+PASS: the wait at the cliff is as before
+$ node tests/epilogue.mjs
+PASS: epilogue auto/manual approach, three knocks, contact, portrait/landscape framing, single completion
+$ node tests/route-map.mjs
+PASS: 105 map sections, companion skills, navigation, paused chapter and gate selection
+$ node tests/systems.mjs
+PASS: movement, encounter timing, progress, camera and sound rules
+$ node tests/partners.mjs
+PASS: timed vine grab, grip pose and release
+PASS: center shortcut blocked, driftwood collision, recovery and steering
+PASS: patrol warning, snares, two pressure plates and three companions
+PASS: finale log and winch in all three difficulty modes
+$ node tests/chorus.mjs
+PASS: three-beat call, seven companions, camera, lock, practice, skip and durable rescue
+$ node tests/patrol.mjs
+PASS: 9/21 wolf recording, jaw and neck, detection, tab return, safe bank and late download
+$ node tests/survey.mjs
+PASS: fifteen surveys, memory replay, reverse melody, moving clues, stealth and hints
+$ node tests/duri.mjs
+PASS: 1-1 hand in four screen shapes, leaves at rest before it, repeated for a waiting player, silent rustle to the clue, gone before Tom arrives
+PASS: 1-2 handshake on both sides, one save, one star record, two seconds, replay and practice
+PASS: 2-1 one Duri on the knot, no movement before the call, one call per press, touchdown with its sound, three difficulties, practice, own key
+PASS: 2-1 Tom and Duri both in the picture on 11 shapes of screen, least room 2.3% and 1.5% of the width, no jump on the way to the bridge (at most 0.037 in a hundredth of a step)
+PASS: 2-1 fall after the crossing opens, gem skip kept apart from a call
+PASS: 2-2 first missed vine brings one real rescue, none when off, in survival or in practice
+$ node tests/held-keys.mjs
+PASS: 120 cases of Space, E, J, R and Q held through a return, a pause, a fall and a new start: the repeats start nothing, the next press acts once
+PASS: a key held at a gate, at a cage or in the menu starts nothing in the section that follows
+PASS: digging stops at a break and starts again with a new press, stage 4
+PASS: a direction or the sprint still held comes back with its repeat, without a press
+PASS: a direction held through a fall does not end the wait at the safe point, a new press does
+PASS: remapped keys and Escape
+PASS: repeats of Enter and Space press no button, start no game from the main screen and choose no key, a held Escape takes one step
+$ node tests/patience.mjs
+PASS: 2 waiting limits and 3 pauses under 13 numbers from 60 to 1e-300: every limit at least 1 ms, no pause shortened, eight wrong numbers refused
+$ node tests/family.mjs
+PASS: empty, first, mixed, full and finished saves show exactly their friends, and Julia only after the ending
+PASS: the rating of stage 30 and broken values add nobody, and no face hides another
+PASS: the badge and the instant photo come with a first rescue only, never with a replay or practice
+PASS: the full photo waits for a request, an exported save gives the same photo, and an incomplete old save stays untouched
+$ node tests/expedition.mjs
+STAGE 1 OK
+STAGE 2 OK
+STAGE 3 OK
+STAGE 4 OK
+STAGE 5 OK
+STAGE 6 OK
+STAGE 7 OK
+STAGE 8 OK
+STAGE 9 OK
+STAGE 10 OK
+STAGE 11 OK
+STAGE 12 OK
+STAGE 13 OK
+STAGE 14 OK
+STAGE 15 OK
+STAGE 16 OK
+STAGE 17 OK
+STAGE 18 OK
+STAGE 19 OK
+STAGE 20 OK
+STAGE 21 OK
+STAGE 22 OK
+STAGE 23 OK
+STAGE 24 OK
+STAGE 25 OK
+STAGE 26 OK
+STAGE 27 OK
+STAGE 28 OK
+STAGE 29 OK
+STAGE 30 OK
+PASS: routes, active companions, checkpoints, post-rescue escorts, ending, journal {
+  drums: 1,
+  wildfire: 1,
+  obstacles: 33,
+  ascent: 15,
+  pursuit: 18,
+  survey: 15,
+  partner: 22
+} extra section simulation seconds 1315
+$ node tests/drums.mjs
+17-2 drums: framing, eight beats, pose, retry, assist, progression and practice OK
+$ node tests/wildfire.mjs
+PASS: moving front, gold prompt, damage, wet moss checkpoint, rescue
+PASS: walking and sprinting on delayed jump cues on all difficulties
+PASS: only 29-3 has the moving net and lit refuges, crossing on survival
+$ node tests/old-bugs.mjs
+PASS: six old trouble spots, 81 runs on three difficulties, cleared, failed and tried again
+$ node arcade/beat/check.mjs
+Real 3D rig simulation passed for 31 character IDs, finale, photos 147
+All 7 modes passed. Perfect runs scored 3,325 and were saved once. Seven demonstrations, two finales and missed runs left records untouched. The friends’ photo opens the studio and gets the player back.
+$ node --test arcade/zone/*.test.cjs
+✔ normal / guide clears each pad once without damage (26.353755ms)
+✔ normal / the first red wave covers a broad area and moves (20.033299ms)
+✔ normal / walking into red costs one heart and resets the same round (0.829081ms)
+✔ normal / landing on green scores once and remains safe (0.626962ms)
+✔ rush / guide clears each pad once without damage (16.899925ms)
+✔ rush / the first red wave covers a broad area and moves (9.968794ms)
+✔ rush / walking into red costs one heart and resets the same round (0.573946ms)
+✔ rush / landing on green scores once and remains safe (0.324776ms)
+PASS unlimited waiting and walking into danger false
+PASS unlimited waiting and walking into danger true
+Jump cue simulated delay 0 seconds 5 16
+Jump cue simulated delay 0.1 seconds 5 16
+Jump cue simulated delay 0.15833333333333333 seconds 5 16
+Jump cue simulated delay 0.18333333333333332 seconds 5 16
+✔ arcade/zone/sim.test.cjs (139.509611ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 156.678402
+$ python3 scripts/offline.py
+dist/Jungle-V18.0.html
+$ node tests/offline.mjs
+PASS: embedded HTML game source, walking, first survey and main obstacle, partner, ascent and pursuit
+PASS: a gamepad while a stage is open: each press and release handed over once, nothing for a button held on the way in or out
+PASS: V16.3 save, six celebrations, real web and offline modules, session return and isolated best scores
+PASS: the pad inside a stage: keys first, then the choice, a value or a press, nothing under another layer, nothing while the page is read
+node v24.24.0 · 37 commands · 0 failed

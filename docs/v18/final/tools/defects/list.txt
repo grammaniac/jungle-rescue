@@ -1,0 +1,59 @@
+# One line for each trial: ITEM | DEFECT | CHECK THAT HAS TO FAIL
+# A defect is the file DEFECT.py in this folder. TOOLS stands for the folder above it.
+# V18-14: one jump after a new try takes Tom off, and a key that was never let go still starts nothing
+V18-14 | 14-jump-does-not-end-wait | node tests/retry-jump.mjs
+V18-14 | 14-jump-does-not-end-wait | node TOOLS/14-retry-jump-logic.mjs .
+V18-14 | 14-jump-ends-wait-only-with-a-key-down | node tests/retry-jump.mjs
+V18-14 | 14-jump-ends-wait-only-with-a-key-down | node TOOLS/14-retry-jump-logic.mjs .
+V18-14 | 14-repeat-of-a-jump-key-jumps | node tests/retry-jump.mjs
+V18-14 | 14-repeat-of-a-jump-key-jumps | node tests/held-keys.mjs
+V18-14 | 14-repeat-of-a-jump-key-jumps | node TOOLS/14-retry-jump-logic.mjs .
+V18-14 | 14-jump-button-ends-wait-everywhere | node tests/retry-jump.mjs
+# V18-15 and V18-16: what is down on a pad when it comes back was not pressed now
+V18-15 | 15-no-rule-for-a-pad-that-comes-back | node tests/pad-return.mjs
+V18-15 | 15-no-rule-for-a-pad-that-comes-back | node tests/pad.mjs
+V18-16 | 15-rule-only-in-the-playground | node tests/pad-return.mjs
+V18-16 | 15-rule-only-in-the-playground | node tests/pad.mjs
+V18-15 | 15-rule-only-in-the-main-game | node tests/pad-return.mjs
+V18-15 | 15-rule-only-in-the-main-game | node tests/pad.mjs
+V18-15 | 15-button-never-counts-again | node tests/pad-return.mjs
+V18-15 | 15-button-never-counts-again | node tests/pad.mjs
+V18-15 | 15-first-pad-loses-its-first-press | node tests/pad-return.mjs
+V18-15 | 15-another-pad-takes-over-silently | node tests/pad-return.mjs
+V18-15 | 15-release-of-an-old-button-is-passed-on | node tests/pad-return.mjs
+V18-15 | 15-no-stop-when-the-pad-goes | node tests/pad-return.mjs
+V18-15 | 15-no-stop-when-the-pad-goes | node tests/pad.mjs
+V18-15 | 15-no-rest-when-the-pad-goes | node tests/pad-return.mjs
+V18-15 | 15-no-rest-when-the-pad-goes | node tests/pad.mjs
+# V18-11: a record names the game that made it, and nothing else is new in it
+V18-11 | 11-record-keeps-no-version-or-cover | node tests/journal.mjs
+V18-11 | 11-record-keeps-no-version-or-cover | node tests/record-build.mjs
+V18-11 | 11-record-keeps-no-version-or-cover | node tests/standalone.mjs
+V18-11 | 11-record-keeps-no-version-or-cover | node tests/update.mjs
+V18-11 | 11-game-tells-the-record-nothing | node tests/record-build.mjs
+V18-11 | 11-game-tells-the-record-nothing | node tests/standalone.mjs
+V18-11 | 11-game-tells-the-record-nothing | node tests/update.mjs
+V18-11 | 11-file-name-says-v16 | node tests/journal.mjs
+V18-11 | 11-file-name-says-v16 | node tests/record-build.mjs
+V18-11 | 11-file-name-says-v16 | node tests/standalone.mjs
+V18-11 | 11-file-name-says-v16 | node tests/update.mjs
+V18-11 | 11-file-does-not-say-who-wrote-it | node tests/journal.mjs
+V18-11 | 11-file-does-not-say-who-wrote-it | node tests/record-build.mjs
+V18-11 | 11-file-does-not-say-who-wrote-it | node tests/standalone.mjs
+V18-11 | 11-marks-come-with-the-event | node tests/journal.mjs
+V18-11 | 11-older-records-get-this-version | node tests/journal.mjs
+V18-11 | 11-older-records-get-this-version | node tests/record-build.mjs
+V18-11 | 11-older-records-get-this-version | node tests/update.mjs
+V18-11 | 11-cover-is-always-a | node tests/record-build.mjs
+V18-11 | 11-cover-is-always-a | node tests/standalone.mjs
+V18-11 | 11-version-is-written-into-the-game | node tests/record-build.mjs
+V18-11 | 11-covers-are-summed-together | node tests/journal.mjs
+V18-11 | 11-any-value-is-kept | node tests/journal.mjs
+V18-11 | 11-any-value-is-kept | node tests/record-build.mjs
+V18-11 | 11-records-without-consent | node tests/journal.mjs
+V18-11 | 11-record-gets-a-time | node tests/journal.mjs
+V18-11 | 11-record-gets-a-time | node tests/record-build.mjs
+V18-11 | 11-third-storage-key | node tests/journal.mjs
+V18-11 | 11-dialog-does-not-show-the-games | node tests/journal.mjs
+V18-11 | 11-dialog-does-not-show-the-games | node tests/record-build.mjs
+V18-11 | 11-dialog-does-not-show-the-games | node tests/standalone.mjs

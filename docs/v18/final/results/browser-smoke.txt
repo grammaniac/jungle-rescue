@@ -1,0 +1,3 @@
+PASS: 30 stages, auto
+PASS: 30 stages, high
+PASS: 30 stages, low

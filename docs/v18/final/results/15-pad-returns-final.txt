@@ -1,0 +1,27 @@
+where | how the game came to rest and what is down when the pad is back | at rest | the pad is back | half a second later | the button is let go | pressed anew | and once more | not as expected | faults
+정글 비트 | paused with B, B never let go | paused | paused · the stage got no key | paused | paused | goes on · +Escape -Escape | paused · +Escape -Escape | — | 0
+정글 비트 | paused with Start, Start never let go | paused | paused · the stage got no key | paused | paused | goes on · +Escape -Escape | paused · +Escape -Escape | — | 0
+정글 비트 | paused with B, let go; back with Start down | paused | paused · the stage got no key | paused | paused | goes on · +Escape -Escape | paused · +Escape -Escape | — | 0
+정글 비트 | stopped by the pad going away; back with B down | paused | paused · the stage got no key | paused | paused | goes on · +Escape -Escape | paused · +Escape -Escape | — | 0
+정글 비트 | stopped by the pad going away; back with Start down | paused | paused · the stage got no key | paused | paused | goes on · +Escape -Escape | paused · +Escape -Escape | — | 0
+정글 비트 | stopped by the pad going away; back with A down | paused | paused · the stage got no key | paused | paused | goes on · +Escape -Escape | paused · +Escape -Escape | — | 0
+정글 비트 | stopped by the pad going away; back with B and Start down | paused | paused · the stage got no key | paused | paused | goes on · +Escape -Escape | paused · +Escape -Escape | — | 0
+정글 비트 | stopped by the pad going away; back with Right down | paused | paused · the stage got no key | paused | paused | goes on · +Escape -Escape | paused · +Escape -Escape | — | 0
+타일 러시 | paused with B, B never let go | paused | paused · the stage got no key | paused, Tom from 1.842 to 1.842 | paused | goes on · +Escape -Escape | paused · +Escape -Escape | — | 0
+타일 러시 | paused with Start, Start never let go | paused | paused · the stage got no key | paused, Tom from 1.425 to 1.425 | paused | goes on · +Escape -Escape | paused · +Escape -Escape | — | 0
+타일 러시 | paused with B, let go; back with Start down | paused | paused · the stage got no key | paused, Tom from 1.725 to 1.725 | paused | goes on · +Escape -Escape | paused · +Escape -Escape | — | 0
+타일 러시 | stopped by the pad going away; back with B down | paused | paused · the stage got no key | paused, Tom from 1.775 to 1.775 | paused | goes on · +Escape -Escape | paused · +Escape -Escape | — | 0
+타일 러시 | stopped by the pad going away; back with Start down | paused | paused · the stage got no key | paused, Tom from 1.775 to 1.775 | paused | goes on · +Escape -Escape | paused · +Escape -Escape | — | 0
+타일 러시 | stopped by the pad going away; back with A down | paused | paused · the stage got no key | paused, Tom from 1.242 to 1.242 | paused | goes on · +Escape -Escape | paused · +Escape -Escape | — | 0
+타일 러시 | stopped by the pad going away; back with B and Start down | paused | paused · the stage got no key | paused, Tom from 2.075 to 2.075 | paused | goes on · +Escape -Escape | paused · +Escape -Escape | — | 0
+타일 러시 | stopped by the pad going away; back with Right down | paused | paused · the stage got no key | paused, Tom from 1.508 to 1.508 | paused | goes on · +Escape -Escape | paused · +Escape -Escape | — | 0
+the main game, 1-2 | stopped by the pad going away; back with B down | paused | paused | paused | paused | goes on |  | — | 0
+the main game, 1-2 | stopped by the pad going away; back with Start down | paused | paused | paused | paused | goes on |  | — | 0
+the main game, 1-2 | stopped by the pad going away; back with A down | paused | paused | paused | paused | goes on |  | — | 0
+the main game, 1-2 | stopped by the pad going away; back with Right down | paused | paused | paused | paused | goes on |  | — | 0
+the main game, 1-2, two pads | played with the first pad; a second pad has B down; the first pad goes away | goes on beside the second pad | paused | paused | paused | goes on |  | — | 0
+the main game, 1-2, two pads | played with the first pad; a second pad has Start down; the first pad goes away | goes on beside the second pad | paused | paused | paused | goes on |  | — | 0
+the main game, 1-2, two pads | played with the first pad; a second pad has A down; the first pad goes away | goes on beside the second pad | paused | paused | paused | goes on |  | — | 0
+the main screen | a pad is seen for the first time, with Down pressed | chosen: "nothing" | chosen: "최종 미션 다시 하기" |  |  |  |  | — | 0
+0 of 24 cases are not as expected
+Node v22.24.0 · Playwright 1.63.0 · Chromium 159.0.8154.112 · linux · commit 912dbb17e0

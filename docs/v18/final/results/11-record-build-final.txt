@@ -1,0 +1,7 @@
+how the game was opened | what its first screen shows | version · cover of each stored try | the file says it was written by | name of the file | tries for each game in the file | rows on the screen | faults
+the page | cover A | "18.0" · "a" | {"version":"18.0"} | Jungle-V18.0-Playtest.json | 18.0/a: 1 | V 18.0 · 표지 A　도전 1　성공 0　실패 0　1.2초 | none
+the page with ?cover=b | cover B | "18.0" · "b" | {"version":"18.0"} | Jungle-V18.0-Playtest.json | 18.0/b: 1 | V 18.0 · 표지 B　도전 1　성공 0　실패 0　1.2초 | none
+the single file Jungle-V18.0.html | cover A | "18.0" · "a" | {"version":"18.0"} | Jungle-V18.0-Playtest.json | 18.0/a: 1 | V 18.0 · 표지 A　도전 1　성공 0　실패 0　1.3초 | none
+the single file Jungle-V18.0-cover-b.html | cover B | "18.0" · "b" | {"version":"18.0"} | Jungle-V18.0-Playtest.json | 18.0/b: 1 | V 18.0 · 표지 B　도전 1　성공 0　실패 0　1.2초 | none
+the page, after two tries of an older game | cover A | "unknown" · "unknown", "unknown" · "unknown", "18.0" · "a" | {"version":"18.0"} | Jungle-V18.0-Playtest.json | unknown/unknown: 2, 18.0/a: 1 | 버전 미상 · 표지 미상　도전 2　성공 1　실패 1　53초 / V 18.0 · 표지 A　도전 1　성공 0　실패 0　1.2초 | none
+Node v22.24.0 · Playwright 1.63.0 · Chromium 159.0.8154.112 · linux · commit 912dbb17e0 · the game says it is V 18.0

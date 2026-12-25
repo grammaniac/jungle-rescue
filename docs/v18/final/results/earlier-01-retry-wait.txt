@@ -1,0 +1,6 @@
+W stays down, no repeat arrives | cliff in explore | 구조 실패 → "다시 도전" | at -2.4, waiting · 준비되면 이동하거나 행동 버튼을 누르세요 | still waiting, at -2.4, falls 1 | — | 0
+W stays down, one repeat | cliff in explore | 구조 실패 → "다시 도전" | at -2.4, waiting · 준비되면 이동하거나 행동 버튼을 누르세요 | still waiting, at -2.4, falls 1 | — | 0
+W stays down, ten repeats | cliff in explore | 구조 실패 → "다시 도전" | at -2.4, waiting · 준비되면 이동하거나 행동 버튼을 누르세요 | still waiting, at -2.4, falls 1 | — | 0
+W let go and pressed again | cliff in explore | 구조 실패 → "다시 도전" | at -2.4, waiting · 준비되면 이동하거나 행동 버튼을 누르세요 | the wait is over, at 4.67, falls 2 after about 24 frames | — | 0
+0 of 4 cases are not as expected
+Node v22.24.0 · Playwright 1.63.0 · Chromium 159.0.8154.112 · linux · commit 912dbb17e0

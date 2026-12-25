@@ -1,0 +1,12 @@
+state | screen | rows for version and cover | dialog | sideways overflow | outside the dialog | buttons that can be reached | faults | the note at the foot (390 wide)
+before agreeing | 1280×720 desktop | no rows | fits | nothing | nothing | 2 of 2 | none
+before agreeing | 800×450 small window | no rows | scrolls | nothing | nothing | 2 of 2 | none
+before agreeing | 390×844 phone upright | no rows | fits | nothing | nothing | 2 of 2 | none | 이 브라우저에만 최근 300회를 보관합니다. 자동 전송은 없습니다. 연습은 제외합니다.
+before agreeing | 844×390 phone lying | no rows | scrolls | nothing | nothing | 2 of 2 | none
+before agreeing | 320×568 small phone upright | no rows | fits | wider than its box: rule | nothing | 2 of 2 | none
+tries of an older game and of both covers | 1280×720 desktop | no rows | scrolls | nothing | nothing | 5 of 5 | none
+tries of an older game and of both covers | 800×450 small window | no rows | scrolls | nothing | nothing | 5 of 5 | none
+tries of an older game and of both covers | 390×844 phone upright | no rows | fits | nothing | nothing | 5 of 5 | none | 이 브라우저에만 최근 300회를 보관합니다. 자동 전송은 없습니다. 연습은 제외합니다.
+tries of an older game and of both covers | 844×390 phone lying | no rows | scrolls | nothing | nothing | 5 of 5 | none
+tries of an older game and of both covers | 320×568 small phone upright | no rows | scrolls | wider than its box: rule | nothing | 5 of 5 | none
+Node v22.24.0 · Playwright 1.63.0 · Chromium 159.0.8154.112 · linux · commit 912dbb17e0

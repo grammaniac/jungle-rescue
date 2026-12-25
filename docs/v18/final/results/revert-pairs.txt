@@ -1,0 +1,7 @@
+On the commit 912dbb17e0d57c17c18ff9fad8fcbb3aabca0f4b: two of its three commits taken back one after the other (git revert --no-commit), in each order.
+8b4a27e then f3fcc37: clean · 5 files staged by the second
+8b4a27e then 912dbb1: clean · 8 files staged by the second
+f3fcc37 then 8b4a27e: clean · 4 files staged by the second
+f3fcc37 then 912dbb1: clean · 8 files staged by the second
+912dbb1 then 8b4a27e: clean · 4 files staged by the second
+912dbb1 then f3fcc37: clean · 5 files staged by the second

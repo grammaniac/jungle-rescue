@@ -1,0 +1,7 @@
+Each commit of the round in a checkout of its own, oldest first: the commands of its own
+.github/workflows/game.yml in their order, with the Node version that GitHub uses.
+COMMIT | node | commands | failed | lines that begin with PASS | the whole output
+
+8b4a27e | v24.24.0 | 37 commands | 0 failed | 108 PASS lines | commit-v18-14.txt
+f3fcc37 | v24.24.0 | 38 commands | 0 failed | 113 PASS lines | commit-v18-15.txt
+912dbb1 | v24.24.0 | 39 commands | 0 failed | 116 PASS lines | ci.txt

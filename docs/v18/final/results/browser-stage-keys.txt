@@ -1,0 +1,4 @@
+Node v22.24.0 · Playwright 1.63.0 · Chromium 159.0.8154.112 · linux · commit 912dbb17e0
+PASS: in 정글 비트 and 타일 러시 a key that is held down presses no button: not after a pause, not when a run ends
+PASS: a long Enter on a card does not press 돌아가기 while the stage is on its way, and does not walk back in on the way out
+PASS: a key pressed anew works once, Tab walks, a shortcut is left alone, on the web and in the single file

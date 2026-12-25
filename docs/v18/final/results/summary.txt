@@ -1,0 +1,109 @@
+head 912dbb17e0d57c17c18ff9fad8fcbb3aabca0f4b · 0 local edits · started 22:14:05Z
+release · exit 0 · 0s   → build.txt
+build-a · exit 0 · 1s   → build.txt
+build-b · exit 0 · 0s   → build.txt
+build-a-again · exit 0 · 1s   → build.txt
+build-b-again · exit 0 · 0s   → build.txt
+ci · exit 0 · 256s   → ci.txt
+build-b-after-ci · exit 0 · 1s   → build.txt
+b-areas-low · exit 0 · 92s   → browser-areas-low.txt
+b-areas-auto · exit 0 · 95s   → browser-areas-auto.txt
+t15-pad-returns-head · exit 0 · 342s   → 15-pad-returns-final.txt
+b-areas-high · exit 0 · 195s   → browser-areas-high.txt
+b-shows · exit 0 · 57s   → browser-shows.txt
+b-photo · exit 0 · 257s   → browser-photo.txt
+b-smoke · exit 0 · 700s   → browser-smoke.txt
+b-cover · exit 0 · 26s   → browser-cover.txt
+back-v18-14 · exit 0 · 417s   → back-v18-14.txt
+b-return · exit 0 · 124s   → browser-return.txt
+b-update · exit 0 · 106s   → browser-update.txt
+b-standalone · exit 0 · 67s   → browser-standalone.txt
+film-same · exit 0 · 9s   → film-same.txt
+t14-retry-jump-new · exit 1 · 103s   → 14-retry-jump-base.txt
+old-bugs-v17 · exit 0 · 40s   → old-bugs-v17.txt
+t14-retry-jump-head · exit 0 · 128s   → 14-retry-jump-final.txt
+t11-record-screen-new · exit 0 · 6s   → 11-record-screen-base.txt
+b-stage-keys · exit 0 · 115s   → browser-stage-keys.txt
+t11-record-screen-head · exit 0 · 8s   → 11-record-screen-final.txt
+t14-logic-base17 · exit 1 · 10s   → 14-retry-jump-logic-v17.txt
+t14-logic-cand · exit 1 · 11s   → 14-retry-jump-logic-candidate.txt
+t14-logic-fixed · exit 1 · 12s   → 14-retry-jump-logic-fixed.txt
+t14-logic-new · exit 1 · 12s   → 14-retry-jump-logic-base.txt
+back-v18-15 · exit 0 · 351s   → back-v18-15.txt
+t14-logic-head · exit 0 · 10s   → 14-retry-jump-logic-final.txt
+t18-two-tabs-base17 · exit 1 · 0s   → 18-two-tabs-v17.txt
+t18-two-tabs-new · exit 1 · 0s   → 18-two-tabs-base.txt
+t18-two-tabs-head · exit 1 · 0s   → 18-two-tabs-final.txt
+t19-hidden-tab-pad-new · exit 1 · 2s   → 19-hidden-tab-pad-base.txt
+t19-hidden-tab-pad-head · exit 1 · 2s   → 19-hidden-tab-pad-final.txt
+t11-record-build-new · exit 0 · 64s   → 11-record-build-base.txt
+t11-record-build-head · exit 0 · 76s   → 11-record-build-final.txt
+t15-pad-returns-new · exit 1 · 231s   → 15-pad-returns-base.txt
+t01-repeat-after-return · exit 0 · 36s   → earlier-01-repeat-after-return.txt
+t01-repeat-in-front · exit 0 · 29s   → earlier-01-repeat-in-front.txt
+t02-pad · exit 0 · 10s   → earlier-02-pad.txt
+t04-caption · exit 0 · 51s   → earlier-04-caption.txt
+back-v18-11 · exit 0 · 314s   → back-v18-11.txt
+t07-playground-keys · exit 0 · 172s   → earlier-07-playground-keys.txt
+t04-caption-wide-a · exit 0 · 28s   → earlier-04-caption-wide-a.txt
+t04-caption-wide-b · exit 0 · 29s   → earlier-04-caption-wide-b.txt
+t05-bush · exit 0 · 13s   → earlier-05-bush.txt
+t06-cover-default · exit 0 · 28s   → earlier-06-cover-default.txt
+t07-dialog-keys · exit 0 · 18s   → earlier-07-dialog-keys.txt
+t07-dialog-keys-by-hand · exit 0 · 31s   → earlier-07-dialog-keys-by-hand.txt
+t07-run-end · exit 0 · 159s   → earlier-07-run-end.txt
+t07-jump-moment · exit 0 · 1s   → earlier-07-jump-moment.txt
+own-search · exit 0 · 216s   → earlier-own-search.txt
+t01-every-stage · exit 0 · 532s   → earlier-01-every-stage.txt
+t10-badge-wide · exit 0 · 251s   → earlier-10-badge-wide.txt
+t01-retry-wait · exit 0 · 614s   → earlier-01-retry-wait.txt
+t02-pad-together · exit 0 · 53s   → earlier-02-pad-together.txt
+t03-camera · exit 0 · 327s   → earlier-03-camera.txt
+t03-camera-models-a · exit 0 · 97s   → earlier-03-camera-models-a.txt
+t03-camera-step · exit 0 · 211s   → earlier-03-camera-step.txt
+t04-photo-fit · exit 0 · 33s   → earlier-04-photo-fit.txt
+t04-photo-fit-noto · exit 0 · 32s   → earlier-04-photo-fit-noto.txt
+t08-smallest-limits · exit 0 · 3s   → earlier-08-smallest-limits.txt
+t08-limits-and-pauses · exit 0 · 0s   → earlier-08-limits-and-pauses.txt
+t12-check · exit 0 · 17s   → earlier-12-check.txt
+t12-late-game-plain · exit 0 · 4s   → earlier-12-late-game.txt
+t12-late-game-probe · exit 0 · 4s   → earlier-12-late-game.txt
+t12-late-game-probe-close · exit 0 · 5s   → earlier-12-late-game.txt
+t12-late-game-fault · exit 0 · 4s   → earlier-12-late-game.txt
+b-photo-noto · exit 0 · 208s   → browser-photo-noto.txt
+t03-camera-models-b · exit 0 · 458s   → earlier-03-camera-models-b.txt
+t06-cover · exit 0 · 493s   → earlier-06-cover.txt
+t04-photo-screens-head-here · exit 0 · 22s   → earlier-04-photo-screens.txt
+t04-photo-screens-head-noto · exit 0 · 23s   → earlier-04-photo-screens-noto.txt
+lanes done 23:14:40Z
+b-pad-1 · exit 0 · 239s   → browser-pad-1.txt
+b-pad-2 · exit 0 · 221s   → browser-pad-2.txt
+b-pad-3 · exit 0 · 206s   → browser-pad-3.txt
+b-pad-clock · exit 0 · 30s   → browser-pad-clock.txt
+t01-real-key-back-by-mouse · exit 0 · 12s   → earlier-01-real-key-back-by-mouse.txt
+t01-real-key-back-by-enter · exit 0 · 13s   → earlier-01-real-key-back-by-enter.txt
+t01-real-key-gate-1000ms · exit 0 · 13s   → earlier-01-real-key-gate-1000ms.txt
+t01-real-key-gate-300ms · exit 0 · 12s   → earlier-01-real-key-gate-300ms.txt
+t14-real-key-new · exit 1 · 144s   → 14-real-key-base.txt
+t14-real-key-head · exit 0 · 81s   → 14-real-key-final.txt
+alone done 23:30:55Z · 0 local edits
+added after the run 23:31:12Z, nothing beside it: the fault case of 12-late-game with the version of the tool that has it, and the height of the play-test dialog
+t12-late-game-fault-again · exit 3 · 5s   → earlier-12-late-game.txt
+t11-record-fit-new · exit 0 · 23s   → 11-record-fit-base.txt
+t11-record-fit-head · exit 0 · 23s   → 11-record-fit-final.txt
+added done 23:32:03Z · 0 local edits
+defects started 23:33:32Z · head 912dbb17e0d57c17c18ff9fad8fcbb3aabca0f4b
+pad defects done 23:46:59Z
+round alone done 23:52:01Z
+three folders done 00:12:00Z
+commit-v18-14 · exit 0 · 257s   → commit-v18-14.txt
+commit-v18-15 · exit 0 · 258s   → commit-v18-15.txt
+finished 00:20:35Z · 0 local edits
+
+Which steps have to end with another value than 0:
+  the tools of this round on the commits before the fix (they count what is wrong there):
+    t14-logic-base17, -cand, -fixed, -new · t14-retry-jump-new · t14-real-key-new · t15-pad-returns-new
+  the two findings that are recorded and not fixed: t18-two-tabs-*, t19-hidden-tab-pad-*
+  the wrong change that the tool of V18-12 has to hear: t12-late-game-fault-again (exit 3). The step t12-late-game-fault of the run
+    itself called a version of the tool that has no such case, and ended with 0; see earlier-12-late-game.txt
+base17 is V17.0, cand the first candidate d21d5ba, fixed b8e0a70, new the commit before this round 46e9836, head the final commit.

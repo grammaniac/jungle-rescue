@@ -1,0 +1,14 @@
+Node v22.24.0 · Playwright 1.63.0 · Chromium 159.0.8154.112 · linux · commit 912dbb17e0
+run  1: the summary shows after 10.3 s
+run  2: the summary shows after 10.3 s
+run  3: the summary shows after 10.3 s
+run  4: the summary shows after 10.3 s
+run  5: the summary shows after 10.3 s
+run  6: the summary shows after 10.4 s
+run  7: the summary shows after 10.4 s
+run  8: the summary shows after 10.3 s
+run  9: the summary shows after 10.4 s
+run 10: the summary shows after 10.4 s
+run 11: the summary shows after 10.4 s
+run 12: the summary shows after 10.3 s
+0 of 12 runs did not end in 40 s · starts · web
